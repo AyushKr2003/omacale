@@ -2,6 +2,13 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.59.2 - 2026-11-30
+
+### Fixed
+- **lock screen**: the card stays at Caelestia's 70% of the screen height at every UI scale, so the media player and side cards keep their full size instead of being squeezed on scaled 1080p screens
+- **lock screen**: the right-hand column stays inside the card. The profile picture reserves the clam shell's tight bounds rather than its full square, and the `~/.face` picture layer is sized to the clam shape so the mask lines up with the background
+- **lock screen**: password characters no longer log "Unable to assign [undefined] to QString" on the first frame
+
 ## 0.59.1 - 2026-11-25
 
 ### Fixed
