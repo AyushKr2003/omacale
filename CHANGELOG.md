@@ -2,6 +2,11 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.59.3 - 2026-12-02
+
+### Fixed
+- **visualiser**: starting or stopping the visualiser (the dashboard's Media tab, the desktop visualiser) no longer changes PipeWire's latency, which made some USB headsets click. cava now asks for the graph's own quantum (#41)
+
 ## 0.59.2 - 2026-11-30
 
 ### Fixed

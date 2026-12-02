@@ -23,4 +23,12 @@ channels = mono
 [smoothing]
 noise_reduction = 55
 CONF
+# cava asks PipeWire for 512 frames, which lowers the graph quantum on start and
+# raises it on stop -- an audible click on some USB devices (#41). Ask for the
+# graph's own quantum instead, so starting the visualiser never retunes it.
+pw=$(pw-metadata -n settings 2>/dev/null)
+get() { sed -n "s/.*key:'$1' value:'\([0-9]*\)'.*/\1/p" <<<"$pw"; }
+q=$(get clock.force-quantum); [ "${q:-0}" -gt 0 ] || q=$(get clock.quantum)
+r=$(get clock.force-rate);    [ "${r:-0}" -gt 0 ] || r=$(get clock.rate)
+[ -n "$q" ] && [ -n "$r" ] && export PIPEWIRE_LATENCY="$q/$r"
 exec cava -p "$cfg"
