@@ -144,7 +144,13 @@ ColumnLayout {
     Layout.bottomMargin: Tk.spacing.extraLarge * root.centerScale
 
     implicitWidth: Math.round(root.centerWidth * 0.7)
-    implicitHeight: implicitWidth
+    // Caelestia sizes the item to the clam shell's path bounds, not to its
+    // square radius box; reserving the full width here pushed the lock's
+    // centre column past the card and squeezed the right-hand column out.
+    implicitHeight: {
+      const h = shape.pathBounds().height
+      return h > 0 ? h : implicitWidth
+    }
 
     MShape {
       id: shape
@@ -155,8 +161,12 @@ ColumnLayout {
       color: Colours.m3surfaceContainerHighest
     }
 
+    // The mask is the full square MShape, not the shorter profile item:
+    // size the picture layer to the shape or the clam outline stretches.
     Item {
-      anchors.fill: parent
+      anchors.centerIn: parent
+      width: shape.width
+      height: shape.height
       layer.enabled: true
       layer.effect: ShaderMaskEffect {
         maskItem: shape
