@@ -271,7 +271,7 @@ if [[ -d $real_omarchy/shell/plugins/notifications && -d $real_omarchy/shell/plu
 #!/bin/bash
 case "$1 $2" in
   "shell ping") echo ok ;;
-  "shell listPlugins") echo '[]' ;;
+  "shell listPlugins") cat "$HOME/plugins.json" 2>/dev/null || echo '[]' ;;
   "notifications ping") [[ -f $HOME/notif-broken ]] && exit 1; echo ok ;;
   "notifications popupsHidden") [[ -f $HOME/notif-broken ]] && exit 1; echo yes ;;
   "lock isLocked") echo false ;;
@@ -421,6 +421,28 @@ m.plan('$lclone', open(m.TEMPLATE).read()).apply()"
   wd="$(hv python3 "$scripts/lock-screen" watchdog 2>/dev/null)"
   check "the watchdog hands an unverified service back" grep -qx 'action:    fellback' <<<"$wd"
   check "  (lock clone removed)"                 test ! -e "$lclone"
+
+  # A third-party lock screen declares the same clonedFrom. It is never
+  # rewritten or removed, even with an older Omacale's wrapper already in it.
+  cp "$real_omarchy/shell/plugins/lock/Service.qml" "$fake/shell/plugins/lock/Service.qml"
+  other="$plugins/someone.lock-designs"
+  cp -r "$fake/shell/plugins/lock" "$other"
+  jq '.id = "someone.lock-designs" | .omarchy.clonedFrom = "omarchy.lock"' "$fake/shell/plugins/lock/manifest.json" > "$other/manifest.json"
+  echo "// theirs" >> "$other/Service.qml"
+  echo '[{"id":"someone.lock-designs","enabled":true}]' > "$H/plugins.json"
+  snapshot() { (cd "$other" 2>/dev/null && find . -type f -print0 | sort -z | xargs -0 sha256sum); }
+  for state in untouched overwritten; do
+    [[ $state == overwritten ]] && cp "$wrapper" "$other/LockView.qml"
+    before="$(snapshot)"
+    check "$state: another lock plugin is not our clone" grep -qx 'clone:     none' <<<"$(hv python3 "$scripts/lock-screen" status 2>/dev/null)"
+    hv python3 "$scripts/lock-screen" watchdog >/dev/null 2>&1
+    check "$state: the watchdog leaves it alone"   test "$(snapshot)" = "$before"
+    refusal="$(hv python3 "$scripts/lock-screen" install 2>&1 || true)"
+    check "$state: install refuses to replace it"  grep -q 'someone.lock-designs already replaces' <<<"$refusal"
+    hv python3 "$scripts/lock-screen" remove >/dev/null 2>&1
+    check "$state: remove leaves it"               test "$(snapshot)" = "$before"
+  done
+  rm -rf "$other" "$H/plugins.json"
 else
   echo "  - skipped (no Omarchy notification/lock plugins on this machine)"
 fi

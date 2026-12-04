@@ -103,11 +103,10 @@ def run(cmd, **kwargs):
     return subprocess.run(cmd, text=True, capture_output=True, **kwargs)
 
 
-def clone_dir():
-    """The lock clone, whatever it is called: `omarchy plugin clone` names it
-    after the user, and a machine may have been set up under another name."""
+def lock_clones():
+    """Every plugin that says it was cloned from the lock, Omacale's or not."""
     if not os.path.isdir(PLUGINS_DIR):
-        return None
+        return
     for name in sorted(os.listdir(PLUGINS_DIR)):
         if name.startswith("."):
             continue
@@ -118,7 +117,38 @@ def clone_dir():
         except (OSError, ValueError):
             continue
         if data.get("omarchy", {}).get("clonedFrom") == SOURCE_ID:
-            return os.path.join(PLUGINS_DIR, name)
+            yield os.path.join(PLUGINS_DIR, name)
+
+
+def ours(directory):
+    """A clone `omarchy plugin clone` made for Omacale. Third-party lock
+    screens declare the same clonedFrom, and are never rewritten or removed:
+    ours is named <user>.lock, is not a git checkout, and carries our wrapper
+    or is still exactly stock."""
+    if not os.path.basename(directory).endswith(".lock"):
+        return False
+    if os.path.exists(os.path.join(directory, ".git")):
+        return False
+    if view_state(directory).startswith("omacale"):
+        return True
+    stock = handover.stock_tree(STOCK_DIR)
+    return all(
+        handover.read_bytes(os.path.join(directory, rel)) == stock.get(rel)
+        for rel in handover.files_under(directory)
+        if rel != "manifest.json"
+    )
+
+
+def clone_dir():
+    """Omacale's lock clone, whatever the user it is named after."""
+    return next((path for path in lock_clones() if ours(path)), None)
+
+
+def foreign_clone():
+    """The id of someone else's lock plugin, if one is enabled."""
+    for path in lock_clones():
+        if not ours(path) and plugin_enabled(os.path.basename(path)):
+            return os.path.basename(path)
     return None
 
 
@@ -276,6 +306,10 @@ def install(restart=False, heal=False):
         stock_view_qml = f.read()
     with open(TEMPLATE) as f:
         template_qml = f.read()
+
+    other = foreign_clone()
+    if other:
+        fail(f"{other} already replaces Omarchy's lock screen; disable it first")
 
     check_verified()
     check_contract(service_qml, template_qml, stock_view_qml)
@@ -553,7 +587,8 @@ def watchdog():
 
 def watchdog_checked():
     target = clone_dir()
-    if target is None:
+    # With another lock plugin enabled, the lock is not ours to sync or judge.
+    if target is None or foreign_clone():
         print("action:    none")
         return 0
 
