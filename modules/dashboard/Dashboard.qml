@@ -140,8 +140,11 @@ Item {
       readonly property Item cur: tabRep.count > root.tab ? tabRep.itemAt(root.tab) : null
       y: tabRow.y + tabRow.implicitHeight + Tk.px(5)
       height: Tk.sizes.tabIndicatorHeight
-      width: cur ? cur.contentWidth : slot
-      x: slot * root.tab + (slot - width) / 2
+      // x uses the target width: following the animating one would restart
+      // the x animation every frame, holding the line still until it ends.
+      readonly property real targetWidth: cur ? cur.contentWidth : slot
+      width: targetWidth
+      x: slot * root.tab + (slot - targetWidth) / 2
       clip: true
       Behavior on x { Anim {} }
       Behavior on width { Anim {} }
