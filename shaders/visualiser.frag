@@ -57,7 +57,7 @@ float barValue(int idx) {
     // Indexing a temporary copy of v0..v29 per fragment saturated the GPU
     // while these bars were showing. Load the one vec4 this fragment needs.
     // The heights stay separate uniforms; VisualiserBars binds each by name.
-    int k = idx >> 2;
+    int k = idx / 4;
     vec4 v = v0;
     if (k == 1) v = v1;
     else if (k == 2) v = v2;
@@ -88,7 +88,11 @@ float barValue(int idx) {
     else if (k == 27) v = v27;
     else if (k == 28) v = v28;
     else if (k == 29) v = v29;
-    return clamp(v[idx & 3], 0.0, 1.0);
+    // No bitwise ops or dynamic vector indexing: GLSL 120/100 es lack them
+    // (NVIDIA refuses to compile the GLSL 120 variant).
+    int j = idx - k * 4;
+    float x = j == 0 ? v.x : j == 1 ? v.y : j == 2 ? v.z : v.w;
+    return clamp(x, 0.0, 1.0);
 }
 
 void main() {
