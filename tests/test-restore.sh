@@ -437,7 +437,7 @@ m.plan('$lclone', open(m.TEMPLATE).read()).apply()"
     check "$state: another lock plugin is not our clone" grep -qx 'clone:     none' <<<"$(hv python3 "$scripts/lock-screen" status 2>/dev/null)"
     hv python3 "$scripts/lock-screen" watchdog >/dev/null 2>&1
     check "$state: the watchdog leaves it alone"   test "$(snapshot)" = "$before"
-    refusal="$(hv python3 "$scripts/lock-screen" install 2>&1)"
+    refusal="$(hv python3 "$scripts/lock-screen" install 2>&1 || true)"
     check "$state: install refuses to replace it"  grep -q 'someone.lock-designs already replaces' <<<"$refusal"
     hv python3 "$scripts/lock-screen" remove >/dev/null 2>&1
     check "$state: remove leaves it"               test "$(snapshot)" = "$before"
