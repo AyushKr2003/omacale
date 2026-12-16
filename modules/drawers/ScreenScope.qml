@@ -813,8 +813,17 @@ Scope {
     // whatever is open on that edge -- the session menu, the sidebar, or the
     // frame -- sliding from behind it (Caelestia Panels.qml osdWrapper, whose
     // right margin is the session's visible width past the sidebar's).
-    readonly property real osdW: osdLoader.item ? osdLoader.item.implicitWidth : 0
-    readonly property real osdH: osdLoader.item ? osdLoader.item.implicitHeight : 0
+    readonly property real osdW: osdLoader.item ? osdLoader.item.implicitWidth : osdLastW
+    readonly property real osdH: osdLoader.item ? osdLoader.item.implicitHeight : osdLastH
+    // The OSD is built only while it is out, but the hover zone beside it
+    // (inOsd) is as tall as the OSD, as Caelestia's, whose OSD is always
+    // built. While it isn't, keep the size it last had -- before it has ever
+    // been out, one slider's -- or the zone shrinks to the edge's middle row
+    // plus the frame's rounding, a single pixel with a square frame.
+    property real osdLastW: Tk.sizes.osdSliderWidth + Tk.padding.large * 2
+    property real osdLastH: Tk.sizes.osdSliderHeight + Tk.padding.large * 2
+    Binding { target: win; property: "osdLastW"; value: osdLoader.item ? osdLoader.item.implicitWidth : 0; when: !!osdLoader.item; restoreMode: Binding.RestoreNone }
+    Binding { target: win; property: "osdLastH"; value: osdLoader.item ? osdLoader.item.implicitHeight : 0; when: !!osdLoader.item; restoreMode: Binding.RestoreNone }
     readonly property real osdShift: (sbVis ? sbw * (1 - sbOff) : 0) + (sVis ? sw * (1 - sOff) : 0)
     readonly property real osdHide: osdW + 5 + (sbVis || sVis ? 12 : 0)
     readonly property real osdX: scope.mirror ? ax + osdShift - osdHide * osdS : ax + aw - osdShift - osdW + osdHide * osdS

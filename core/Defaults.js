@@ -16,6 +16,9 @@ var values = {
     // Caelestia appearance.deformScale: how much drawers stretch as they
     // move (0 turns the jelly off).
     deformScale: 1.0,
+    // Omacale: Settings › Motion › Scroll speed, Omacale's own scroll views
+    // only (components/containers/WheelSpeed.qml). 1 = Qt's own scrolling.
+    scrollSpeed: 1.0,
     // UI scale. `source` omarchy follows ~/.config/omarchy/shell.toml ([font]
     // base-size, [spacing] scale); custom uses `ui`. font/padding/spacing/rounding
     // are Caelestia's appearance.*.scale, applied on top.
