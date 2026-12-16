@@ -133,6 +133,7 @@ IconTextButton 1.0 components/controls/IconTextButton.qml
 WallpaperGrid 1.0 modules/settings/pages/WallpaperGrid.qml
 FadeFlickable 1.0 components/containers/FadeFlickable.qml
 MFlickable 1.0 components/containers/MFlickable.qml
+WheelSpeed 1.0 components/containers/WheelSpeed.qml
 MListView 1.0 components/containers/MListView.qml
 MTextField 1.0 components/controls/MTextField.qml
 Elevation 1.0 components/effects/Elevation.qml
