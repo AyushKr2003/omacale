@@ -119,6 +119,7 @@ QtObject {
         property JsonObject workspaces: JsonObject {
           property int shown: 5
           property string display: "shapes"
+          property string focusedShape: "random"
           property bool activeIndicator: true
           property bool activeTrail: true
           property bool occupiedBg: false
