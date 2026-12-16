@@ -25,6 +25,14 @@ QtObject {
   // laid out in Omarchy's units and scaled up to Omacale's icon size (see
   // Bar.pluginIconScale), so this is the 40px pill measured in those units.
   readonly property int barSize: host ? host.pluginBarSize : Tk.barInner
+  // Omarchy 4.6's PluginBarApi: whether the bar is hidden (`omarchy toggle
+  // bar`) and whether the session is locked, as the host tells its own bar's
+  // widgets.
+  readonly property bool barHidden: host ? host.barHidden === true : false
+  readonly property bool sessionLocked: host && host.shell ? host.shell.sessionLocked === true : false
+  // The frame's thickness on this screen (Bar.barSizeFor), which PopupCard and
+  // KeyboardPanel clear; `barSize` stays the size widgets are drawn at.
+  function barSizeFor(screenName) { return host && typeof host.barSizeFor === "function" ? host.barSizeFor(screenName) : barSize }
   readonly property bool transparent: Config.o.appearance.transparency.enabled
   readonly property bool foregroundAnimationEnabled: true
   // Omacale never suppresses the hover reveal; the setter is accepted and ignored.
