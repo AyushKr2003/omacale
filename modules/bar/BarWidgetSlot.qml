@@ -413,9 +413,13 @@ Item {
   // it fixes all three: barW + gap becomes the real bar edge plus a gap. If
   // the anchor window is ever bar-sized, this leaves a plain gap behind.
   readonly property real panelGap: {
-    // The window's width on a column, its height on a row: KeyboardPanel takes
-    // whichever is across the bar for the bar's own size.
-    const across = compatibilityPanel ? Number(vertical ? compatibilityPanel.barW : compatibilityPanel.barH) || 0 : 0
+    // Omarchy 4.6's KeyboardPanel builds those sums on `barThickness` (the
+    // facade's barSizeFor) instead; before that, on the window's width on a
+    // column, its height on a row.
+    const thickness = compatibilityPanel ? compatibilityPanel.barThickness : undefined
+    const across = !compatibilityPanel ? 0
+      : thickness !== undefined ? Number(thickness) || 0
+      : Number(vertical ? compatibilityPanel.barW : compatibilityPanel.barH) || 0
     return Math.round(Tk.barWidth + Tk.spacing.medium - across)
   }
   Binding {
