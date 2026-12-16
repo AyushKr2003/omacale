@@ -46,6 +46,7 @@ DEPENDS = [
     ("shell/plugins/clipboard/ClipboardHistory.js", "clipboard in the launcher (`>clipboard`): ClipboardService engine, history format"),
     ("shell/plugins/clipboard/Clipboard.qml", "clipboard in the launcher: history path/limit, paste/copy/open calls, keys (ClipboardService, Launcher)"),
     ("bin/omarchy-clipboard-*", "clipboard in the launcher: paste/copy/open by --history-index (ClipboardService)"),
+    ("shell/services/desktop-entries.sh", "launcher hidden apps: AppService (Omarchy 4.6+, its `hidden` lines)"),
     ("shell/services/hidden-entries.sh", "launcher hidden apps: AppService"),
     ("default/omarchy/launcher.hides", "launcher hidden apps: AppService"),
     ("shell/Ui/PluginBarApi.qml", "hosted bar widgets: BarWidgetSlot, PluginBarFacade"),

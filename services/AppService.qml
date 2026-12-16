@@ -14,8 +14,10 @@ import ".."
 // -only entries that were showing up in the launcher.
 //
 // Per the engine rule, none of that is reimplemented here: this runs Omarchy's
-// own `shell/services/hidden-entries.sh` and reads its own `launcher.hides`,
-// so the two lists cannot drift when Omarchy changes the rules.
+// own scan and reads its own `launcher.hides`, so the two lists cannot drift
+// when Omarchy changes the rules. The scan is `shell/services/desktop-entries.sh`
+// on Omarchy 4.6+ ("hidden<TAB>id" lines among others), and
+// `hidden-entries.sh` (one id per line) before that.
 QtObject {
   id: root
 
@@ -23,7 +25,7 @@ QtObject {
 
   // Desktop ids Omarchy hides. Kept as maps so lookup stays O(1) over a list
   // that is rebuilt on every keystroke in the launcher.
-  property var desktopHidden: ({})     // from hidden-entries.sh
+  property var desktopHidden: ({})     // from Omarchy's desktop-entry scan
   property var configuredHidden: ({})  // from default/omarchy/launcher.hides
 
   function normalizeId(id) {
@@ -65,6 +67,20 @@ QtObject {
     return next
   }
 
+  // The scan's output, either shape: desktop-entries.sh's tagged lines (only
+  // `hidden` counts; `dock-click` is the dock's) or hidden-entries.sh's bare ids.
+  function loadScan(rawText) {
+    const next = ({})
+    const lines = String(rawText || "").split(/\n/)
+    for (let i = 0; i < lines.length; i++) {
+      const fields = lines[i].split("\t")
+      if (fields.length > 1 && fields[0] !== "hidden") continue
+      const id = root.normalizeId(fields[fields.length - 1])
+      if (id.length > 0) next[id] = true
+    }
+    return next
+  }
+
   property string _scanOut: ""
 
   // Omarchy's warning, which applies verbatim here: this must run in a
@@ -73,14 +89,16 @@ QtObject {
   // watcher monitors -- so every scan would trigger the next one and pin a
   // core at idle. The argv form below never reads a profile.
   property Process scan: Process {
-    command: ["bash", root.omarchyPath + "/shell/services/hidden-entries.sh",
+    command: ["bash", "-c",
+      'for s in desktop-entries.sh hidden-entries.sh; do [ -f "$1/shell/services/$s" ] && exec bash "$1/shell/services/$s" "$2"; done; exit 1',
+      "omacale-app-scan", root.omarchyPath,
       [Quickshell.env("XDG_CURRENT_DESKTOP"), Quickshell.env("XDG_SESSION_DESKTOP"), Quickshell.env("DESKTOP_SESSION")]
         .filter(v => String(v || "").length > 0).join(":")]
     stdout: SplitParser { onRead: line => root._scanOut += line + "\n" }
     onStarted: root._scanOut = ""
     // A missing or failed Omarchy leaves the map empty, which degrades to the
     // old noDisplay-only list rather than to an empty launcher.
-    onExited: root.desktopHidden = root.loadIds(root._scanOut)
+    onExited: root.desktopHidden = root.loadScan(root._scanOut)
   }
 
   property FileView hides: FileView {
