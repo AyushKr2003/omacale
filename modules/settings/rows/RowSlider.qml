@@ -44,7 +44,7 @@ ConnectedRect {
       RowLayout {
         Layout.fillWidth: true
         spacing: Tk.spacing.small
-        MText { Layout.fillWidth: true; text: root.row.where ? root.row.where + " · " + root.row.label : root.row.label; elide: Text.ElideRight }
+        MText { Layout.fillWidth: true; text: root.row.label; elide: Text.ElideRight }
         MText { text: root.fmt(root.shown); color: Colours.m3outline }
       }
       MSlider {

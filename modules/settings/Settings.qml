@@ -40,6 +40,17 @@ Item {
   function push(id) { stack = stack.concat([id]) }
   function back() { if (stack.length) stack = stack.slice(0, -1) }
   function openPage(id) { go(id) }
+  // Opens a page by the pages leading to it from its top-level page (a search
+  // header's part, RowCrumb), scrolled to `section` if one is given. The
+  // search is cleared last, so the view changes once, from the results.
+  property string revealSection: ""
+  function openAt(ids, section) {
+    if (!ids || !ids.length) return
+    revealSection = section || ""
+    stack = ids.slice(1)
+    pageId = ids[0]
+    searchField.text = ""
+  }
 
   // Dropdown menu host (RowSelect asks for it).
   property Item menuOwner: null

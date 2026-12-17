@@ -14,12 +14,42 @@ ColumnLayout {
   spacing: Tk.spacing.extraLargeIncreased
   // A new page starts at its top; the old position would leave a short
   // sub-page opened from the bottom of a long one scrolled out of view.
-  onPageChanged: flick.contentY = -flick.topMargin
+  onPageChanged: {
+    flick.contentY = -flick.topMargin
+    if (settings && settings.revealSection) Qt.callLater(reveal)
+  }
+  // Scrolls the section a search header pointed at (Settings.openAt) to the
+  // top, once the new page's rows are laid out.
+  function reveal() {
+    const name = settings.revealSection
+    settings.revealSection = ""
+    col.forceLayout()
+    for (let i = 0; i < rep.count; i++) {
+      const it = rep.itemAt(i)
+      if (!it || !it.visible || it.modelData.type !== "section" || it.modelData.text !== name) continue
+      const end = flick.contentHeight + flick.bottomMargin - flick.height
+      flick.contentY = Math.max(-flick.topMargin, Math.min(it.y - flick.topMargin, end))
+      return
+    }
+  }
 
   function groupable(r) { return r.type !== "section" && (r.type !== "custom" || r.comp === "seeds" || r.comp === "logoPicker" || r.comp === "sessionPicture" || r.comp === "screenSelect" || r.comp === "liquidPreset" || r.comp === "motionStyle") }
   function isFirst(i) { return i === 0 || !groupable(rows[i - 1]) }
   function isLast(i) { return i === rows.length - 1 || !groupable(rows[i + 1]) }
   function holds(r) { return Model.whenHolds(r.when, k => Config.get(k)) }
+  function shows(r) { return !r.hide || holds(r) }
+  // A header with every row under it left out (`hide`) is left out too: in
+  // search results, a header names the place of rows that matched but are
+  // hidden while their feature is off.
+  function headerShows(i) {
+    for (let j = i + 1; j < rows.length && rows[j].type !== "section"; j++) if (shows(rows[j])) return true
+    return false
+  }
+  // The first header shown drops its top gap, even with hidden ones above it.
+  function firstShown(i) {
+    for (let j = 0; j < i; j++) if (rows[j].type !== "section" && shows(rows[j])) return false
+    return true
+  }
   readonly property var files: ({
     toggle: "rows/RowToggle.qml", stepper: "rows/RowStepper.qml", slider: "rows/RowSlider.qml", select: "rows/RowSelect.qml",
     text: "rows/RowText.qml", nav: "rows/RowNav.qml", section: "../../components/SectionHeader.qml",
@@ -74,6 +104,7 @@ ColumnLayout {
       spacing: Tk.spacing.extraSmall / 2
 
       Repeater {
+        id: rep
         model: root.rows
         Loader {
           required property var modelData
@@ -81,16 +112,17 @@ ColumnLayout {
           readonly property bool live: root.holds(modelData)
           Layout.fillWidth: true
           // `hide: true` leaves the row out while its `when` doesn't hold.
-          visible: live || !modelData.hide
+          visible: (live || !modelData.hide) && (modelData.type !== "section" || root.headerShows(index))
           enabled: live
           opacity: live ? 1 : 0.38
           Behavior on opacity { Anim { type: "effects" } }
           Component.onCompleted: {
-            const f = root.files[modelData.type === "custom" ? modelData.comp : modelData.type]
+            const f = modelData.trail ? "rows/RowCrumb.qml" : root.files[modelData.type === "custom" ? modelData.comp : modelData.type]
             // Only a page's first header drops its top gap (Caelestia pages
             // set `first` on that one alone); a header after a card keeps it.
             if (f) setSource(Qt.resolvedUrl(f), { row: modelData, settings: root.settings, first: modelData.type === "section" ? index === 0 : root.isFirst(index), last: root.isLast(index) })
           }
+          onLoaded: if (modelData.type === "section") item.first = Qt.binding(() => root.firstShown(index))
         }
       }
 

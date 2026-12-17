@@ -26,7 +26,7 @@ ConnectedRect {
     anchors.rightMargin: Tk.padding.largeIncreased
     spacing: Tk.spacing.medium
     MIcon { visible: !!root.row.icon; text: root.row.icon || ""; size: Tk.iconSize.medium; fill: 1; color: Colours.m3onSurfaceVariant }
-    RowLabel { id: lbl; Layout.fillWidth: true; text: root.row.label; subtext: root.row.where ? root.row.where + (root.row.subtext ? " · " + root.row.subtext : "") : (root.row.subtext || "") }
+    RowLabel { id: lbl; Layout.fillWidth: true; text: root.row.label; subtext: root.row.subtext || "" }
     // Caelestia components/controls/SplitButton.qml (tonal).
     Row {
       id: split

@@ -70,6 +70,7 @@ ScreenshotList 1.0 modules/utilities/ScreenshotList.qml
 singleton RecordService 1.0 services/RecordService.qml
 PopupRow 1.0 modules/settings/common/PopupRow.qml
 RowLabel 1.0 modules/settings/common/RowLabel.qml
+RowCrumb 1.0 modules/settings/rows/RowCrumb.qml
 RowNav 1.0 modules/settings/rows/RowNav.qml
 RowSelect 1.0 modules/settings/rows/RowSelect.qml
 RowSlider 1.0 modules/settings/rows/RowSlider.qml
