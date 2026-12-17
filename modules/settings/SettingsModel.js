@@ -709,20 +709,93 @@ function pageById(id) {
   return subpages[id] ? { id: id, label: subpages[id].title, rows: subpages[id].rows, isSub: true } : null
 }
 
-// Every searchable row, tagged with where it lives.
+// Sub-pages opened from a custom page rather than a nav row, or linked from
+// several pages, and the page each belongs to: Display's own (its list in
+// pages/DisplayPage.qml) and the bar items' (BarLayout.PAGES, opened from
+// Taskbar's Bar list). Every other sub-page belongs to the first page with a
+// nav row to it.
+var PARENTS = {
+  displayProfiles: "display", displayWorkspaces: "display", displayBrightness: "display",
+  displayNight: "display", displayShell: "display", displayText: "display",
+  workspaces: "taskbar", activeWindow: "taskbar", tray: "taskbar", barButtons: "taskbar",
+  status: "taskbar", clock: "taskbar"
+}
+
+function linksTo(rows, id) {
+  for (var i = 0; i < rows.length; i++) if (rows[i].type === "nav" && rows[i].page === id) return true
+  return false
+}
+
+function parentOf(id) {
+  if (!subpages[id]) return ""
+  if (PARENTS[id]) return PARENTS[id]
+  for (var i = 0; i < pages.length; i++) if (linksTo(pages[i].rows, id)) return pages[i].id
+  for (var s in subpages) if (s !== id && linksTo(subpages[s].rows, id)) return s
+  return ""
+}
+
+// The pages leading to a page, from its top-level page: ["panels", "taskbar",
+// "workspaces"], what Settings.openAt takes.
+function chain(id) {
+  var out = [], seen = {}
+  while (id && !seen[id] && pageById(id)) {
+    seen[id] = true
+    out.unshift(id)
+    id = parentOf(id)
+  }
+  return out
+}
+
+// Where a page is, by name: ["Panels", "Taskbar", "Workspaces"].
+function crumbs(id) {
+  return chain(id).map(function(c) { return pageById(c).label })
+}
+
+// A page's sub-pages, in the order its nav rows list them, then the rest.
+function childrenOf(id) {
+  var out = [], p = pageById(id)
+  if (p) for (var i = 0; i < p.rows.length; i++) {
+    var r = p.rows[i]
+    if (r.type === "nav" && parentOf(r.page) === id && out.indexOf(r.page) < 0) out.push(r.page)
+  }
+  for (var s in subpages) if (parentOf(s) === id && out.indexOf(s) < 0) out.push(s)
+  return out
+}
+
+// Every searchable row, under a header saying where it lives (its page's
+// crumbs and the section it is in: "Panels › Taskbar › Workspaces"), in the
+// order the pages are reached: each page, then the sub-pages it opens.
 function searchRows(query) {
   var q = String(query || "").trim().toLowerCase()
   if (!q) return []
-  var out = []
-  var add = function(where, rows) {
-    for (var i = 0; i < rows.length; i++) {
-      var r = rows[i]
-      if (r.type === "section" || r.type === "custom" || r.type === "nav") continue
-      var hay = (r.label + " " + (r.subtext || "") + " " + where).toLowerCase()
-      if (hay.indexOf(q) >= 0) out.push(Object.assign({ where: where }, r))
+  var out = [], done = {}
+  var visit = function(id) {
+    if (done[id]) return
+    done[id] = true
+    var p = pageById(id)
+    if (!p) return
+    var ids = chain(id), path = crumbs(id), section = "", shown = ""
+    for (var i = 0; i < p.rows.length; i++) {
+      var r = p.rows[i]
+      if (r.type === "section") { section = r.text; continue }
+      if (r.type === "custom" || r.type === "nav") continue
+      var hay = (r.label + " " + (r.subtext || "") + " " + p.label).toLowerCase()
+      if (hay.indexOf(q) < 0) continue
+      var sec = section && section !== p.label ? section : ""
+      var head = path.concat(sec ? [sec] : []).join(" › ")
+      if (head !== shown) {
+        // `trail`: each part and the pages to open for it (RowCrumb).
+        var trail = path.map(function(label, n) { return { label: label, pages: ids.slice(0, n + 1) } })
+        if (sec) trail.push({ label: sec, pages: ids, section: sec })
+        out.push({ type: "section", text: head, trail: trail })
+        shown = head
+      }
+      out.push(r)
     }
+    var kids = childrenOf(id)
+    for (var k = 0; k < kids.length; k++) visit(kids[k])
   }
-  for (var p = 0; p < pages.length; p++) add(pages[p].label, pages[p].rows)
-  for (var id in subpages) add(subpages[id].title, subpages[id].rows)
+  for (var t = 0; t < pages.length; t++) visit(pages[t].id)
+  for (var id in subpages) visit(id)
   return out
 }
