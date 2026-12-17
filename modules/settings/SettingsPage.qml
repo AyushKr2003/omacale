@@ -15,22 +15,62 @@ ColumnLayout {
   // A new page starts at its top; the old position would leave a short
   // sub-page opened from the bottom of a long one scrolled out of view.
   onPageChanged: {
+    revealed = null
     flick.contentY = -flick.topMargin
-    if (settings && settings.revealSection) Qt.callLater(reveal)
+    if (settings && (settings.revealSection || settings.revealKeys)) Qt.callLater(reveal)
   }
   // Scrolls the section a search header pointed at (Settings.openAt) to the
-  // top, once the new page's rows are laid out.
+  // top, once the new page's rows are laid out; opened from the keyboard, the
+  // cursor goes to the first setting there.
   function reveal() {
-    const name = settings.revealSection
+    const name = settings.revealSection, keys = settings.revealKeys
     settings.revealSection = ""
-    col.forceLayout()
-    for (let i = 0; i < rep.count; i++) {
+    settings.revealKeys = false
+    // A Layout places its rows on polish, which hasn't run yet.
+    col.ensurePolished()
+    let sec = null
+    for (let i = 0; name && i < rep.count; i++) {
       const it = rep.itemAt(i)
-      if (!it || !it.visible || it.modelData.type !== "section" || it.modelData.text !== name) continue
-      const end = flick.contentHeight + flick.bottomMargin - flick.height
-      flick.contentY = Math.max(-flick.topMargin, Math.min(it.y - flick.topMargin, end))
-      return
+      if (it && it.visible && it.modelData.type === "section" && it.modelData.text === name) { sec = it; break }
     }
+    const nav = settings.navCursor
+    if (keys && nav) {
+      // Walked from the column, not with nav.stops(): the page is still
+      // fading in, and stops() leaves out anything under an item at opacity 0.
+      const from = sec ? sec.y : -Infinity
+      const ts = stopsIn(col, []).filter(t => t.mapToItem(col, 0, 0).y >= from)
+      if (ts.length) nav.setCursor(nav.readingOrder(ts)[0])
+    }
+    // After the cursor, which scrolls its stop into view on its own.
+    if (!sec) return
+    scrollTo(sec)
+    revealed = sec
+    settle.restart()
+  }
+  function scrollTo(it) {
+    const end = flick.contentHeight + flick.bottomMargin - flick.height
+    flick.contentY = Math.max(-flick.topMargin, Math.min(it.y - flick.topMargin, end))
+  }
+  // The section revealed last, kept at the top while the page settles: a
+  // custom page above it (Taskbar's Bar list) still grows after the rows are
+  // laid out, and would push it out of view.
+  property Item revealed: null
+  Timer { id: settle; interval: 1200; onTriggered: root.revealed = null }
+  Connections {
+    target: root.revealed
+    function onYChanged() { root.scrollTo(root.revealed) }
+  }
+  // Near the end of a page the section can't reach the top, and the end it
+  // stops at moves as the page grows.
+  Connections {
+    target: root.revealed ? flick : null
+    function onContentHeightChanged() { root.scrollTo(root.revealed) }
+  }
+  function stopsIn(item, out) {
+    if (!item.visible || !item.enabled) return out
+    if (item.navTarget === true && item.width > 0 && item.height > 0) out.push(item)
+    for (let i = 0; i < item.children.length; i++) stopsIn(item.children[i], out)
+    return out
   }
 
   function groupable(r) { return r.type !== "section" && (r.type !== "custom" || r.comp === "seeds" || r.comp === "logoPicker" || r.comp === "sessionPicture" || r.comp === "screenSelect" || r.comp === "liquidPreset" || r.comp === "motionStyle") }

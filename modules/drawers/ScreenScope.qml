@@ -1895,6 +1895,7 @@ Scope {
             onFolderRequested: (title, pick) => scope.requestFile(title, [], pick, true, true)
             onPickerRequested: kind => scope.openPicker(kind, true)
             keyHook: e => screenScope.drawerKey(e)
+            navCursor: drawerNav
             pageId: scope.nexusPage
             stack: scope.nexusStack
             onPageIdChanged: scope.nexusPage = pageId

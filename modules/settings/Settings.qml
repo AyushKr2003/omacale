@@ -43,13 +43,32 @@ Item {
   // Opens a page by the pages leading to it from its top-level page (a search
   // header's part, RowCrumb), scrolled to `section` if one is given. The
   // search is cleared last, so the view changes once, from the results.
+  // Opened from the keyboard, the cursor lands on the first setting there
+  // (SettingsPage.reveal).
   property string revealSection: ""
-  function openAt(ids, section) {
+  property bool revealKeys: false
+  function openAt(ids, section, byKey) {
     if (!ids || !ids.length) return
     revealSection = section || ""
+    revealKeys = !!byKey && !!navCursor
+    // Let go of the header part being destroyed, or the cursor would put
+    // itself back wherever is nearest to it.
+    if (revealKeys) navCursor.clear()
     stack = ids.slice(1)
     pageId = ids[0]
     searchField.text = ""
+  }
+  // Down or Enter in the search box: the cursor on the first result's
+  // setting, not on its header nor in the page list beside it.
+  function toResults() {
+    root.forceActiveFocus()
+    if (!navCursor || viewId !== "__search") return
+    Qt.callLater(() => {
+      const ts = navCursor.readingOrder(navCursor.stops().filter(t => navCursor.under(t, [pagesArea]) && t.navCrumb !== true))
+      if (!ts.length) return
+      navCursor.clear()
+      navCursor.setCursor(ts[0])
+    })
   }
 
   // Dropdown menu host (RowSelect asks for it).
@@ -78,6 +97,9 @@ Item {
   // has none. Escape stays Settings' own, below. / searches, Backspace goes
   // back a page.
   property var keyHook: null
+  // That drawer's keyboard cursor (NavCursor), to place it from Settings.
+  // Not `nav`: that is the page list's id, which would win over it.
+  property var navCursor: null
   readonly property var navRoots: [root]
   function focusSearch() { searchField.forceActiveFocus() }
   Keys.onPressed: e => {
@@ -199,8 +221,8 @@ Item {
         onTextChanged: root.search = text
         Keys.onEscapePressed: text ? text = "" : root.closeRequested()
         // Down or Enter leaves the field for the results.
-        Keys.onDownPressed: root.forceActiveFocus()
-        Keys.onReturnPressed: root.forceActiveFocus()
+        Keys.onDownPressed: root.toResults()
+        Keys.onReturnPressed: root.toResults()
         MText {
           anchors.verticalCenter: parent.verticalCenter
           text: "Search settings"
