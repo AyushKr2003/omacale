@@ -59,7 +59,13 @@ Rectangle {
     y: root.vertical ? -root.start : 0
     width: root.list.width
     height: root.list.height
-    source: ShaderEffectSource { sourceItem: root.list; hideSource: false; live: true }
+    // The list itself, not an inline `ShaderEffectSource { sourceItem: list }`.
+    // A ShaderEffectSource with no parent item refs its sourceItem's window
+    // and never gives it back (Qt 6.12 setSourceItem), so when a screen goes
+    // away (resume, unplug) and the bar's window is destroyed, the cells keep
+    // pointing at it and the next shape morph there crashes the shell.
+    // MultiEffect builds its own source, parented under it, from a plain item.
+    source: root.list
     colorization: 1
     colorizationColor: Colours.m3onPrimary
     Behavior on colorizationColor { CAnim {} }
