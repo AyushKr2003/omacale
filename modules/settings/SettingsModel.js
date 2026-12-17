@@ -517,6 +517,7 @@ var subpages = {
       { type: "toggle", key: "bar.clock.enabled", label: "Show clock", subtext: "Turn off to remove the clock (and the time) from the bar entirely" },
       { type: "toggle", key: "bar.clock.background", when: { key: "bar.clock.enabled", value: true }, label: "Background" },
       { type: "toggle", key: "bar.clock.showDate", when: { key: "bar.clock.enabled", value: true }, label: "Show date" },
+      { type: "toggle", key: "bar.clock.showMonth", when: [{ key: "bar.clock.enabled", value: true }, { key: "bar.clock.showDate", value: true }], label: "Show month", subtext: "The month after the day, e.g. Thu 17 Dec" },
       { type: "toggle", key: "bar.clock.showIcon", when: { key: "bar.clock.enabled", value: true }, label: "Show icon" },
       { type: "toggle", key: "bar.clock.showSeconds", when: { key: "bar.clock.enabled", value: true }, label: "Show seconds" }
     ]
