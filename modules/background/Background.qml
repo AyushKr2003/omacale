@@ -28,7 +28,11 @@ Scope {
   property real barZone: 0
   property string barPos: "left"
   readonly property var cfg: Config.o.background
-  readonly property var monitor: Hyprland.monitorFor(screen)
+  // Looked up again whenever Hyprland's monitors change. Quickshell deletes a
+  // removed monitor's object and makes a new one when it comes back (a
+  // DisplayPort screen dropping on wake), and monitorFor() notifies nothing,
+  // so bound to it alone this stayed null until the shell restarted.
+  readonly property var monitor: { Hyprland.monitors.values; return Hyprland.monitorFor(screen) }
 
   // What each screen edge reserves: the frame's border, or the bar's zone.
   readonly property real zoneLeft: barPos === "left" ? barZone : Tk.border

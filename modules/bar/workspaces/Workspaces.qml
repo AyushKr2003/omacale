@@ -20,7 +20,12 @@ Rectangle {
   // A column on a left or right bar, a row on a top or bottom one; everything
   // measured "along" the bar is a height in the first and a width in the second.
   property bool vertical: true
-  readonly property var monitor: Hyprland.monitorFor(screen)
+  // Looked up again whenever Hyprland's monitors change. Quickshell deletes a
+  // removed monitor's object and makes a new one when it comes back (a
+  // DisplayPort screen dropping on wake), and monitorFor() notifies nothing,
+  // so bound to it alone this stayed null: the bar's workspaces showed 1
+  // until the shell restarted.
+  readonly property var monitor: { Hyprland.monitors.values; return Hyprland.monitorFor(screen) }
   readonly property var cfg: Config.o.bar.workspaces
   readonly property int shown: Math.max(1, cfg.shown)
   readonly property int activeId: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : 1
