@@ -342,6 +342,7 @@ QtObject {
           property bool gameMode: true
           property bool dnd: true
           property bool nightlight: false
+          property bool focus: false
         }
       }
       property JsonObject notch: JsonObject {
@@ -362,6 +363,19 @@ QtObject {
         property string dateFormat: "ddd d MMM"
         property string expandMode: "hover"
         property bool showMediaControls: true
+        property bool showFocus: true
+        property bool showFocusControls: true
+      }
+      property JsonObject focus: JsonObject {
+        property int focusMins: 25
+        property int shortBreakMins: 5
+        property int longBreakMins: 15
+        property int cyclesBeforeLongBreak: 4
+        property bool autoPlay: true
+        property bool autoDnd: true
+        property bool chime: true
+        property int streakThresholdMins: 30
+        property string subjects: ""
       }
       property JsonObject osd: JsonObject {
         property bool enabled: true

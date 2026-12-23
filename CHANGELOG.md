@@ -2,6 +2,12 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.61.0 - 2026-12-23
+
+### Added
+- **focus timer**: study sessions with short and long breaks, or a stopwatch. It survives a shell restart, keeps study time per day and subject with a streak, and turns do not disturb on while you focus. Start it with the new quick toggle (off by default) or `omarchy-shell omacale focus toggle`; its settings are in Settings › Panels › Focus timer
+- **notch**: shows the focus timer while a session is under way, with pause, 5 more minutes, skip, subject and reset
+
 ## 0.60.0 - 2026-12-23
 
 ### Added

@@ -4,8 +4,8 @@ import Quickshell
 import "../.."
 
 // The fork's pill (caelestia_fork_vacuited modules/notch/Pill.qml): clock,
-// spinning cover, track and a few cava bars, with the media buttons in a
-// drawer under them. Every section grows in on its own progress, and the
+// focus timer, spinning cover, track and a few cava bars, with the buttons in
+// a drawer under them. Every section grows in on its own progress, and the
 // pill's size follows them.
 Item {
   id: root
@@ -15,6 +15,7 @@ Item {
   property bool live: true
   property bool showMedia: true
   property bool showClock: false
+  property bool showFocus: false
   property bool compact: false
   property bool expanded: false
 
@@ -31,11 +32,15 @@ Item {
 
   property real clockProg: showClock ? 1 : 0
   property real mediaProg: showMedia ? 1 : 0
-  property real divProg: showClock && showMedia ? 1 : 0
+  property real focusProg: showFocus ? 1 : 0
+  property real clockDivProg: showClock && (showFocus || showMedia) ? 1 : 0
+  property real focusDivProg: showFocus && showMedia ? 1 : 0
   property real expandProg: expanded ? 1 : 0
   Behavior on clockProg { enabled: root.ready; Anim {} }
   Behavior on mediaProg { enabled: root.ready; Anim {} }
-  Behavior on divProg { enabled: root.ready; Anim { type: "effects" } }
+  Behavior on focusProg { enabled: root.ready; Anim {} }
+  Behavior on clockDivProg { enabled: root.ready; Anim { type: "effects" } }
+  Behavior on focusDivProg { enabled: root.ready; Anim { type: "effects" } }
   Behavior on expandProg { enabled: root.ready; Anim {} }
 
   readonly property int coverSize: compact ? Math.max(14, Math.round(Tk.padding.large * 0.95)) : Math.max(22, Math.round(Tk.padding.extraLarge * 0.92))
@@ -66,6 +71,17 @@ Item {
     id: clock
     enabled: root.showClock
     precision: root.cfg.showClockSeconds ? SystemClock.Seconds : SystemClock.Minutes
+  }
+
+  component Divider: Rectangle {
+    property real prog: 0
+    visible: prog > 0.01
+    Layout.alignment: Qt.AlignVCenter
+    Layout.preferredWidth: Math.max(1, Math.round(2 * prog))
+    Layout.preferredHeight: Math.round(root.coverSize * 0.65)
+    radius: Tk.rounding.full
+    opacity: prog * 0.7
+    color: Colours.m3outlineVariant
   }
 
   RowLayout {
@@ -125,15 +141,71 @@ Item {
       }
     }
 
-    Rectangle {
-      visible: root.divProg > 0.01
+    Divider { prog: root.clockDivProg }
+
+    // ---- focus timer
+    Item {
+      visible: root.focusProg > 0.005
       Layout.alignment: Qt.AlignVCenter
-      Layout.preferredWidth: Math.max(1, Math.round(2 * root.divProg))
-      Layout.preferredHeight: Math.round(root.coverSize * 0.65)
-      radius: Tk.rounding.full
-      opacity: root.divProg * 0.7
-      color: Colours.m3outlineVariant
+      implicitWidth: focusRow.implicitWidth * Math.max(0, root.focusProg)
+      implicitHeight: focusRow.implicitHeight
+      opacity: Math.min(1, root.focusProg)
+      scale: 0.85 + 0.15 * root.focusProg
+      clip: true
+
+      RowLayout {
+        id: focusRow
+        readonly property color accent: FocusTimer.phase === "focus" ? Colours.m3primary : Colours.m3tertiary
+        anchors.centerIn: parent
+        spacing: Tk.spacing.small
+
+        CircularProgress {
+          Layout.alignment: Qt.AlignVCenter
+          implicitSize: root.coverSize + 2
+          strokeWidth: root.compact ? 2 : 3
+          spacing: 2
+          hasEndIndicator: false
+          value: FocusTimer.progress
+          fgColour: focusRow.accent
+          MIcon {
+            anchors.centerIn: parent
+            text: FocusTimer.running ? FocusTimer.phaseIcon : "pause"
+            color: focusRow.accent
+            size: Math.max(6, Math.round(root.coverSize * 0.42))
+          }
+        }
+        MText {
+          Layout.alignment: Qt.AlignVCenter
+          text: FocusTimer.display
+          color: FocusTimer.running ? focusRow.accent : Colours.m3onSurface
+          font.pointSize: root.textSize
+          axes: root.textAxes
+          weight: Font.DemiBold
+        }
+        Rectangle {
+          readonly property int maxWidth: Tk.px(root.compact ? 84 : 110)
+          readonly property int pad: (root.compact ? Tk.padding.small : Tk.padding.medium) * 2
+          visible: FocusTimer.phase === "focus" && (FocusTimer.subject !== "" || FocusTimer.subjects.length > 0)
+          Layout.alignment: Qt.AlignVCenter
+          implicitWidth: Math.min(subject.implicitWidth + pad, maxWidth)
+          implicitHeight: subject.implicitHeight + 2
+          radius: height / 2
+          color: FocusTimer.subject !== "" ? Colours.m3secondaryContainer : Colours.m3surfaceContainerHigh
+          MText {
+            id: subject
+            anchors.centerIn: parent
+            width: Math.min(implicitWidth, parent.maxWidth - parent.pad)
+            text: FocusTimer.subject || "General"
+            color: FocusTimer.subject !== "" ? Colours.m3onSecondaryContainer : Colours.m3onSurfaceVariant
+            font.pointSize: Tk.label.small
+            weight: Font.Medium
+            elide: Text.ElideRight
+          }
+        }
+      }
     }
+
+    Divider { prog: root.focusDivProg }
 
     // ---- media
     Item {
@@ -278,36 +350,67 @@ Item {
     opacity: Math.max(0, Math.min(1, (root.expandProg - 0.12) / 0.72))
     scale: Math.max(0.75, 0.82 + 0.18 * root.expandProg)
 
-    ButtonRow {
+    RowLayout {
       id: controls
-      // The row keeps its implicit width; the play button takes the room
-      // the bulge of a pressed one needs (the fork's + 24).
-      anchors.fill: parent
-      anchors.leftMargin: -12
-      anchors.rightMargin: -12
-      spacing: Tk.spacing.extraSmall
+      anchors.centerIn: parent
+      spacing: Tk.spacing.medium
 
-      IconButton {
-        type: "tonal"
-        icon: "skip_previous"
-        shapeMorph: true
-        disabled: !root.player || !root.player.canGoPrevious
-        onClicked: root.player.previous()
+      // Each row is a little wider than its buttons, for the bulge of a
+      // pressed one; the filled button takes it up.
+      ButtonRow {
+        visible: root.showFocus && root.cfg.showFocusControls
+        Layout.preferredWidth: implicitWidth + (mediaButtons.visible ? 16 : 24)
+        Layout.preferredHeight: implicitHeight
+        spacing: Tk.spacing.extraSmall
+
+        IconButton {
+          fillWidth: true
+          icon: FocusTimer.running ? "pause" : "play_arrow"
+          checked: FocusTimer.running
+          shapeMorph: true
+          onClicked: FocusTimer.toggle()
+        }
+        IconButton { type: "tonal"; icon: "more_time"; shapeMorph: true; disabled: FocusTimer.stopwatch; onClicked: FocusTimer.extend(5) }
+        IconButton { type: "tonal"; icon: FocusTimer.phase === "focus" ? "coffee" : "skip_next"; shapeMorph: true; onClicked: FocusTimer.skip() }
+        IconButton {
+          visible: FocusTimer.phase === "focus" && FocusTimer.subjects.length > 0
+          type: "tonal"
+          icon: "sell"
+          shapeMorph: true
+          onClicked: FocusTimer.cycleSubject()
+        }
+        IconButton { type: "tonal"; icon: "restart_alt"; shapeMorph: true; onClicked: FocusTimer.reset() }
       }
-      IconButton {
-        fillWidth: true
-        icon: root.playing ? "pause" : "play_arrow"
-        checked: root.playing
-        shapeMorph: true
-        disabled: !root.player || !root.player.canTogglePlaying
-        onClicked: root.player.togglePlaying()
-      }
-      IconButton {
-        type: "tonal"
-        icon: "skip_next"
-        shapeMorph: true
-        disabled: !root.player || !root.player.canGoNext
-        onClicked: root.player.next()
+
+      ButtonRow {
+        id: mediaButtons
+        visible: root.showMedia && root.cfg.showMediaControls
+        Layout.preferredWidth: implicitWidth + 24
+        Layout.preferredHeight: implicitHeight
+        spacing: Tk.spacing.extraSmall
+
+        IconButton {
+          type: "tonal"
+          icon: "skip_previous"
+          shapeMorph: true
+          disabled: !root.player || !root.player.canGoPrevious
+          onClicked: root.player.previous()
+        }
+        IconButton {
+          fillWidth: true
+          icon: root.playing ? "pause" : "play_arrow"
+          checked: root.playing
+          shapeMorph: true
+          disabled: !root.player || !root.player.canTogglePlaying
+          onClicked: root.player.togglePlaying()
+        }
+        IconButton {
+          type: "tonal"
+          icon: "skip_next"
+          shapeMorph: true
+          disabled: !root.player || !root.player.canGoNext
+          onClicked: root.player.next()
+        }
       }
     }
   }

@@ -239,6 +239,7 @@ var pages = [
       { type: "nav", icon: "power_settings_new", label: "Session", page: "session", status: "session.enabled" },
       { type: "nav", icon: "lock", label: "Lock screen", page: "lock", status: "lock.enabled" },
       { type: "nav", icon: "toolbar", label: "Notch", page: "notch", status: "notch.enabled" },
+      { type: "nav", icon: "timer", label: "Focus timer", page: "focus", subtext: "Study sessions, breaks and subjects" },
       { type: "nav", icon: "volume_up", label: "OSD", page: "osd", status: "osd.enabled" },
       { type: "nav", icon: "wallpaper", label: "Desktop", page: "desktop", subtext: "Clock and audio visualiser on the wallpaper" }
     ]
@@ -648,6 +649,8 @@ var subpages = {
       { type: "toggle", key: "notch.artistFirst", when: [NOTCH_ON, { key: "notch.showArtist", value: true }], label: "Artist first", subtext: "Artist, then title" },
       { type: "stepper", key: "notch.maxTitleWidth", when: NOTCH_ON, label: "Longest title", subtext: "How wide a title gets before it is cut off (px)", from: 80, to: 600, step: 20 },
       { type: "stepper", key: "notch.showDuration", when: NOTCH_ON, label: "Track change", subtext: "How long the notch stays out for a new track (ms)", from: 1000, to: 15000, step: 500 },
+      { type: "section", text: "Focus timer" },
+      { type: "toggle", key: "notch.showFocus", when: NOTCH_ON, label: "Focus timer", subtext: "Show the timer in the notch while a session is under way" },
       { type: "section", text: "Clock" },
       { type: "toggle", key: "notch.showClock", when: NOTCH_ON, label: "Clock", subtext: "Show the time in the notch" },
       { type: "toggle", key: "notch.showDate", when: NOTCH_CLOCK, label: "Date", subtext: "Show the date with the time" },
@@ -669,7 +672,30 @@ var subpages = {
         { value: "click", label: "Click", icon: "left_click" },
         { value: "none", label: "Never", icon: "block" }
       ] },
-      { type: "toggle", key: "notch.showMediaControls", when: NOTCH_ON, label: "Media controls", subtext: "Previous, play and next" }
+      { type: "toggle", key: "notch.showMediaControls", when: NOTCH_ON, label: "Media controls", subtext: "Previous, play and next" },
+      { type: "toggle", key: "notch.showFocusControls", when: NOTCH_ON, label: "Focus timer controls", subtext: "Pause, 5 more minutes, skip, subject and reset" }
+    ]
+  },
+  // The fork's modules/nexus/pages/panels/FocusPanel.qml.
+  focus: {
+    title: "Focus timer",
+    rows: [
+      { type: "section", text: "Cycle" },
+      { type: "stepper", key: "focus.focusMins", label: "Focus", subtext: "How long a study session is (minutes)", from: 5, to: 180, step: 5 },
+      { type: "stepper", key: "focus.shortBreakMins", label: "Short break", subtext: "Minutes", from: 1, to: 60, step: 1 },
+      { type: "stepper", key: "focus.longBreakMins", label: "Long break", subtext: "Minutes", from: 5, to: 180, step: 5 },
+      { type: "stepper", key: "focus.cyclesBeforeLongBreak", label: "Sessions before a long break", from: 2, to: 8, step: 1 },
+      { type: "toggle", key: "focus.autoPlay", label: "Start the next phase by itself", subtext: "Breaks and sessions follow each other without a press" },
+      { type: "section", text: "Goals" },
+      { type: "stepper", key: "focus.streakThresholdMins", label: "Day counts for the streak after", subtext: "Minutes studied", from: 5, to: 480, step: 5 },
+      { type: "section", text: "Subjects" },
+      { type: "text", key: "focus.subjects", label: "Subjects", subtext: "Separated by commas; study time is kept for each", placeholder: "Maths, Physics" },
+      { type: "section", text: "Sound and notifications" },
+      { type: "toggle", key: "focus.chime", label: "Chime", subtext: "A sound when a session or break ends" },
+      { type: "toggle", key: "focus.autoDnd", label: "Do not disturb while focusing", subtext: "Turned on with a session and off again after it" },
+      { type: "section", text: "Where to find it" },
+      { type: "toggle", key: "utilities.toggles.focus", label: "Quick toggle", subtext: "Start and pause it from the utilities drawer" },
+      { type: "nav", icon: "toolbar", label: "Notch", subtext: "Shows the running timer and its buttons", page: "notch" }
     ]
   },
   // Caelestia osdconfig.hpp; Caelestia has no Nexus page for it.

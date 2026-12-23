@@ -30,7 +30,8 @@ GlassCard {
     { id: "settings", icon: "settings", toggle: false },
     { id: "gameMode", icon: "gamepad", toggle: true },
     { id: "dnd", icon: "notifications_off", toggle: true },
-    { id: "nightlight", icon: "nightlight", toggle: true }
+    { id: "nightlight", icon: "nightlight", toggle: true },
+    { id: "focus", icon: "timer", toggle: true }
   ]
   // Only changes when the settings do, never when a toggle's state flips, so
   // the Repeater keeps its buttons mid-press.
@@ -49,6 +50,7 @@ GlassCard {
       case "gameMode": return GameMode.enabled
       case "dnd": return NotifService.dnd
       case "nightlight": return nightlightOn
+      case "focus": return FocusTimer.running
     }
     return false
   }
@@ -64,6 +66,7 @@ GlassCard {
     else if (id === "gameMode") GameMode.toggle()
     else if (id === "dnd") NotifService.toggleDnd()
     else if (id === "nightlight") NightLight.set(!NightLight.on)
+    else if (id === "focus") FocusTimer.toggle()
   }
 
   // Caelestia closes the utilities drawer and opens its settings window;

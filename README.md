@@ -30,7 +30,8 @@ A [Caelestia](https://github.com/caelestia-dots/shell)-style desktop shell for [
 - **Launcher**: apps, `>calc`, `>clipboard`, `>wallpaper`, `>theme`, `:` menu
 - **Dashboard**: weather, calendar, resources, media with lyrics
 - **Notifications**: toasts above fullscreen, history sidebar
-- **Notch**: a pill for the playing track, media buttons and an optional clock
+- **Notch**: a pill for the playing track, the focus timer, their buttons and an optional clock
+- **Focus timer**: study sessions and breaks, with study time per subject and a streak
 - **OSD**: volume and brightness sliders, other OSDs as toasts
 - **Status toasts**: DND, game mode, charger, audio devices
 - **Session menu**: custom commands, Lock, Screensaver

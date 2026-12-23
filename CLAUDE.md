@@ -22,8 +22,8 @@ The fork replaced Caelestia as the reference in December 2026, and is being port
 
 | Stage | State |
 |---|---|
-| Notch (`modules/notch`) | clock and media ported; its focus timer section comes with the focus suite |
-| Focus suite and notes (`services/FocusTimer.qml`, `FocusLedger.qml`, `ScreenTime.qml`, `modules/dashboard/notes`) | not started |
+| Notch (`modules/notch`) | ported: clock, focus timer, media |
+| Focus suite and notes (`services/FocusTimer.qml`, `FocusLedger.qml`, `ScreenTime.qml`, `modules/dashboard/notes`) | timer and study ledger ported (`core/FocusMath.js` holds the pure parts, `tests/test-focus.js`), with the notch section, a quick toggle, Settings › Panels › Focus timer and `omarchy-shell omacale focus <action>`; the dashboard's Focus and Notes tabs, countdowns and screen time not started |
 | Desktop widgets, clocks, lyrics (`modules/background`) | not started |
 | AI sidebar (`modules/sidebar/ai`, `services/Ai*.qml`) | not started |
 | Existing drawers, bar and settings reworked to the fork's (islands included) | not started |

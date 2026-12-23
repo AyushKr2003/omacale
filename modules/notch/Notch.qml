@@ -5,9 +5,6 @@ import "../.."
 // The fork's notch (caelestia_fork_vacuited modules/notch/Wrapper.qml): when
 // the pill is out, and whether its controls are. ScreenScope places it and
 // draws its shape (r10); NotchPill is what is in it.
-//
-// The fork's focus timer section waits for the focus suite; its clock, media
-// and controls are here.
 Item {
   id: root
 
@@ -24,8 +21,8 @@ Item {
   readonly property bool hasRecent: !!player && !!player.trackTitle
   readonly property bool playing: hasRecent && player.isPlaying
 
-  // A track has just changed: out for showDuration even where the standing
-  // notch is off.
+  // A track or the timer's phase has just changed: out for showDuration even
+  // where the standing notch is off.
   property bool announced: false
   property bool expanded: false
 
@@ -36,11 +33,12 @@ Item {
   }
   readonly property bool wanted: emptyWorkspace ? cfg.showOnEmptyWorkspace : cfg.showWithWindows
   readonly property bool showMedia: hasRecent && ((playing && announced) || cfg.showMusic)
-  readonly property bool hasControls: cfg.expandMode !== "none" && showMedia && cfg.showMediaControls
-  readonly property bool standing: wanted && (cfg.showClock || (cfg.showMusic && hasRecent))
+  readonly property bool showFocus: cfg.showFocus && FocusTimer.active
+  readonly property bool hasControls: cfg.expandMode !== "none" && ((showMedia && cfg.showMediaControls) || (showFocus && cfg.showFocusControls))
+  readonly property bool standing: wanted && (cfg.showClock || showFocus || (cfg.showMusic && hasRecent))
 
   readonly property bool shown: cfg.enabled && !blocked
-    && (standing || (announced && playing) || (expanded && hasControls))
+    && (standing || (announced && (playing || showFocus)) || (expanded && hasControls))
   onShownChanged: if (!shown) expanded = false
   onHasControlsChanged: if (!hasControls) expanded = false
 
@@ -49,6 +47,14 @@ Item {
     if (!trackKey || !playing) return
     announced = true
     announceTimer.restart()
+  }
+  Connections {
+    target: FocusTimer
+    function onPhaseEvent() {
+      if (!root.cfg.showFocus) return
+      root.announced = true
+      announceTimer.restart()
+    }
   }
   Timer { id: announceTimer; interval: root.cfg.showDuration; onTriggered: root.announced = false }
 
@@ -68,6 +74,7 @@ Item {
       player: root.player
       live: root.shown && !GameMode.enabled
       showMedia: root.showMedia
+      showFocus: root.showFocus
       showClock: root.cfg.showClock
       compact: root.cfg.alwaysCompact || (!root.emptyWorkspace && root.cfg.compactWithWindows)
       expanded: root.expanded && root.hasControls

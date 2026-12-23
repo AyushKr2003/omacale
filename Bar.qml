@@ -48,7 +48,7 @@ Item {
   readonly property bool capsLock: Sys.capsLock
   readonly property bool numLock: Sys.numLock
 
-  readonly property string version: manifest && manifest.version ? manifest.version : "0.60.0"
+  readonly property string version: manifest && manifest.version ? manifest.version : "0.61.0"
 
   signal toggleRequested(string name, string screenName, string arg)
 
@@ -597,6 +597,10 @@ Item {
     }
   }
 
+  // Loads the focus timer with the bar, so one that was running carries on
+  // after a restart whether or not anything shows it.
+  readonly property bool focusActive: FocusTimer.active
+
   IpcHandler {
     target: "omacale"
     // Quickshell IPC needs typed arguments and return types.
@@ -631,6 +635,18 @@ Item {
       else if (action === "keep") DisplayService.keep()
       else if (action === "revert") DisplayService.revert()
       return DisplayService.confirming ? "confirming " + DisplayService.seconds : DisplayService.previewPending ? "applying" : "idle"
+    }
+    // The focus timer: toggle | reset | skip | extend | reduce | subject |
+    // timer | stopwatch | status. Always answers with its state.
+    function focus(action: string): string {
+      if (action === "toggle") FocusTimer.toggle()
+      else if (action === "reset") FocusTimer.reset()
+      else if (action === "skip") FocusTimer.skip()
+      else if (action === "extend") FocusTimer.extend(5)
+      else if (action === "reduce") FocusTimer.extend(-5)
+      else if (action === "subject") FocusTimer.cycleSubject()
+      else if (action === "timer" || action === "stopwatch") FocusTimer.setMode(action)
+      return FocusTimer.status()
     }
     // Any bar popout by Omacale's own name (network, bluetooth, audio,
     // battery, kblayout, lockstatus, update, activewindow), opened with the
