@@ -32,6 +32,7 @@ A [Caelestia](https://github.com/caelestia-dots/shell)-style desktop shell for [
 - **Notifications**: toasts above fullscreen, history sidebar
 - **Notch**: a pill for the playing track, the focus timer, their buttons and an optional clock
 - **Focus timer**: study sessions and breaks, with study time per subject and a streak
+- **Notes** (optional): Markdown notes, to-dos and daily habits on the dashboard
 - **OSD**: volume and brightness sliders, other OSDs as toasts
 - **Status toasts**: DND, game mode, charger, audio devices
 - **Session menu**: custom commands, Lock, Screensaver
@@ -131,7 +132,7 @@ Update: `git pull && ./install.sh` (settings kept).
 ```bash
 omarchy-shell omacale <launcher|dashboard|sidebar|utilities|overview|session|settings|close>
 omarchy-shell omacale <wallpapers|themes|menu|clipboard|windowInfo|barFocus>
-omarchy-shell omacale dashboardTab <dashboard|media|performance|weather>
+omarchy-shell omacale dashboardTab <dashboard|media|performance|weather|notes>
 omarchy-shell omacale settingsPage <page>
 omarchy-shell omacale popout <network|bluetooth|audio|battery|kblayout|lockstatus|update|activewindow>
 omarchy-shell omacale taskbarAppsStatus  # enabled state, app/pin counts and screen readiness

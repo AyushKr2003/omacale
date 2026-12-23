@@ -6,7 +6,7 @@ import Quickshell.Services.Mpris
 import "../.."
 
 // Caelestia dashboard: a tab bar over Dashboard / Media / Performance /
-// Weather pages, sliding horizontally between them.
+// Weather / Notes pages, sliding horizontally between them.
 Item {
   id: root
 
@@ -21,7 +21,8 @@ Item {
     { id: "dashboard", icon: "dashboard", text: "Dashboard", page: dash },
     { id: "media", icon: "queue_music", text: "Media", page: media },
     { id: "performance", icon: "speed", text: "Performance", page: perf },
-    { id: "weather", icon: "cloud", text: "Weather", page: weather }
+    { id: "weather", icon: "cloud", text: "Weather", page: weather },
+    { id: "notes", icon: "edit_note", text: "Notes", page: notes }
   ]
   readonly property var tabs: {
     const t = allTabs.filter(x => cfg.tabs[x.id])
@@ -43,6 +44,12 @@ Item {
   // The current tab's cursor stop, so Tab / 1..4 carry a cursor that is on
   // the tab bar along to the new tab.
   function navTabStop() { const it = tabRep.itemAt(tab); return it ? it.stop : null }
+  // A note or to-do is open to type in (NotesTab): the drawer stays out and
+  // has the keyboard. Escape takes a step back there first.
+  readonly property bool typing: page === notes && !!notes.item && notes.item.typing
+  readonly property bool inField: typing && notes.item.inField
+  function takeFocus() { return typing && notes.item.takeFocus() }
+  function back() { notes.item.back() }
   function inTabBar(item) {
     for (let p = item; p; p = p.parent) if (p === tabBar) return true
     return false
@@ -197,6 +204,13 @@ Item {
         MediaTab { id: media; visible: root.cfg.tabs.media; active: root.active && root.page === media }
         PerfTab { id: perf; visible: root.cfg.tabs.performance; active: root.active && root.page === perf }
         WeatherTab { id: weather; visible: root.cfg.tabs.weather; active: root.active && root.page === weather }
+        // Built only when it is on: most of it is text fields.
+        Loader {
+          id: notes
+          active: root.cfg.tabs.notes
+          visible: active
+          sourceComponent: NotesTab { active: root.active && root.page === notes }
+        }
       }
     }
   }

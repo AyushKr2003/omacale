@@ -2,6 +2,11 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.62.0 - 2026-12-23
+
+### Added
+- **dashboard**: a Notes tab. To-dos have due dates, daily habits with a streak, sorting and a trash; notes are written in Markdown and can be pinned and coloured. The dashboard stays open and has the keyboard while you type, and Escape goes back a step at a time. Off by default: turn it on in Settings › Dashboard › Tabs › Notes
+
 ## 0.61.0 - 2026-12-23
 
 ### Added

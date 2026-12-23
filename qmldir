@@ -56,6 +56,20 @@ MSlider 1.0 components/controls/MSlider.qml
 MSwitch 1.0 components/controls/MSwitch.qml
 MText 1.0 components/MText.qml
 MediaTab 1.0 modules/dashboard/MediaTab.qml
+NotesTab 1.0 modules/dashboard/NotesTab.qml
+MarkdownView 1.0 modules/dashboard/notes/MarkdownView.qml
+NoteCard 1.0 modules/dashboard/notes/NoteCard.qml
+NoteDetail 1.0 modules/dashboard/notes/NoteDetail.qml
+NotePill 1.0 modules/dashboard/notes/NotePill.qml
+NotesEmpty 1.0 modules/dashboard/notes/NotesEmpty.qml
+NotesPanel 1.0 modules/dashboard/notes/NotesPanel.qml
+StreakFlame 1.0 modules/dashboard/notes/StreakFlame.qml
+TaskCheck 1.0 modules/dashboard/notes/TaskCheck.qml
+TodoDatePicker 1.0 modules/dashboard/notes/TodoDatePicker.qml
+TodoDetail 1.0 modules/dashboard/notes/TodoDetail.qml
+TodoPanel 1.0 modules/dashboard/notes/TodoPanel.qml
+TodoRow 1.0 modules/dashboard/notes/TodoRow.qml
+singleton NotesStore 1.0 services/NotesStore.qml
 NotifGroup 1.0 modules/sidebar/NotifGroup.qml
 NotifItem 1.0 modules/sidebar/NotifItem.qml
 NotifPopups 1.0 modules/notifications/NotifPopups.qml
@@ -139,6 +153,7 @@ FadeFlickable 1.0 components/containers/FadeFlickable.qml
 MFlickable 1.0 components/containers/MFlickable.qml
 MListView 1.0 components/containers/MListView.qml
 MTextField 1.0 components/controls/MTextField.qml
+MTextArea 1.0 components/controls/MTextArea.qml
 Elevation 1.0 components/effects/Elevation.qml
 OutlinedField 1.0 components/controls/OutlinedField.qml
 MScrollBar 1.0 components/controls/MScrollBar.qml

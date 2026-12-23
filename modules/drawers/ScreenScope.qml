@@ -191,6 +191,12 @@ Scope {
   readonly property bool drawerKeys: !popoutHeld && !barFocus && !launcher && !session && !overview && !settings
     && (sidebar || (dashboard && dashShortcut) || (utilities && utilShortcut))
   onDrawerKeysChanged: if (drawerKeys) win.primeFocus()
+  // A note or to-do open on the dashboard holds it as its shortcut would: a
+  // hover-opened one would close, and never gets the keyboard.
+  readonly property bool dashTyping: dashboard && !!dash && dash.typing
+  onDashTypingChanged: if (dashTyping) dashShortcut = true
+  readonly property bool dashInField: dashTyping && dash.inField
+  onDashInFieldChanged: if (!dashInField && drawerKeys) drawerKeyItem.forceActiveFocus()
 
   NavCursor {
     id: drawerNav
@@ -206,6 +212,7 @@ Scope {
     onMoveRequested: (dx, dy) => drawerNav.move(dx, dy)
     onActivateRequested: drawerNav.activate()
     onCloseRequested: {
+      if (scope.dashTyping) { scope.dash.back(); return }
       scope.dashboard = false; scope.dashShortcut = false
       scope.sidebar = false; scope.utilities = false
     }
@@ -1075,7 +1082,7 @@ Scope {
       onTriggered: {
         win.focusPrimed = true
         Qt.callLater(() => scope.popout !== "" ? pop.forceActiveFocus() : scope.barFocus ? bar.takeKeys()
-          : scope.drawerKeys ? drawerKeyItem.forceActiveFocus() : null)
+          : scope.drawerKeys && !(scope.dashTyping && scope.dash.takeFocus()) ? drawerKeyItem.forceActiveFocus() : null)
       }
     }
 
@@ -1461,7 +1468,7 @@ Scope {
           // hovers it -- which also takes the keyboard away. Not mid-way
           // through keyboard navigation: the keys would land in the window
           // behind (a held key kept repeating there).
-          else if (showDash && !drawerNav.cursor) scope.dashShortcut = false
+          else if (showDash && !drawerNav.cursor && !scope.dashTyping) scope.dashShortcut = false
         }
 
         // OSD: hover the middle of the right-hand edge, while the sidebar is

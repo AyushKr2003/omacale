@@ -46,7 +46,7 @@ var values = {
   },
   dashboard: {
     enabled: true, showOnHover: true, clockSeconds: false, mediaGif: true, lyrics: true, visualiser: true,
-    tabs: { dashboard: true, media: true, performance: true, weather: true },
+    tabs: { dashboard: true, media: true, performance: true, weather: true, notes: false },
     performance: { showCpu: true, showGpu: true, showMemory: true, showStorage: true, showNetwork: true, showBattery: true }
   },
   launcher: { enabled: true, maxShown: 7, maxWallpapers: 9, actionPrefix: ">", menuPrefix: ":", vimKeybinds: false, dangerousActions: true, dragThreshold: 50, wallpaperPicker: "omacale", themePicker: "omacale", favouriteApps: [], hiddenApps: [] },

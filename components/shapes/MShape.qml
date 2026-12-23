@@ -11,6 +11,9 @@ Item {
 
   property string shape: "circle"
   property color color: Colours.m3primary
+  // An outline, off at 0.
+  property color strokeColor: "transparent"
+  property real strokeWidth: 0
   property real implicitSize: Tk.px(32)
   property int morphDuration: Tk.durations.defaultSpatial
   property var morphCurve: Tk.curves.defaultSpatial
@@ -24,6 +27,7 @@ Item {
   implicitHeight: implicitSize
 
   Behavior on color { CAnim {} }
+  Behavior on strokeColor { CAnim {} }
 
   function current() {
     if (!fromR.length) return toR
@@ -98,7 +102,8 @@ Item {
     anchors.fill: parent
     preferredRendererType: Shape.CurveRenderer
     ShapePath {
-      strokeWidth: -1
+      strokeWidth: root.strokeWidth > 0 ? root.strokeWidth : -1
+      strokeColor: root.strokeColor
       fillColor: root.color
       PathPolyline { path: root.points }
     }
