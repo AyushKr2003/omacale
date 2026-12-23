@@ -99,6 +99,15 @@ var values = {
     // night light, off by default so the card keeps Caelestia's single row.
     toggles: { wifi: true, bluetooth: true, mic: true, settings: true, gameMode: true, dnd: true, nightlight: false }
   },
+  // The fork's notch (caelestia_fork_vacuited notchconfig.hpp), its defaults.
+  notch: {
+    enabled: true, showDuration: 4000, maxTitleWidth: 260, showArtist: true, artistFirst: true,
+    showOnEmptyWorkspace: true, showWithWindows: true, alwaysCompact: false, compactWithWindows: true,
+    showClock: false, showMusic: true,
+    showDate: true, showClockSeconds: false, clockLayout: "stacked", dateFormat: "ddd d MMM",
+    expandMode: "hover",     // hover | click | none
+    showMediaControls: true
+  },
   // Caelestia osdconfig.hpp. Volume and brightness keys only reach it once
   // Omarchy's own OSD has stepped aside for them (scripts/osd-handover);
   // toasts (Omacale's): every other Omarchy OSD as a utilities toast;

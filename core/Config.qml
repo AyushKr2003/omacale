@@ -344,6 +344,25 @@ QtObject {
           property bool nightlight: false
         }
       }
+      property JsonObject notch: JsonObject {
+        property bool enabled: true
+        property int showDuration: 4000
+        property int maxTitleWidth: 260
+        property bool showArtist: true
+        property bool artistFirst: true
+        property bool showOnEmptyWorkspace: true
+        property bool showWithWindows: true
+        property bool alwaysCompact: false
+        property bool compactWithWindows: true
+        property bool showClock: false
+        property bool showMusic: true
+        property bool showDate: true
+        property bool showClockSeconds: false
+        property string clockLayout: "stacked"
+        property string dateFormat: "ddd d MMM"
+        property string expandMode: "hover"
+        property bool showMediaControls: true
+      }
       property JsonObject osd: JsonObject {
         property bool enabled: true
         property int hideDelay: 2000

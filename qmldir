@@ -33,6 +33,8 @@ ConnectedRect 1.0 components/shapes/ConnectedRect.qml
 CoverArt 1.0 components/CoverArt.qml
 Dashboard 1.0 modules/dashboard/Dashboard.qml
 singleton GameMode 1.0 services/GameMode.qml
+Notch 1.0 modules/notch/Notch.qml
+NotchPill 1.0 modules/notch/NotchPill.qml
 IconButton 1.0 components/controls/IconButton.qml
 IconFontCheck 1.0 services/IconFontCheck.qml
 IdleInhibitCard 1.0 modules/utilities/IdleInhibitCard.qml

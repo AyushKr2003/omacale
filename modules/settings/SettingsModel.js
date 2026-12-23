@@ -28,6 +28,8 @@ function halfHours() {
 
 var LIQUID_ON = { key: "liquid.enabled", value: true }
 var LIQUID_CUSTOM = [LIQUID_ON, { key: "liquid.preset", value: "custom" }]
+var NOTCH_ON = { key: "notch.enabled", value: true }
+var NOTCH_CLOCK = [NOTCH_ON, { key: "notch.showClock", value: true }]
 var GLASS_ON = { key: "glass.enabled", value: true }
 
 // Does a row's `when` hold, `get` reading a setting.
@@ -236,6 +238,7 @@ var pages = [
       { type: "nav", icon: "grid_view", label: "Overview", page: "overview", status: "overview.enabled" },
       { type: "nav", icon: "power_settings_new", label: "Session", page: "session", status: "session.enabled" },
       { type: "nav", icon: "lock", label: "Lock screen", page: "lock", status: "lock.enabled" },
+      { type: "nav", icon: "toolbar", label: "Notch", page: "notch", status: "notch.enabled" },
       { type: "nav", icon: "volume_up", label: "OSD", page: "osd", status: "osd.enabled" },
       { type: "nav", icon: "wallpaper", label: "Desktop", page: "desktop", subtext: "Clock and audio visualiser on the wallpaper" }
     ]
@@ -627,6 +630,46 @@ var subpages = {
       { type: "toggle", key: "lock.useWallpaper", when: { key: "lock.enabled", value: true }, label: "Use the wallpaper", subtext: "Show the wallpaper behind the lock instead of a blurred copy of the screen" },
       { type: "toggle", key: "lock.blur", when: { key: "lock.enabled", value: true }, label: "Blur the wallpaper", subtext: "Blur the wallpaper behind the lock card; the screen copy is always blurred" },
       { type: "toggle", key: "lock.recolourLogo", when: { key: "lock.enabled", value: true }, label: "Recolour the logo", subtext: "Tint the fetch card's logo with the scheme" }
+    ]
+  },
+  // The fork's modules/nexus/pages/panels/NotchPanel.qml.
+  notch: {
+    title: "Notch",
+    rows: [
+      { type: "toggle", key: "notch.enabled", label: "Notch", subtext: "A pill at the top of the screen for the playing track and the clock" },
+      { type: "section", text: "Standing notch" },
+      { type: "toggle", key: "notch.showOnEmptyWorkspace", when: NOTCH_ON, label: "On empty workspaces", subtext: "Keep the notch out while no tiled windows are open" },
+      { type: "toggle", key: "notch.showWithWindows", when: NOTCH_ON, label: "With windows open", subtext: "Keep the notch out on workspaces that have windows too" },
+      { type: "toggle", key: "notch.alwaysCompact", when: NOTCH_ON, label: "Always compact", subtext: "Use the small pill everywhere" },
+      { type: "toggle", key: "notch.compactWithWindows", when: [NOTCH_ON, { key: "notch.alwaysCompact", value: false }], label: "Compact with windows", subtext: "Use the small pill while windows are open" },
+      { type: "section", text: "Music" },
+      { type: "toggle", key: "notch.showMusic", when: NOTCH_ON, label: "Music", subtext: "Keep the playing track and its cover in the notch; off, it only appears when the track changes" },
+      { type: "toggle", key: "notch.showArtist", when: NOTCH_ON, label: "Artist", subtext: "Show the artist beside the title" },
+      { type: "toggle", key: "notch.artistFirst", when: [NOTCH_ON, { key: "notch.showArtist", value: true }], label: "Artist first", subtext: "Artist, then title" },
+      { type: "stepper", key: "notch.maxTitleWidth", when: NOTCH_ON, label: "Longest title", subtext: "How wide a title gets before it is cut off (px)", from: 80, to: 600, step: 20 },
+      { type: "stepper", key: "notch.showDuration", when: NOTCH_ON, label: "Track change", subtext: "How long the notch stays out for a new track (ms)", from: 1000, to: 15000, step: 500 },
+      { type: "section", text: "Clock" },
+      { type: "toggle", key: "notch.showClock", when: NOTCH_ON, label: "Clock", subtext: "Show the time in the notch" },
+      { type: "toggle", key: "notch.showDate", when: NOTCH_CLOCK, label: "Date", subtext: "Show the date with the time" },
+      { type: "toggle", key: "notch.showClockSeconds", when: NOTCH_CLOCK, label: "Seconds" },
+      { type: "select", key: "notch.clockLayout", when: NOTCH_CLOCK, label: "Layout", options: [
+        { value: "stacked", label: "Stacked", icon: "view_agenda" },
+        { value: "inline", label: "Inline", icon: "view_column" }
+      ] },
+      { type: "select", key: "notch.dateFormat", when: NOTCH_CLOCK, label: "Date format", options: [
+        { value: "ddd d MMM", label: "Wed 23 Dec", icon: "calendar_today" },
+        { value: "ddd, MMM d", label: "Wed, Dec 23", icon: "calendar_today" },
+        { value: "dd/MM", label: "23/12", icon: "calendar_today" },
+        { value: "MM/dd", label: "12/23", icon: "calendar_today" },
+        { value: "yyyy-MM-dd", label: "2026-12-23", icon: "calendar_today" }
+      ] },
+      { type: "section", text: "Quick controls" },
+      { type: "select", key: "notch.expandMode", when: NOTCH_ON, label: "Expand controls", subtext: "How the buttons come out of the notch", options: [
+        { value: "hover", label: "Hover", icon: "arrow_selector_tool" },
+        { value: "click", label: "Click", icon: "left_click" },
+        { value: "none", label: "Never", icon: "block" }
+      ] },
+      { type: "toggle", key: "notch.showMediaControls", when: NOTCH_ON, label: "Media controls", subtext: "Previous, play and next" }
     ]
   },
   // Caelestia osdconfig.hpp; Caelestia has no Nexus page for it.

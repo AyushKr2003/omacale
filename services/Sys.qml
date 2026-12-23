@@ -462,6 +462,13 @@ QtObject {
     if (manualPlayer && ps.indexOf(manualPlayer) >= 0) return manualPlayer
     return ps.find(p => p.isPlaying) || ps[0] || null
   }
+  // The one that played last, for what stands without being asked (the notch):
+  // the fork's Players.recentPlayer. A paused player stays it until another
+  // plays; `player` would go back to the first on the list.
+  readonly property var playingPlayer: players.find(p => p.isPlaying) || null
+  property var lastPlayer: null
+  onPlayingPlayerChanged: if (playingPlayer) lastPlayer = playingPlayer
+  readonly property var recentPlayer: playingPlayer || (players.indexOf(lastPlayer) >= 0 ? lastPlayer : null) || player
   function playerName(p) { return p ? (p.identity || p.desktopEntry || "Player") : "" }
 
   // -------------------------------------------------------------- lyrics

@@ -400,7 +400,7 @@ Scope {
   Connections {
     target: Hyprland
     function onRawEvent(e) {
-      if (e.name === "fullscreen" || e.name === "workspace" || e.name === "closewindow") {
+      if (["fullscreen", "workspace", "openwindow", "closewindow", "movewindow", "changefloatingmode"].indexOf(e.name) >= 0) {
         Hyprland.refreshWorkspaces()
         Hyprland.refreshToplevels()
       }
@@ -706,6 +706,8 @@ Scope {
     property real cpOffC: cpOpen ? 0 : 1
     property real uOffC: uOpen ? 0 : 1
     property real osdOffC: osdOpen ? 0 : 1
+    property real notchOff: notch.shown ? 0 : 1
+    Behavior on notchOff { Anim {} }
     Behavior on dOffC { id: dOffB; enabled: !dLiq.active; Anim { type: Morph.type(dOffB, "spatial") } }
     Behavior on lOffC { id: lOffB; enabled: !lLiq.active; Anim { type: Morph.type(lOffB, "spatial") } }
     Behavior on sOffC { id: sOffB; enabled: !sLiq.active; Anim { type: Morph.type(sOffB, "spatial") } }
@@ -760,6 +762,7 @@ Scope {
     readonly property bool uVis: uOff < 1
     readonly property bool sbVis: sbOff < 1
     readonly property bool osdVis: osdOff < 1
+    readonly property bool notchVis: notchOff < 1
 
     // Dashboard (top centre)
     readonly property real dw: (dash && dash.implicitWidth) || Tk.px(854)
@@ -823,6 +826,15 @@ Scope {
     readonly property real osdEdge: scope.mirror ? ax + osdShift : ax + aw - osdShift
     readonly property real osdMaskX: scope.mirror ? Math.max(osdEdge, osdX) : osdX
     readonly property real osdMaskW: scope.mirror ? Math.max(0, osdX + osdW - osdMaskX) : Math.max(0, Math.min(osdX + osdW, osdEdge) - osdX)
+    // Notch (top centre), the fork's modules/notch. Even sizes, so what is
+    // centred in it stays on whole pixels.
+    readonly property real notchW: 2 * Math.round(notch.implicitWidth / 2)
+    readonly property real notchH: 2 * Math.round(notch.implicitHeight / 2)
+    readonly property real notchX: ax + Math.round((aw - notchW) / 2)
+    readonly property real notchY: ay + (-notchH - 5) * notchOff
+    // A popout of a bar on the top edge comes out right where the notch is.
+    readonly property bool notchUnderPopout: scope.barPos === "top" && pOpen
+      && pa < notchX + notchW + Tk.smoothing && pa + pwTarget > notchX - Tk.smoothing
     // Popout (against the bar's edge, beside its icon)
     // Caelestia's ClipWrapper places the popout from the page's final size
     // (nonAnimHeight), so it moves straight to its spot while the size
@@ -1035,6 +1047,7 @@ Scope {
       Region { intersection: Intersection.Subtract; x: win.ux; y: win.uMaskY; width: win.uVis && !win.modal ? Math.max(0, win.uw) : 0; height: win.uVis ? win.uMaskH : 0 }
       Region { intersection: Intersection.Subtract; x: win.sideMaskX(win.sbx); y: win.sby; width: win.sbVis && !win.modal ? win.sideMaskW(win.sbx, win.sbw) : 0; height: win.sbVis ? win.sbh : 0 }
       Region { intersection: Intersection.Subtract; x: win.osdMaskX; y: win.osdY; width: win.osdVis && !win.modal ? win.osdMaskW : 0; height: win.osdVis ? win.osdH : 0 }
+      Region { intersection: Intersection.Subtract; x: win.notchX; y: win.ay; width: win.notchVis && !win.modal ? win.notchW : 0; height: win.notchVis ? Math.max(0, win.notchY + win.notchH - win.ay) : 0 }
       Region { intersection: Intersection.Subtract; x: win.tx; y: win.ty; width: win.th > 0 && !win.modal && !scope.hasFullscreen ? win.tw : 0; height: win.th }
     }
 
@@ -1132,6 +1145,9 @@ Scope {
     BlobDeform { id: utilDeform; extra: uLiq.neck; amount: win.sbVis ? 0.1 : 0.15; cx: win.ux + win.uw / 2; cy: win.uy + win.uh / 2 }
     BlobDeform { id: osdDeform; extra: osdLiq.neck; amount: 0.25; cx: win.osdX + win.osdW / 2; cy: win.osdY + win.osdH / 2 }
 
+    // The fork's ContentWindow.qml notchBg: far looser than the drawers.
+    BlobDeform { id: notchDeform; amount: notch.shown ? 0.42 : 0.1; cx: win.notchX + win.notchW / 2; cy: win.notchY + win.notchH / 2 }
+
     // ------------------------------------------------------ liquid
     // Settings › Motion (core/Liquid.qml), Omacale's own: each
     // drawer's spring and the shape it gives the drawer's rect, Vitreus's
@@ -1196,6 +1212,8 @@ Scope {
     readonly property var cpRect: cpVis ? cpLiq.rect([cpx, cpy, cpw, cph]) : null
     readonly property var osdRect: osdVis ? osdLiq.rect([osdX, osdY, osdW, osdH]) : null
 
+    readonly property var notchRect: notchVis ? [notchX, notchY, notchW, notchH] : null
+
     // Morph motion's panel switch (see morphChanged): the panel left, as it
     // is drawn now, and the panels a name stands for.
     MorphSwitch { id: morphSw }
@@ -1240,7 +1258,7 @@ Scope {
       id: drawerMotion
       enabled: Glass.motion
       rects: [win.dRect, win.lRect, win.sRect, win.pRect, win.nRect,
-              win.uRect, win.sbRect, win.oRect, win.cpRect, win.osdRect]
+              win.uRect, win.sbRect, win.oRect, win.cpRect, win.osdRect, win.notchRect]
     }
 
     // ---------------------------------------------------- background
@@ -1284,11 +1302,12 @@ Scope {
         pointer: Glass.pointer ? Qt.vector2d(interactions.mouseX, interactions.mouseY) : Qt.vector2d(0, 0)
 
         // r0 dashboard, r1 launcher, r2 session, r3 popout, r4 settings,
-        // r5 utilities, r6 sidebar, r7 overview, r8 clipboard preview, r9 OSD.
+        // r5 utilities, r6 sidebar, r7 overview, r8 clipboard preview, r9 OSD,
+        // r10 notch.
         rects: [win.dRect, win.lRect, win.sRect, win.pRect, win.nRect,
-                win.uRect, win.sbRect, win.oRect, win.cpRect, win.osdRect]
+                win.uRect, win.sbRect, win.oRect, win.cpRect, win.osdRect, win.notchRect]
         deforms: [dashDeform.vec, launchDeform.vec, sessDeform.vec, popDeform.vec, nDeform.vec,
-                  utilDeform.vec, sbDeform.vec, oDeform.vec, cpDeform.vec, osdDeform.vec]
+                  utilDeform.vec, sbDeform.vec, oDeform.vec, cpDeform.vec, osdDeform.vec, notchDeform.vec]
         // The corner the sidebar and utilities share flattens as the sidebar
         // comes in (its left side; the right, with a right-hand bar; the
         // utilities' bottom and the sidebar's top, with a bottom bar).
@@ -1306,7 +1325,7 @@ Scope {
           pCorner, nLiq.corner(win.nRect, radius),
           uRound >= 0 ? uRound : scope.flipV ? [-1, -1, jr, -1] : scope.mirror ? [jr, -1, -1, -1] : [-1, -1, -1, jr],
           scope.flipV ? [-1, -1, -1, jr] : scope.mirror ? [-1, jr, -1, -1] : [-1, -1, jr, -1],
-          oLiq.corner(win.oRect, radius), cpLiq.corner(win.cpRect, radius), osdLiq.corner(win.osdRect, radius)]
+          oLiq.corner(win.oRect, radius), cpLiq.corner(win.cpRect, radius), osdLiq.corner(win.osdRect, radius), -1]
         bumps: pDetach.showing ? pDetach.bumps : nDetach.bumps
         // The clipboard preview is its own panel beside the launcher, as
         // Caelestia PR #1298 draws it, not a bulge of it.
@@ -1373,6 +1392,7 @@ Scope {
 
       onPressed: e => {
         dragStart = Qt.point(e.x, e.y)
+        if (notch.cfg.expandMode === "click" && notch.hasControls && !win.modal && inNotch(e.x, e.y, 0)) notch.expanded = !notch.expanded
         if ((scope.popout === "appgroup" || scope.popout === "appmenu") && !inPopout(e.x, e.y) && barDepth(e.x, e.y) >= win.bw) scope.popout = ""
         // A click on the scrim (outside the settings panel) closes it.
         if (scope.settings && !(e.x >= win.nx && e.x <= win.nx + win.nw && e.y >= win.ny && e.y <= win.ny + win.nh)) scope.settings = false
@@ -1383,6 +1403,7 @@ Scope {
       onContainsMouseChanged: {
         if (containsMouse) return
         if (scope.osdHovered) { scope.osd = false; scope.osdHovered = false }
+        notch.expanded = false
         bar.hoverAt(-1, false)
         if (!scope.dashShortcut) scope.dashboard = false
         if (!scope.utilShortcut) scope.utilities = false
@@ -1428,9 +1449,13 @@ Scope {
           if (dy < -scope.cfg.launcher.dragThreshold) scope.launcher = true
           else if (dy > scope.cfg.launcher.dragThreshold) scope.launcher = false
         }
-        // Dashboard: hover the top edge.
+        updateNotch(x, y)
+        // Dashboard: hover the top edge. Under a bar on that edge the strip
+        // is part of the notch, which keeps the pointer (the fork's
+        // hoveringInlineNotch).
         if (scope.cfg.dashboard.enabled) {
-          const showDash = scope.cfg.dashboard.showOnHover && inTopDash(x, y)
+          const onNotch = scope.barPos === "top" && !scope.dashboard && win.notchVis && inNotch(x, y, 0)
+          const showDash = scope.cfg.dashboard.showOnHover && inTopDash(x, y) && !onNotch
           if (!scope.dashShortcut) scope.dashboard = showDash
           // Caelestia hands a shortcut-opened dashboard to the pointer once it
           // hovers it -- which also takes the keyboard away. Not mid-way
@@ -1461,6 +1486,18 @@ Scope {
         updatePointer(x, y)
       }
 
+      // The fork's Interactions.qml inNotch: on the pill, or within `grace` of
+      // it. The frame's border above it opens the dashboard, as everywhere
+      // along that edge.
+      function inNotch(x, y, grace) {
+        return win.notchVis && x >= win.notchX - grace && x <= win.notchX + win.notchW + grace
+          && y >= win.ay && y <= win.notchY + win.notchH + (grace || Tk.padding.small)
+      }
+      function updateNotch(x, y) {
+        if (notch.cfg.expandMode === "hover" && notch.hasControls && inNotch(x, y, 0)) notch.expanded = true
+        else if (notch.expanded && !inNotch(x, y, notch.cfg.expandMode === "hover" ? 16 : 24)) notch.expanded = false
+      }
+
       // Bar popouts and the collapsible groups (compact tray, plugin
       // overflow), for a pointer at window coordinates x, y.
       function updatePointer(x, y) {
@@ -1485,13 +1522,14 @@ Scope {
 
       // The pointer leaving the bar is invisible here: the window's input
       // mask means no event arrives, and Qt keeps hover state (containsMouse
-      // never goes false). While a group is open -- and only then -- ask
+      // never goes false). While a group or the notch is open -- and only
+      // then -- ask
       // Hyprland where the cursor is; Quickshell has no cursor API.
       Timer {
         id: pointerPoll
         interval: 350
         repeat: true
-        running: bar.groupsExpanded
+        running: bar.groupsExpanded || notch.expanded
         onTriggered: if (!cursorProc.running) cursorProc.running = true
       }
       Process {
@@ -1503,7 +1541,9 @@ Scope {
             if (p.length < 2 || !scope.screen) return
             const gx = Number(p[0]), gy = Number(p[1])
             if (!isFinite(gx) || !isFinite(gy)) return
-            interactions.updatePointer(gx - scope.screen.x, gy - scope.screen.y)
+            const lx = gx - scope.screen.x, ly = gy - scope.screen.y
+            if (bar.groupsExpanded) interactions.updatePointer(lx, ly)
+            interactions.updateNotch(lx, ly)
           }
         }
       }
@@ -1625,6 +1665,21 @@ Scope {
             }
           }
         }
+      }
+
+      // ---- notch
+      Notch {
+        id: notch
+        x: win.notchX
+        y: win.notchY
+        width: win.notchW
+        height: win.notchH
+        visible: win.notchVis
+        opacity: 1 - Math.max(0, win.notchOff)
+        transform: Matrix4x4 { matrix: notchDeform.matrixAt(win.notchW / 2, win.notchH / 2) }
+        off: win.notchOff
+        monitor: scope.monitor
+        blocked: scope.hasFullscreen || scope.dashboard || scope.launcher || scope.overview || scope.settings || win.notchUnderPopout
       }
 
       // ---- dashboard

@@ -2,6 +2,11 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.60.0 - 2026-12-23
+
+### Added
+- **notch**: a pill at the top centre with the playing track, its cover and a few music bars, and an optional clock. Hover it (or click it) for previous, play and next. It shrinks while windows are open, and gives way to the dashboard, launcher, overview, Settings and fullscreen windows. On by default; everything about it is in Settings › Panels › Notch
+
 ## 0.59.3 - 2026-12-02
 
 ### Fixed
