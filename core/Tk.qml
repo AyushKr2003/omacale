@@ -107,7 +107,20 @@ QtObject {
   property string barEdge: "left"
   readonly property bool barVertical: barEdge === "left" || barEdge === "right"
   readonly property int barInner: px(40)
-  readonly property int barWidth: barInner + 2 * Math.max(padding.small, border)
+  // Islands (the fork's appearance.islands): no frame. User px, like the border.
+  readonly property bool islands: Config.o.appearance.islands
+  readonly property string islandMode: islands ? Config.o.appearance.islandMode : ""
+  readonly property int islandGap: islands ? Math.max(0, Config.o.appearance.islandGap) : 0
+  readonly property int islandPad: Math.max(0, Config.o.appearance.islandBarPadding)
+  readonly property int islandWidgetGap: Math.max(2, Config.o.appearance.islandWidgetGap)
+  // How much of a drawer's padding the frame beside it already gives: none
+  // where drawers float.
+  readonly property int frameBorder: islands ? 0 : border
+  // How far a drawer sits from a screen edge without the bar.
+  readonly property int edgeGap: islands ? islandGap : border
+  readonly property int barWidth: barInner + 2 * (islands ? islandPad : Math.max(padding.small, border))
+  // From the screen's edge to the bar's inner side.
+  readonly property int barZone: barWidth + islandGap
 
   // Sizes
   readonly property QtObject sizes: QtObject {

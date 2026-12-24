@@ -19,7 +19,7 @@ Item {
 
   // Caelestia insets the list by padding.large on the open side and by the
   // clamped padding against the frame: 430 - 16 - 6 = 408 at 1x.
-  implicitWidth: Tk.sizes.notifsWidth - Tk.padding.large - Math.max(0, Math.min(Tk.padding.large - Tk.border, Tk.padding.large))
+  implicitWidth: Tk.sizes.notifsWidth - Tk.padding.large - Math.max(0, Math.min(Tk.padding.large - Tk.frameBorder, Tk.padding.large))
   implicitHeight: {
     const n = list.count
     if (n === 0) return 0

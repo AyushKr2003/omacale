@@ -19,8 +19,10 @@ Item {
   // Caelestia's anchors.horizontalCenterOffset: half of what the frame
   // border leaves of the large padding, towards the frame (the border is
   // part of the same blob, so it counts as padding on that side).
-  readonly property real offset: Math.max(0, Math.min(Tk.padding.large, Tk.padding.large - Tk.border)) / 2
+  readonly property real offset: Math.max(0, Math.min(Tk.padding.large, Tk.padding.large - Tk.frameBorder)) / 2
 
+  // Floating, it is padded evenly: the width keeps the offset's share, the
+  // content stays centred.
   implicitWidth: layout.implicitWidth + Tk.padding.large + offset * 2
   implicitHeight: layout.implicitHeight + Tk.padding.large * 2
 
@@ -28,7 +30,7 @@ Item {
     id: layout
 
     anchors.centerIn: parent
-    anchors.horizontalCenterOffset: root.mirror ? -root.offset : root.offset
+    anchors.horizontalCenterOffset: Tk.islands ? 0 : (root.mirror ? -root.offset : root.offset)
     spacing: Tk.spacing.medium
 
     // Speaker volume

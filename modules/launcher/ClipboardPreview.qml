@@ -29,7 +29,7 @@ Item {
   // The panel's bottom inset is trimmed by the frame border (as every
   // drawer's frame side is); text gets it back so it sits as far from the
   // bottom as from the top.
-  readonly property real textBottom: Tk.padding.medium + Tk.padding.large - Math.max(0, Tk.padding.large - Tk.border)
+  readonly property real textBottom: Tk.padding.medium + Tk.padding.large - Math.max(0, Tk.padding.large - Tk.frameBorder)
   readonly property real minSide: Tk.px(240)
   readonly property bool imageReady: isImage && image.status === Image.Ready && image.sourceSize.width > 0
   property size fit: Qt.size(0, 0)

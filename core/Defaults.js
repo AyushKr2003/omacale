@@ -21,6 +21,9 @@ var values = {
     // are Caelestia's appearance.*.scale, applied on top.
     scale: { source: "omarchy", ui: 1.0, font: 1.0, padding: 1.0, spacing: 1.0, rounding: 1.0 },
     shadow: true,
+    // The fork's islands: no frame, the bar, notch and drawers float as
+    // rounded islands. Mode: unified | sections | widgets; sizes in px.
+    islands: false, islandMode: "sections", islandGap: 8, islandBarPadding: 4, islandWidgetGap: 6,
     transparency: { enabled: false, base: 0.85, layers: 0.4 }
   },
   border: { thickness: 10, rounding: 25, smoothing: 20 },

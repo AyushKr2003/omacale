@@ -43,12 +43,12 @@ Item {
   }
   // The bar's breadth in px, for the host (Omarchy's notification service sizes
   // itself around a visible bar with it).
-  readonly property int barSize: barHidden ? 0 : Tk.barWidth
+  readonly property int barSize: barHidden ? 0 : Tk.barZone
   // Polled by Sys, which the lock screen shares.
   readonly property bool capsLock: Sys.capsLock
   readonly property bool numLock: Sys.numLock
 
-  readonly property string version: manifest && manifest.version ? manifest.version : "0.68.1"
+  readonly property string version: manifest && manifest.version ? manifest.version : "0.69.0"
 
   signal toggleRequested(string name, string screenName, string arg)
 

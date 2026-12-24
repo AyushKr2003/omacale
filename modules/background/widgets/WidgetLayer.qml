@@ -20,7 +20,7 @@ PanelWindow {
   property real zoneBottom: 0
   property string barPos: "left"
   property int clockMargin: Tk.padding.extraLargeIncreased
-  property int barExtra: Tk.barInner + Math.max(Tk.padding.small, Tk.border)
+  property int barExtra: Tk.barZone - (Tk.islands ? Tk.islandPad : Math.max(Tk.padding.small, Tk.border))
   // Whether tiled windows cover the desktop.
   property bool covered: false
   signal dashboardRequested(string tab)

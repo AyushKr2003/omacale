@@ -302,7 +302,7 @@ Item {
   readonly property real contentH: listMode ? listH : Tk.sizes.launcherWallpaperHeight
 
   implicitWidth: contentW + padding * 2
-  implicitHeight: contentH + padding + padding + searchBox.height + Math.max(0, padding - Tk.border)
+  implicitHeight: contentH + padding + padding + searchBox.height + Math.max(0, padding - Tk.frameBorder)
   Behavior on implicitWidth { enabled: root.active; Anim {} }
   Behavior on implicitHeight { enabled: root.active; Anim {} }
 
@@ -698,7 +698,7 @@ Item {
     x: root.padding
     width: parent.width - root.padding * 2
     anchors.bottom: parent.bottom
-    anchors.bottomMargin: Math.max(0, root.padding - Tk.border)
+    anchors.bottomMargin: Math.max(0, root.padding - Tk.frameBorder)
     readonly property int vpad: Math.round((Tk.padding.medium + Tk.padding.large) / 2)
     height: search.implicitHeight + vpad * 2
     radius: height / 2

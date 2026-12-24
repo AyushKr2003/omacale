@@ -34,10 +34,12 @@ Scope {
   readonly property var monitor: Hyprland.monitorFor(screen)
 
   // What each screen edge reserves: the frame's border, or the bar's zone.
-  readonly property real zoneLeft: barPos === "left" ? barZone : Tk.border
-  readonly property real zoneRight: barPos === "right" ? barZone : Tk.border
-  readonly property real zoneTop: barPos === "top" ? barZone : Tk.border
-  readonly property real zoneBottom: barPos === "bottom" ? barZone : Tk.border
+  // Floating, an edge without the bar reserves nothing.
+  readonly property real otherZone: Tk.islands ? 0 : Tk.border
+  readonly property real zoneLeft: barPos === "left" ? barZone : otherZone
+  readonly property real zoneRight: barPos === "right" ? barZone : otherZone
+  readonly property real zoneTop: barPos === "top" ? barZone : otherZone
+  readonly property real zoneBottom: barPos === "bottom" ? barZone : otherZone
   readonly property var area: {
     const g = Tk.spacing.medium
     return { left: Math.round(zoneLeft + g), top: Math.round(zoneTop + g), right: Math.round(screen.width - zoneRight - g), bottom: Math.round(screen.height - zoneBottom - g) }
@@ -48,8 +50,9 @@ Scope {
   readonly property int shadowPad: Tk.padding.extraLargeIncreased
   // Caelestia's clockLoader margins, measured from the screen edges.
   readonly property int clockMargin: Tk.padding.extraLargeIncreased
-  // The bar's own breadth, kept clear on its edge whether or not it is shown.
-  readonly property int barExtra: Tk.barInner + Math.max(Tk.padding.small, Tk.border)
+  // The bar's own breadth (its gap off the edge included), kept clear on its
+  // edge whether or not it is shown: the zone less one side's padding.
+  readonly property int barExtra: Tk.barZone - (Tk.islands ? Tk.islandPad : Math.max(Tk.padding.small, Tk.border))
   readonly property bool widgetsLayerWanted: DeskWidgets.on || ((root.cfg.desktopClock.enabled || root.cfg.desktopLyrics.enabled) && DeskWidgets.editing)
 
   property bool restacking: false

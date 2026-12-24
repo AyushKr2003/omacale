@@ -92,6 +92,11 @@ QtObject {
           property real rounding: 1.0
         }
         property bool shadow: true
+        property bool islands: false
+        property string islandMode: "sections"
+        property int islandGap: 8
+        property int islandBarPadding: 4
+        property int islandWidgetGap: 6
         property JsonObject transparency: JsonObject {
           property bool enabled: false
           property real base: 0.85

@@ -72,24 +72,44 @@ ColumnLayout {
         readonly property real s: card.s
         readonly property real u: card.u
         readonly property real bw: Tk.barWidth * s
-        readonly property real bt: Tk.border * s
+        // What an edge without the bar takes: the border's, or the gap a floating drawer keeps.
+        readonly property real bt: Tk.edgeGap * s
+        // The bar's edge: its breadth, and the gap off the screen and to the drawers when it floats.
+        readonly property real gap: Tk.islandGap * s
+        readonly property real bz: bw + 2 * gap
         // The frame's breadth on each edge: the bar's on its own, the border's elsewhere.
-        readonly property real il: Tk.barEdge === "left" ? bw : bt
-        readonly property real ir: Tk.barEdge === "right" ? bw : bt
-        readonly property real it: Tk.barEdge === "top" ? bw : bt
-        readonly property real ib: Tk.barEdge === "bottom" ? bw : bt
+        readonly property real il: Tk.barEdge === "left" ? bz : bt
+        readonly property real ir: Tk.barEdge === "right" ? bz : bt
+        readonly property real it: Tk.barEdge === "top" ? bz : bt
+        readonly property real ib: Tk.barEdge === "bottom" ? bz : bt
         readonly property real dw: 860 * u
         readonly property real dh: 360 * u
         layer.enabled: Config.o.appearance.shadow
         layer.effect: MultiEffect { shadowEnabled: true; blurMax: 12; shadowColor: Qt.alpha("black", 0.6) }
 
+        // Floating bar pills in screen coordinates: one, or (sections, widgets)
+        // one behind each end group of the mini bar.
+        readonly property bool vert: Tk.barVertical
+        readonly property real barLen: vert ? height : width
+        readonly property real barX: !vert ? gap : Tk.barEdge === "left" ? gap : width - gap - bw
+        readonly property real barY: vert ? gap : Tk.barEdge === "top" ? gap : height - gap - bw
+        readonly property real startLen: 251 * card.u
+        readonly property real endLen: 224 * card.u
+        function pill(a, l) { return vert ? [barX, a, bw, l] : [a, barY, l, bw] }
+        readonly property var pills: Tk.islandMode === "unified" ? [pill(gap, barLen - 2 * gap)]
+          : [pill(gap, startLen), pill(barLen - gap - endLen, endLen)]
+
         BlobSurface {
           anchors.fill: parent
-          smoothing: Tk.smoothing * parent.s
+          framed: !Tk.islands
+          // The islands are apart; the arc where a drawer meets the frame has no frame to meet.
+          cornerFill: !Tk.islands
+          smoothing: Tk.islands ? 1.5 : Tk.smoothing * parent.s
           frameRadius: Tk.borderRounding * parent.s
           radius: Tk.rounding.extraLarge * parent.s
           hole: Qt.rect(parent.il, parent.it, width - parent.il - parent.ir, height - parent.it - parent.ib)
           rects: [[parent.il + (width - parent.il - parent.ir - parent.dw) / 2, parent.it, parent.dw, parent.dh]]
+            .concat(Tk.islands ? parent.pills : [])
         }
 
         // mini bar: a strip along the left edge, turned a quarter for the top and
@@ -102,12 +122,14 @@ ColumnLayout {
           height: vert ? parent.height : parent.width
           transformOrigin: Item.TopLeft
           rotation: vert ? 0 : -90
-          x: Tk.barEdge === "right" ? parent.width - parent.bw : 0
-          y: Tk.barEdge === "top" ? parent.bw : Tk.barEdge === "bottom" ? parent.height : 0
+          // The group's gap along the bar, where the pill starts.
+          readonly property real lead: parent.gap
+          x: Tk.barEdge === "right" ? parent.width - parent.bw - parent.gap : Tk.barEdge === "left" ? parent.gap : 0
+          y: Tk.barEdge === "top" ? parent.bw + parent.gap : Tk.barEdge === "bottom" ? parent.height - parent.gap : 0
 
           Column {
             x: (miniBar.width - width) / 2
-            y: 16 * card.u
+            y: miniBar.lead + 16 * card.u
             spacing: 12 * card.u
             width: 40 * card.u
             Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 19 * card.u; height: width; radius: 4 * card.u; color: Colours.m3tertiary }
@@ -128,7 +150,7 @@ ColumnLayout {
           Column {
             x: (miniBar.width - width) / 2
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 16 * card.u
+            anchors.bottomMargin: miniBar.lead + 16 * card.u
             spacing: 12 * card.u
             width: 40 * card.u
             Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 18 * card.u; height: 40 * card.u; radius: 4 * card.u; color: Qt.alpha(Colours.m3tertiary, 0.8) }

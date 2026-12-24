@@ -87,7 +87,7 @@ Item {
     readonly property bool navRow: true
     function navEnter() { return root.navTabStop() }
     x: root.margins
-    y: Math.max(0, root.margins - Tk.border)
+    y: Math.max(0, root.margins - Tk.frameBorder)
     width: root.width - root.margins * 2
     implicitHeight: Tk.sizes.tabIndicatorSpacing + tabRow.implicitHeight + Tk.px(5) + Tk.sizes.tabIndicatorHeight + 1
 

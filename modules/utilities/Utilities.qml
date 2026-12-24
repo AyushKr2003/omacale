@@ -17,8 +17,8 @@ Item {
   property real hStretch: 1
 
   // The frame already supplies `border` of the inset on the right and bottom
-  // (left and bottom, with a right-hand bar).
-  readonly property real edgePad: Math.max(0, Tk.padding.large - Tk.border)
+  // (left and bottom, with a right-hand bar); floating, it supplies none.
+  readonly property real edgePad: Math.max(0, Tk.padding.large - Tk.frameBorder)
   readonly property bool mirror: !!scope && scope.mirror
   // A bottom bar puts this drawer above the sidebar, against the top frame.
   readonly property bool flip: !!scope && scope.flipV
@@ -74,10 +74,10 @@ Item {
       Item {
         id: scrim
         anchors.fill: parent
-        anchors.leftMargin: -Tk.padding.large - (root.mirror ? Tk.border : 0)
-        anchors.rightMargin: -Tk.padding.large - (root.mirror ? 0 : Tk.border)
-        anchors.topMargin: -Tk.padding.large - (root.flip ? Tk.border : 0)
-        anchors.bottomMargin: -Tk.padding.large - (root.flip ? 0 : Tk.border)
+        anchors.leftMargin: -Tk.padding.large - (root.mirror ? Tk.frameBorder : 0)
+        anchors.rightMargin: -Tk.padding.large - (root.mirror ? 0 : Tk.frameBorder)
+        anchors.topMargin: -Tk.padding.large - (root.flip ? Tk.frameBorder : 0)
+        anchors.bottomMargin: -Tk.padding.large - (root.flip ? 0 : Tk.frameBorder)
         opacity: 0.5
         transform: Scale {
           origin.x: scrim.width / 2
@@ -86,7 +86,7 @@ Item {
           yScale: root.flip ? -1 : 1
         }
         readonly property real s: Tk.smoothing
-        readonly property real t: Tk.border
+        readonly property real t: Tk.frameBorder
         // How much wider the drawer's blob is than this, while it deforms.
         readonly property real stretch: (1 - root.hStretch) * width / 2
 
@@ -94,13 +94,17 @@ Item {
           anchors.fill: parent
           anchors.rightMargin: -scrim.stretch
           // The drawer's overshoot lifts it off the frame for a moment.
-          anchors.bottomMargin: -parent.height * 0.1
+          anchors.bottomMargin: Tk.islands ? 0 : -parent.height * 0.1
+          // A floating drawer is round on every side.
+          radius: Tk.islands ? Tk.rounding.extraLarge : 0
           topLeftRadius: Tk.rounding.extraLarge
           color: Colours.m3scrim
         }
 
         Shape {
           anchors.fill: parent
+          // The fillets follow the frame; floating, there is none.
+          visible: !Tk.islands
           preferredRendererType: Shape.CurveRenderer
 
           // Along the bottom of the frame, left of the drawer.

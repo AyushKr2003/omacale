@@ -40,8 +40,8 @@ Column {
   readonly property string sleepKind: Items.sleepKind(cfg, canHibernate, canSuspend)
 
   padding: Tk.padding.large
-  leftPadding: mirror ? Math.max(0, padding - Tk.border) : padding
-  rightPadding: mirror ? padding : Math.max(0, padding - Tk.border)
+  leftPadding: mirror ? Math.max(0, padding - Tk.frameBorder) : padding
+  rightPadding: mirror ? padding : Math.max(0, padding - Tk.frameBorder)
   spacing: Tk.spacing.large
 
   // Deferred: built on demand, it is still being created (not yet in the

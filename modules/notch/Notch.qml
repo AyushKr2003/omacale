@@ -14,6 +14,8 @@ Item {
   property bool blocked: false
   // How far away it is (ScreenScope's), 0 out to 1 gone.
   property real off: 1
+  // Minimum collapsed height when sitting inline in a top bar.
+  property int minCollapsedHeight: 0
 
   readonly property var cfg: Config.o.notch
   readonly property var player: Sys.recentPlayer
@@ -78,6 +80,7 @@ Item {
       showClock: root.cfg.showClock
       compact: root.cfg.alwaysCompact || (!root.emptyWorkspace && root.cfg.compactWithWindows)
       expanded: root.expanded && root.hasControls
+      minCollapsedHeight: root.minCollapsedHeight
     }
   }
 }

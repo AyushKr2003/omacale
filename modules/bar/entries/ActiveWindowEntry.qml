@@ -5,7 +5,10 @@ import Quickshell.Services.SystemTray
 import "../../.."
 
 // The active window (Caelestia bar/components/ActiveWindow.qml). The entry is
-// the free space of its section; the icon and title are centred in it.
+// the free space of its section; the icon and title are centred in it. With
+// islands in sections or widgets mode (bar.titleSized) it is instead as long as
+// its icon and title need, up to the room there is (bar.titleRoom), and its
+// section is sized to it like any other.
 Item {
   id: entry
   required property var bar
@@ -15,8 +18,15 @@ Item {
   // Switched off, it takes no room at all, and the center section is centred.
   readonly property bool shown: bar.cfg.activeWindow.enabled
   property alias win: activeWin
-  Layout.fillWidth: true
-  Layout.fillHeight: true
+  readonly property bool sized: bar.titleSized
+  Layout.fillWidth: !sized
+  Layout.fillHeight: !sized
+  Layout.alignment: sized ? bar.crossAlign : 0
+  // Sized to its content: the length along the bar follows the (animated) title; across, the item.
+  // Clear of the island's round ends, at both ends of the title.
+  readonly property real endPad: sized ? Tk.padding.small : 0
+  implicitWidth: sized ? activeWin.width + (bar.vertical ? 0 : endPad * 2) : 0
+  implicitHeight: sized ? activeWin.height + (bar.vertical ? endPad * 2 : 0) : 0
   clip: true
 
   Item {
@@ -32,16 +42,22 @@ Item {
     // The room the title has beside the icon, along the bar. Caelestia's
     // elideWidth comes out three medium gaps short of the space between
     // its neighbours (the spacers' gaps), and elides that much earlier.
-    readonly property real maxLen: (bar.vertical ? parent.height - winIcon.height : parent.width - winIcon.width)
-      - 3 * Tk.spacing.medium
+    // Sized to its content, the room is the bar's (never this item's own size,
+    // which follows the title), and the title may take all of it.
+    readonly property real maxLen: entry.sized
+      ? bar.titleRoom - entry.endPad * 2 - (bar.vertical ? winIcon.height : winIcon.width) - Tk.spacing.small
+      : (bar.vertical ? parent.height - winIcon.height : parent.width - winIcon.width) - 3 * Tk.spacing.medium
+    // The title's length along the bar: from the un-elided text when sized (a measurement that does not
+    // depend on the room), else Caelestia's elided one.
+    readonly property real titleLen: entry.sized ? Math.max(0, Math.min(Math.ceil(natural.width), maxLen)) : Math.min(metrics.width, maxLen)
 
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.verticalCenter: parent.verticalCenter
     // A column turns the title a quarter and stacks it under the icon; a
     // row leaves it upright beside the icon.
     width: bar.vertical ? Math.max(winIcon.implicitWidth, metrics.height)
-      : winIcon.implicitWidth + Tk.spacing.small + Math.min(metrics.width, maxLen)
-    height: bar.vertical ? winIcon.implicitHeight + Tk.spacing.small + Math.min(metrics.width, maxLen)
+      : winIcon.implicitWidth + Tk.spacing.small + titleLen
+    height: bar.vertical ? winIcon.implicitHeight + Tk.spacing.small + titleLen
       : Math.max(winIcon.implicitHeight, metrics.height)
     Behavior on height { enabled: bar.vertical; Anim {} }
     Behavior on width { enabled: !bar.vertical; Anim {} }
@@ -58,14 +74,18 @@ Item {
     // Caelestia ActiveWindow: two titles cross-fade when the text changes.
     property Item current: title1
     // A step above Caelestia's body.small, which read small beside the
-    // status icons. Measured and drawn at the same size.
+    // status icons. Measured with the drawn title's own font: its variable
+    // axes make it wider than the family's default.
     readonly property int titleSize: Tk.font(13)
+    TextMetrics {
+      id: natural
+      text: activeWin.title
+      font: title1.font
+    }
     TextMetrics {
       id: metrics
       text: activeWin.title
-      font.family: Tk.sans
-      font.pointSize: activeWin.titleSize
-      font.letterSpacing: 1.4
+      font: title1.font
       elide: Qt.ElideRight
       elideWidth: Math.max(0, activeWin.maxLen)
       // Cross-fade only when the title itself changes; a change in the

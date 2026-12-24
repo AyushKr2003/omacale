@@ -18,6 +18,7 @@ Item {
   property bool showFocus: false
   property bool compact: false
   property bool expanded: false
+  property int minCollapsedHeight: 0
 
   // The first size is taken as it is; everything after it moves.
   property bool ready: false
@@ -59,13 +60,15 @@ Item {
 
   readonly property real baseWidth: row.implicitWidth + hPad * 2
   readonly property real openWidth: Math.max(baseWidth + Tk.padding.medium, controls.implicitWidth + hPad * 2)
-  readonly property real baseHeight: row.implicitHeight + vPad * 2
-  readonly property real openHeight: baseHeight + drawerGap + controls.implicitHeight + 2
+  readonly property real naturalBaseHeight: row.implicitHeight + vPad * 2
+  readonly property real baseHeight: Math.max(naturalBaseHeight, root.minCollapsedHeight)
+  readonly property real rowY: Math.round((baseHeight - row.implicitHeight) / 2)
+  readonly property real openHeight: rowY + row.implicitHeight + drawerGap + controls.implicitHeight + vPad + 2
 
   // expandProg overshoots, so the pill may dip under its resting size as it
   // closes, but not far.
   implicitWidth: Math.max(baseWidth * 0.88, baseWidth + (openWidth - baseWidth) * expandProg)
-  implicitHeight: Math.max(baseHeight * 0.86, baseHeight + (openHeight - baseHeight) * expandProg)
+  implicitHeight: Math.max(baseHeight * 0.86, baseHeight + Math.max(0, openHeight - baseHeight) * expandProg)
 
   SystemClock {
     id: clock
@@ -87,7 +90,7 @@ Item {
   RowLayout {
     id: row
     anchors.horizontalCenter: parent.horizontalCenter
-    y: root.vPad
+    y: root.rowY
     spacing: root.compact ? Tk.spacing.small : Tk.spacing.medium
 
     // ---- clock
@@ -344,7 +347,7 @@ Item {
   Item {
     visible: root.expandProg > 0.005
     anchors.horizontalCenter: parent.horizontalCenter
-    y: root.vPad + row.implicitHeight + root.drawerGap * root.expandProg - 10 * (1 - root.expandProg)
+    y: root.rowY + row.implicitHeight + root.drawerGap * root.expandProg - 10 * (1 - root.expandProg)
     width: controls.implicitWidth
     height: controls.implicitHeight
     opacity: Math.max(0, Math.min(1, (root.expandProg - 0.12) / 0.72))

@@ -2,6 +2,15 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.69.0 - 2026-12-24
+
+### Added
+- **islands**: no screen frame; the bar, notch and drawers float as separate rounded islands. The bar can be one piece, a pill per section or a pill per widget, with adjustable gaps and padding. On a top bar with an empty middle, the notch and dashboard sit in the bar's row. Off by default: turn it on in Settings › Frame › Islands
+
+### Fixed
+- **glass**: switching glass on while the shell runs no longer draws the frame and drawers squeezed until a restart
+- **bar**: the window title is measured in the font it is drawn in
+
 ## 0.68.1 - 2026-12-24
 
 ### Fixed

@@ -8,6 +8,7 @@ AppsEntry 1.0 modules/bar/entries/AppsEntry.qml
 AppsGroup 1.0 modules/bar/AppsGroup.qml
 AppsMenu 1.0 modules/bar/AppsMenu.qml
 singleton TaskbarApps 1.0 services/TaskbarApps.qml
+BarIslands 1.0 modules/drawers/BarIslands.qml
 BarWidgetSlot 1.0 modules/bar/BarWidgetSlot.qml
 PluginBarFacade 1.0 modules/bar/PluginBarFacade.qml
 CAnim 1.0 components/CAnim.qml

@@ -30,6 +30,9 @@ var LIQUID_ON = { key: "liquid.enabled", value: true }
 var LIQUID_CUSTOM = [LIQUID_ON, { key: "liquid.preset", value: "custom" }]
 var NOTCH_ON = { key: "notch.enabled", value: true }
 var NOTCH_CLOCK = [NOTCH_ON, { key: "notch.showClock", value: true }]
+var ISLANDS_ON = { key: "appearance.islands", value: true }
+var ISLANDS_OFF = { key: "appearance.islands", value: false }
+var ISLANDS_WIDGETS = [ISLANDS_ON, { key: "appearance.islandMode", value: "widgets" }]
 var GLASS_ON = { key: "glass.enabled", value: true }
 var CLOCK_ON = { key: "background.desktopClock.enabled", value: true }
 var LYRICS_ON = { key: "background.desktopLyrics.enabled", value: true }
@@ -173,12 +176,23 @@ var pages = [
     // The frame and the drawers' shape and surface. Everything that moves
     // is on the Motion page ("liquid").
     id: "frame", label: "Frame", icon: "rounded_corner", category: "appearance",
-    description: "Border, rounding, blending, shadow",
+    description: "Islands, border, rounding, blending, shadow",
     rows: [
+      { type: "section", text: "Islands" },
+      { type: "toggle", key: "appearance.islands", label: "Islands", subtext: "No screen frame: the bar, notch and drawers float as separate rounded islands" },
+      { type: "select", key: "appearance.islandMode", when: ISLANDS_ON, label: "Bar layout", icon: "view_agenda", subtext: "One pill, a pill per section, or a pill per widget", options: [
+        { value: "unified", label: "Single bar", icon: "horizontal_rule" },
+        { value: "sections", label: "Sections", icon: "view_column" },
+        { value: "widgets", label: "Widgets", icon: "widgets" }
+      ] },
+      { type: "slider", key: "appearance.islandGap", when: ISLANDS_ON, label: "Edge gap", icon: "fit_screen", subtext: "From the screen's edges and between drawers", from: 0, to: 28, step: 1, unit: "px" },
+      { type: "slider", key: "appearance.islandBarPadding", when: ISLANDS_ON, label: "Bar padding", icon: "padding", subtext: "Around the widgets inside the bar", from: 0, to: 16, step: 1, unit: "px" },
+      { type: "slider", key: "appearance.islandWidgetGap", when: ISLANDS_WIDGETS, label: "Widget gap", icon: "space_bar", subtext: "Between the widget pills", from: 2, to: 20, step: 1, unit: "px" },
       { type: "section", text: "Border" },
-      { type: "slider", key: "border.thickness", label: "Border thickness", icon: "border_outer", from: 0, to: 30, step: 1, unit: "px" },
+      // The frame is gone with islands: only its corner still shapes anything.
+      { type: "slider", key: "border.thickness", when: ISLANDS_OFF, label: "Border thickness", icon: "border_outer", from: 0, to: 30, step: 1, unit: "px" },
       { type: "slider", key: "border.rounding", label: "Corner rounding (at 100% scale)", icon: "rounded_corner", from: 0, to: 48, step: 1, unit: "px" },
-      { type: "slider", key: "border.smoothing", label: "Drawer blending (at 100% scale)", icon: "join", from: 2, to: 40, step: 1, unit: "px" },
+      { type: "slider", key: "border.smoothing", when: ISLANDS_OFF, label: "Drawer blending (at 100% scale)", icon: "join", from: 2, to: 40, step: 1, unit: "px" },
       { type: "section", text: "Surface" },
       { type: "toggle", key: "appearance.shadow", label: "Shadow", subtext: "Soft shadow under the frame and drawers" },
       { type: "nav", icon: "blur_on", label: "Glass", subtext: "Translucent drawers lit on the edge", page: "glass", status: "glass.enabled" }

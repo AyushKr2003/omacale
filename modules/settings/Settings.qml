@@ -61,7 +61,7 @@ Item {
   // that times the 16:9 ratio, at any UI scale. Kept clear of the bar on a
   // screen too narrow for 16:9 (portrait).
   implicitHeight: Math.round(screenHeight * Tk.sizes.nexusHeightMult)
-  implicitWidth: Math.min(Math.round(implicitHeight * Tk.sizes.nexusRatio), screenWidth - (Tk.barVertical ? Tk.barWidth : Tk.border) - Tk.px(80))
+  implicitWidth: Math.min(Math.round(implicitHeight * Tk.sizes.nexusRatio), screenWidth - (Tk.barVertical ? Tk.barZone : Tk.edgeGap) - Tk.px(80))
 
   // Keys (ScreenScope's drawer cursor): set by the drawer; the pop-out window
   // has none. Escape stays Settings' own, below. / searches, Backspace goes

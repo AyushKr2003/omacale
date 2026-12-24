@@ -34,7 +34,7 @@ PathView {
     // Screen width - 4x outer rounding - 2x bar (cause centered)
     // Caelestia also keeps clear of an open sidebar/utilities on both sides
     // (the carousel is centred).
-    const maxWidth = screenWidth - Tk.borderRounding * 4 - (Tk.barVertical ? Tk.barWidth * 2 : Tk.border * 4) - sideMargin * 2
+    const maxWidth = screenWidth - Tk.borderRounding * 4 - (Tk.barVertical ? Tk.barZone * 2 : Tk.edgeGap * 4) - sideMargin * 2
     if (maxWidth <= 0) return 0
 
     const maxItemsOnScreen = Math.floor(maxWidth / itemWidth)

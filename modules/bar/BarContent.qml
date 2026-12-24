@@ -9,6 +9,7 @@ import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import "../.."
 import "../../core/BarLayout.js" as BarLayout
+import "../../core/BarIslands.js" as BarIslands
 
 // The Caelestia bar: logo, workspaces, active window, tray, clock, status
 // icons, power, in Caelestia's metrics. Where each sits is bar.layout
@@ -28,9 +29,18 @@ Item {
   // Which edge this screen's bar is on (ScreenScope.barPos).
   property string edge: "left"
 
-  readonly property int vPadding: Tk.padding.large
+  // Islands (Tk.islandMode, "" when off): see core/BarIslands.js. The bar still spans the screen, so
+  // the padding at its ends also holds the gap to the screen's edge.
+  readonly property string mode: Tk.islandMode
+  readonly property int sectionCapPad: Math.max(Tk.islandPad, Tk.padding.small)
+  readonly property int vPadding: BarIslands.vPadding(mode, Tk.islandGap, Tk.islandPad, Tk.padding.small, Tk.padding.large)
   readonly property var cfg: Config.o.bar
-  readonly property real gap: Tk.spacing.medium
+  readonly property real gap: BarIslands.gap(mode, Tk.islandWidgetGap, Tk.islandPad, Tk.spacing.medium)
+  // Between sections; the islands' caps need room in sections mode.
+  readonly property real sectionGap: BarIslands.sectionGap(mode, gap, sectionCapPad, Tk.islandGap)
+  readonly property bool widgetsMode: mode === "widgets"
+  // The window title is as long as its content (and its section is sized like any other).
+  readonly property bool titleSized: BarIslands.titleSized(mode)
 
   // "Along" is the bar's own axis: a height on a column, a width on a row.
   // Nothing below measures a bar item in x or y without going through these.
@@ -172,19 +182,25 @@ Item {
   // tray and plugins reach their minimum. The logo, clock, status icons and
   // power never shrink, so they are never pushed off the bottom.
   readonly property real titleMin: cfg.activeWindow.enabled ? Tk.barInner * 3 : Tk.barInner
+  // An entry's cell: at least Tk.barInner long in widgets mode, unless it is part of a joined run.
+  function cellOf(e, len) {
+    return widgetsMode && !(e.joinable === true && (e.joinBefore || e.joinAfter)) ? BarIslands.cell(mode, len, Tk.barInner) : len
+  }
   readonly property real fixedLen: {
-    let len = 0, n = 0
+    let len = 0, n = 0, joins = 0
     for (const e of entries()) {
       if (!e.shown) continue
       n++
-      if (e === wsE) len += e.bareSize
-      else if (e === clockE) len += along(e) - (calIconShown ? calendarLen : 0)
-      else if (e === appsE) len += e.minLen
-      else if (e !== titleE && e !== trayE && e !== pluginsE) len += along(e)
+      // A joined member sits Tk.spacing.medium from the one before it (= gap unless widgets mode).
+      if (e.joinable === true && e.joinBefore) joins++
+      if (e === wsE) len += cellOf(e, e.bareSize)
+      else if (e === clockE) len += cellOf(e, along(e) - (calIconShown ? calendarLen : 0))
+      else if (e === appsE) len += cellOf(e, e.minLen)
+      else if (e !== titleE && e !== trayE && e !== pluginsE) len += cellOf(e, along(e))
     }
     // Gaps between the entries of a section, and between the sections.
     const boxes = [startBox, centerBox, endBox].filter(b => b.visible).length
-    return len + gap * Math.max(0, n - boxes) + gap * Math.max(0, boxes - 1)
+    return len + gap * Math.max(0, n - boxes) + joins * (Tk.spacing.medium - gap) + sectionGap * Math.max(0, boxes - 1)
   }
   readonly property real flexRoom: alen(col) - fixedLen - titleMin
   readonly property real flexMin: (trayE && trayE.visible ? trayE.collapsedLen : 0) + (pluginsE && pluginsE.visible ? pluginsE.pill.minLen : 0)
@@ -212,6 +228,17 @@ Item {
   readonly property real appsExtra: appsE && appsE.shown && entries().indexOf(appsE) >= 0 ? Math.min(Math.max(0, appsE.fullLen - appsE.minLen), Math.max(0, flexibleBudget - appsReserve)) : 0
   readonly property real budget: Math.max(0, flexibleBudget - appsExtra)
   readonly property bool trayOverBudget: !!trayE && trayE.visible && trayE.fullLen + (pluginsE ? pluginsE.pill.collapsedLen : 0) > budget
+  // How long the window title may be when it is sized to its content (sections and widgets mode): what
+  // is left once every other entry has the length it has now. Never read from the title's own size; the
+  // budget is invariant to what the tray and plugins collapse to, and theirs are their own content.
+  readonly property real titleRoom: {
+    const cellLen = (e, len) => cellOf(e, len)
+    return BarIslands.titleRoom(alen(col), fixedLen, calIconShown ? calendarLen : 0,
+      // What the workspaces take beyond their bare length: window icons, and a row's few px more.
+      wsE && wsE.shown ? Math.max(0, along(wsE) - wsE.bareSize) : 0,
+      appsExtra, trayE && trayE.shown ? cellLen(trayE, along(trayE)) : 0,
+      pluginsE && pluginsE.shown ? cellLen(pluginsE, along(pluginsE.pill)) : 0)
+  }
   // The plugin pill's length along the bar, for the tray's expanded cap.
   readonly property real pluginLen: pluginsE ? along(pluginsE.pill) : 0
   property alias overlay: overlay
@@ -469,19 +496,69 @@ Item {
   readonly property real eNat: natural(endBox)
   readonly property real lenAll: alen(col)
   // Where what follows start may begin, and where what precedes end must stop.
-  readonly property real afterStart: startBox.visible ? sNat + gap : 0
-  readonly property real beforeEnd: endBox.visible ? lenAll - eNat - gap : lenAll
+  readonly property real afterStart: startBox.visible ? sNat + sectionGap : 0
+  readonly property real beforeEnd: endBox.visible ? lenAll - eNat - sectionGap : lenAll
+  // The section that takes the free space: where the title is, unless it is sized to its content (then
+  // no section does, and every one is as long as it needs).
+  readonly property string flexIn: titleSized ? "" : titleIn
   readonly property real centerPos: {
-    if (titleIn === "center") return afterStart
-    const lo = afterStart + (titleIn === "start" ? titleMin + gap : 0)
-    const hi = beforeEnd - cNat - (titleIn === "end" ? titleMin + gap : 0)
+    if (flexIn === "center") return afterStart
+    const lo = afterStart + (flexIn === "start" ? titleMin + sectionGap : 0)
+    const hi = beforeEnd - cNat - (flexIn === "end" ? titleMin + sectionGap : 0)
     return Math.round(Math.max(lo, Math.min(hi, (lenAll - cNat) / 2)))
   }
-  readonly property real centerLen: titleIn === "center" ? Math.max(0, beforeEnd - afterStart) : cNat
-  readonly property real startLen: titleIn !== "start" ? sNat
-    : Math.max(sNat, (centerBox.visible ? centerPos - gap : beforeEnd))
-  readonly property real endLen: titleIn !== "end" ? eNat
-    : Math.max(eNat, lenAll - (centerBox.visible ? centerPos + cNat + gap : afterStart))
+  readonly property real centerLen: flexIn === "center" ? Math.max(0, beforeEnd - afterStart) : cNat
+  readonly property real startLen: flexIn !== "start" ? sNat
+    : Math.max(sNat, (centerBox.visible ? centerPos - sectionGap : beforeEnd))
+  readonly property real endLen: flexIn !== "end" ? eNat
+    : Math.max(eNat, lenAll - (centerBox.visible ? centerPos + cNat + sectionGap : afterStart))
+
+  // ------------------------------------------------------- islands
+  // What ScreenScope draws, in this item's coordinates (the bar spans the screen along itself and is
+  // Tk.barWidth across). Read from the sections' and loaders' x/y/width/height and layoutGen directly:
+  // mapToItem() and itemAt() are not dependencies.
+  // A section's islands along the bar, as [{ a, l }] (its start and length), in this item's coordinates.
+  function boxIslands(box) {
+    const base = apos(col) + apos(box)
+    if (mode !== "widgets") return [BarIslands.sectionIsland(base, alen(box), mode ? sectionCapPad : 0)]
+    const out = [], covered = {}
+    // A run of joined pills is one island, its members not widened.
+    for (const r of box.runs) {
+      const a = base + apos(r.a)
+      out.push(BarIslands.widgetIsland(a, base + apos(r.b) + alen(r.b) - a, Tk.barWidth, Tk.islandPad, 1, 0))
+      for (let i = r.a.index; i <= r.b.index; i++) covered[i] = true
+    }
+    for (let i = 0; i < box.rep.count; i++) {
+      const l = box.rep.itemAt(i)
+      if (!l || !l.item || !l.item.shown || l.foldProg <= 0.001 || covered[l.index]) continue
+      const w = BarIslands.widgetIsland(base + apos(l), alen(l), Tk.barWidth, Tk.islandPad, l.foldProg, l.slide)
+      if (w) out.push(w)
+    }
+    return out
+  }
+  readonly property var islandInfo: {
+    void layoutGen
+    const total = alen(root)
+    if (!mode) return { rects: [], startReach: 0, endReach: total }
+    const rects = []
+    let startReach = Tk.islandGap, endReach = total - Tk.islandGap
+    if (mode === "unified") {
+      const u = BarIslands.unifiedIsland(total, Tk.islandGap)
+      rects.push(BarIslands.rect(vertical, u.a, u.l, Tk.barWidth))
+    }
+    for (const box of [startBox, centerBox, endBox]) {
+      if (!box.visible) continue
+      const list = boxIslands(box)
+      if (mode !== "unified") for (const i of list) rects.push(BarIslands.rect(vertical, i.a, i.l, Tk.barWidth))
+      if (box === startBox) startReach = list.reduce((m, i) => Math.max(m, i.a + i.l), Tk.islandGap)
+      if (box === endBox) endReach = list.reduce((m, i) => Math.min(m, i.a), total - Tk.islandGap)
+    }
+    return { rects: rects, startReach: startReach, endReach: endReach }
+  }
+  readonly property var islandRects: islandInfo.rects
+  readonly property bool centerFree: (mode === "sections" || mode === "widgets") && !centerBox.visible
+  readonly property real startReach: islandInfo.startReach
+  readonly property real endReach: islandInfo.endReach
 
   // One section: its entries in order, one Loader each. A Loader is what the
   // layout sees, so it takes its entry's own Layout settings.
@@ -563,9 +640,9 @@ Item {
       for (const r of runs) {
         if (r.a === loader) return { before: false, after: true }
         if (r.b === loader) return { before: true, after: false }
-        // Inside a run: between its first and last, along the bar.
-        const p = root.apos(loader), pa = root.apos(r.a), pb = root.apos(r.b)
-        if (p > pa && p < pb) return { before: true, after: true }
+        // Inside a run: between its first and last (by place in the section, not by position, which
+        // the cell padding of widgets mode moves).
+        if (loader.index > r.a.index && loader.index < r.b.index) return { before: true, after: true }
       }
       return { before: false, after: false }
     }
@@ -603,16 +680,26 @@ Item {
           }
         }
         // A gap before every entry but the first on show.
-        readonly property real lead: box.firstShown === ld ? 0 : root.gap * foldProg
-        Layout.topMargin: root.vertical ? lead : 0
-        Layout.leftMargin: root.vertical ? 0 : lead
+        // Within a joined run the gap stays a status icon's (Tk.spacing.medium), as one pill holds them.
+        readonly property bool joinedBefore: !!item && item.joinable === true && item.joinBefore === true
+        readonly property real lead: box.firstShown === ld ? 0 : (joinedBefore ? Tk.spacing.medium : root.gap) * foldProg
+        // Widgets mode: the cell is at least Tk.barInner long with the item centred, but not for the
+        // members of a run (one island, not widened).
+        readonly property bool inRun: !!item && item.joinable === true && (item.joinBefore === true || item.joinAfter === true)
+        readonly property real cellPad: root.widgetsMode && !inRun && item
+          ? BarIslands.cellPad(root.mode, root.along(item), Tk.barInner) * foldProg : 0
+        Layout.topMargin: root.vertical ? lead + cellPad : 0
+        Layout.bottomMargin: root.vertical ? cellPad : 0
+        Layout.leftMargin: root.vertical ? 0 : lead + cellPad
+        Layout.rightMargin: root.vertical ? 0 : cellPad
         Layout.preferredHeight: drawer && root.vertical && item ? item.implicitHeight * foldProg : -1
         Layout.preferredWidth: drawer && !root.vertical && item ? item.implicitWidth * foldProg : -1
         clip: drawer && foldProg < 1
         opacity: drawer ? foldProg : 1
         // Toward the chevron while folding: before it in the end section.
+        readonly property real slide: drawer ? (1 - foldProg) * root.cellLen * (box.sec === "end" ? 1 : -1) : 0
         transform: Translate {
-          readonly property real d: ld.drawer ? (1 - ld.foldProg) * root.cellLen * (box.sec === "end" ? 1 : -1) : 0
+          readonly property real d: ld.slide
           x: root.vertical ? 0 : d
           y: root.vertical ? d : 0
         }

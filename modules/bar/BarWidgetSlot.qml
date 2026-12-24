@@ -388,7 +388,7 @@ Item {
   }
   readonly property real hostedCardX: {
     if (!cardSurfaceActive) return 0
-    var edge = Tk.barWidth + Tk.spacing.medium
+    var edge = Tk.barZone + Tk.spacing.medium
     if (root.edge === "left") return edge
     if (root.edge === "right") return hostedScreenW - hostedCardW - edge
     return Math.round(Math.max(Tk.padding.medium, Math.min(hostedCentre.x - hostedCardW / 2, hostedScreenW - hostedCardW - Tk.padding.medium)))
@@ -396,7 +396,7 @@ Item {
   readonly property real hostedCardY: {
     if (!cardSurfaceActive) return 0
     var cardH = Number(compatibilityCard.height) || 300
-    var edge = Tk.barWidth + Tk.spacing.medium
+    var edge = Tk.barZone + Tk.spacing.medium
     if (root.edge === "top") return edge
     if (root.edge === "bottom") return hostedScreenH - cardH - edge
     return Math.round(Math.max(Tk.padding.medium, Math.min(hostedCentre.y - cardH / 2, hostedScreenH - cardH - Tk.padding.medium)))
@@ -416,7 +416,7 @@ Item {
     // The window's width on a column, its height on a row: KeyboardPanel takes
     // whichever is across the bar for the bar's own size.
     const across = compatibilityPanel ? Number(vertical ? compatibilityPanel.barW : compatibilityPanel.barH) || 0 : 0
-    return Math.round(Tk.barWidth + Tk.spacing.medium - across)
+    return Math.round(Tk.barZone + Tk.spacing.medium - across)
   }
   Binding {
     target: root.compatibilityPanel

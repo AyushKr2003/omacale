@@ -16,6 +16,7 @@ A [Caelestia](https://github.com/caelestia-dots/shell)-style desktop shell for [
 
 - **Frame and drawers**: dashboard, launcher, sidebar, utilities, session, settings
 - **Liquid motion** (opt-in): spring drawers, liquid necks, presets (Settings › Motion)
+- **Islands** (opt-in): no screen frame; the bar, notch and drawers float as separate rounded islands, with the bar in one piece, in sections or as a pill per widget (Settings › Frame)
 - **Glass** (opt-in): frosted frame and drawers (Settings › Glass)
 - **Colours**: Material 3 from the Omarchy theme, or the theme's own
 - **Bar**: workspaces, active window, tray, clock, status icons, popouts

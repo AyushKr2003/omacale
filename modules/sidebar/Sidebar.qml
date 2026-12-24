@@ -16,8 +16,9 @@ Item {
   property bool active: false
 
   // The frame already supplies `border` of the inset on top and right (left,
-  // with a right-hand bar, which puts the drawer on the left).
-  readonly property real edgePad: Math.max(0, Tk.padding.large - Tk.border)
+  // with a right-hand bar, which puts the drawer on the left); floating, it
+  // supplies none.
+  readonly property real edgePad: Math.max(0, Tk.padding.large - Tk.frameBorder)
   readonly property bool mirror: !!scope && scope.mirror
   // A bottom bar puts the utilities above this drawer: the frame is then under
   // it, and the hairline where the two join is over it.
@@ -36,8 +37,10 @@ Item {
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.leftMargin: root.mirror ? root.edgePad : Tk.padding.large
-    anchors.topMargin: root.flip ? 0 : root.edgePad
-    anchors.bottomMargin: root.flip ? root.edgePad : 0
+    // Where utilities attach the sidebar has no padding, unless they are a
+    // separate island with a gap between.
+    anchors.topMargin: root.flip && !Tk.islands ? 0 : root.edgePad
+    anchors.bottomMargin: !root.flip && !Tk.islands ? 0 : root.edgePad
     anchors.rightMargin: root.mirror ? Tk.padding.large : root.edgePad
 
     ColumnLayout {
@@ -45,7 +48,7 @@ Item {
       spacing: Tk.spacing.medium
 
       Rectangle {
-        visible: root.flip
+        visible: root.flip && !Tk.islands
         Layout.bottomMargin: Tk.padding.large - Tk.spacing.medium
         Layout.fillWidth: true
         implicitHeight: 1
@@ -65,7 +68,7 @@ Item {
       }
 
       Rectangle {
-        visible: !root.flip
+        visible: !root.flip && !Tk.islands
         Layout.topMargin: Tk.padding.large - Tk.spacing.medium
         Layout.fillWidth: true
         implicitHeight: 1
