@@ -2,6 +2,11 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.66.0 - 2026-12-24
+
+### Added
+- **desktop**: image, sticker and text widgets. They are sized freely and can be added as many times as you like. Pick pictures and GIFs with Omacale's file picker, and type text while arranging, with a choice of size, colour, alignment and backdrop. Only files on this computer are loaded
+
 ## 0.65.0 - 2026-12-24
 
 ### Added

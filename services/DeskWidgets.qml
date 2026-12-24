@@ -22,15 +22,25 @@ QtObject {
   readonly property real scale: Math.max(0.7, Math.min(1.5, cfg.scale))
 
   property bool editing: false
+  property bool picking: false
   property string selected: ""
-  onOnChanged: if (!on) editing = false
+  onOnChanged: if (!on) { editing = false; picking = false }
   onEditingChanged: if (!editing) selected = ""
-  onIdsKeyChanged: if (ids.indexOf(selected) < 0) selected = ""
+  onIdsChanged: if (ids.indexOf(selected) < 0) selected = ""
 
   function save(list) { Config.set("background.desktopWidgets.entries", list) }
   function patch(id, p) { save(G.patched(entries, id, p)) }
+  function add(type, opts) { const next = G.added(entries, type, opts); save(next); return next[next.length - 1].id }
+  function duplicate(id) {
+    const next = G.duplicated(entries, id)
+    if (next.length <= entries.length) return ""
+    save(next)
+    return next[next.length - 1].id
+  }
+  function remove(id) { save(G.removed(entries, id)) }
   function isOn(type) { return shown.some(e => G.typeOf(e) === type) }
   function setOn(type, v) { save(G.toggled(entries, type, v)) }
+  function copiesOf(type) { return entries.filter(e => G.typeOf(e) === type) }
   function tidy() { save(entries.map(e => Object.assign({}, e, { x: -1, y: -1 }))) }
   function arrange(v) { editing = v && on }
 }

@@ -21,18 +21,31 @@ Item {
   readonly property string shape: G.shapeOf(entry)
   readonly property bool shaped: shape !== "rounded"
   readonly property bool pill: !!(G.TYPES[type] && G.TYPES[type].height)
+  readonly property bool free: G.isFree(entry)
+  readonly property bool isText: type === "customText"
+  readonly property bool ownPlate: type === "customImage" || type === "sticker" || type === "customText"
+  readonly property bool textPill: isText && !!entry.options && entry.options.backdropMode === "pill"
   readonly property string style: ["glass", "blur", "material"].includes(entry.style) ? entry.style : cfg.surfaceStyle
   readonly property bool material: style === "material"
-  readonly property bool locked: !DeskWidgets.editing
+  readonly property bool locked: !DeskWidgets.editing || DeskWidgets.picking
   readonly property bool selected: DeskWidgets.selected === modelData
 
   // ------------------------------------------------------------ for the content
   property real liveScale: 0          // while its corner is dragged
-  readonly property real s: DeskWidgets.scale * (liveScale || G.scaleOf(entry))
+  property real liveSize: 0           // while a free widget's corner is dragged (design px)
+  property var measured: null         // { w, h, ratio } reported by image/text content (design px)
+  readonly property real s: DeskWidgets.scale * (free ? 1 : (liveScale || G.scaleOf(entry)))
   readonly property real pad: px(shaped ? 21 : size === "2x2" ? 16 : 14)
   function px(n) { return Math.round(Tk.px(n) * s) }
   function pt(n) { return Math.max(6, n * s) }
   function tone(c, strong) { return material ? c : Qt.alpha(c, strong ? (Colours.light ? 0.85 : 0.8) : Colours.light ? 0.7 : 0.6) }
+  function reportMeasured(m) {
+    measured = m
+    if (!host) return
+    if (m) host.setMeasured(modelData, m)
+    else host.clearMeasured(modelData)
+  }
+  Component.onDestruction: if (host) host.clearMeasured(modelData)
   readonly property color inner: material ? Colours.palette.m3surfaceContainerHigh : Qt.alpha(Colours.palette.m3surfaceContainerHighest, 0.5)
   readonly property color innerStrong: material ? Colours.palette.m3surfaceContainerHighest : Qt.alpha(Colours.palette.m3surfaceContainerHighest, 0.8)
   readonly property color track: Qt.alpha(Colours.m3onSurface, material ? 0.16 : 0.2)
@@ -44,8 +57,13 @@ Item {
   property bool resizing: false
   property real dragX: 0
   property real dragY: 0
-  width: px(G.span(G.cols(size)))
-  height: px(G.heightOf(entry))
+  readonly property var box: {
+    const m = liveSize > 0 && isText ? Object.assign({}, measured, { w: liveSize }) : measured
+    const e = liveSize > 0 ? Object.assign({}, entry, { options: Object.assign({}, entry.options, isText ? { maxWidth: liveSize } : { size: liveSize }) }) : entry
+    return { w: G.widthOf(e, m), h: G.heightOf(e, m) }
+  }
+  width: px(box.w)
+  height: px(box.h)
   x: dragging ? dragX : Math.round(G.clamp(home.x, area.left, area.right - width))
   y: dragging ? dragY : Math.round(G.clamp(home.y, area.top, area.bottom - height))
   z: dragging || resizing ? 3 : selected ? 2 : hover.hovered ? 1 : 0
@@ -57,6 +75,7 @@ Item {
   // ------------------------------------------------------------ plate
   Item {
     anchors.fill: parent
+    visible: !root.ownPlate
     layer.enabled: !GameMode.enabled
     // Fainter than the alpha Hyprland starts blurring at, or the blur would
     // reach out under the shadow.
@@ -97,10 +116,12 @@ Item {
   }
 
   Loader {
+    id: contentLoader
     anchors.fill: parent
     source: ({ weather: "WeatherWidget.qml", timers: "TimerWidget.qml", calendar: "CalendarWidget.qml",
       battery: "BatteryWidget.qml", countdown: "CountdownWidget.qml", resources: "ResourcesWidget.qml", media: "MediaWidget.qml",
-      todo: "TodoWidget.qml", notes: "NotesWidget.qml", usercard: "UserWidget.qml", atAGlance: "GlanceWidget.qml", weatherPill: "WeatherPillWidget.qml" })[root.type] || ""
+      todo: "TodoWidget.qml", notes: "NotesWidget.qml", usercard: "UserWidget.qml", atAGlance: "GlanceWidget.qml", weatherPill: "WeatherPillWidget.qml",
+      customImage: "ImageWidget.qml", sticker: "StickerWidget.qml", customText: "TextWidget.qml" })[root.type] || ""
     onLoaded: item.card = root
   }
   // Right click: arrange. The buttons under it keep the left one.
@@ -118,7 +139,7 @@ Item {
   Rectangle {
     visible: root.marked && !root.shaped
     anchors.fill: parent
-    radius: root.pill ? height / 2 : Tk.rounding.extraLarge * G.clamp(root.s, 0.8, 1.25)
+    radius: root.pill ? height / 2 : root.textPill ? Math.min(height / 2, root.px(32)) : Tk.rounding.extraLarge * G.clamp(root.s, 0.8, 1.25)
     color: "transparent"
     border.width: 2
     border.color: Qt.alpha(Colours.m3primary, root.held ? 1 : 0.55)
@@ -150,9 +171,15 @@ Item {
       root.dragY = to.y
       root.dragging = true
     }
-    onReleased: {
-      if (root.dragging) DeskWidgets.patch(root.modelData, { x: root.dragX, y: root.dragY })
-      else DeskWidgets.selected = root.selected ? "" : root.modelData
+    onReleased: m => {
+      if (root.dragging) {
+        DeskWidgets.patch(root.modelData, { x: root.dragX, y: root.dragY })
+      } else if (m.button === Qt.LeftButton && contentLoader.item && contentLoader.item.needsFile) {
+        DeskWidgets.selected = root.modelData
+        root.host.pickFile(root.modelData, contentLoader.item.pickTitle || "Choose image")
+      } else {
+        DeskWidgets.selected = root.selected ? "" : root.modelData
+      }
       done()
     }
     onCanceled: done()
@@ -177,16 +204,55 @@ Item {
       anchors.fill: parent
       hoverEnabled: true
       preventStealing: true
-      cursorShape: Qt.SizeFDiagCursor
-      onPressed: m => { const p = mapToItem(root.parent, m.x, m.y); from = p.x + p.y; base = G.scaleOf(root.entry); root.liveScale = base; root.resizing = true }
+      cursorShape: root.isText ? Qt.SizeHorCursor : Qt.SizeFDiagCursor
+      onPressed: m => {
+        const p = mapToItem(root.parent, m.x, m.y)
+        if (root.free) {
+          const t = G.TYPES[root.type]
+          from = root.isText ? p.x : p.x + p.y
+          base = root.isText ? G.clamp(Math.round(root.width / root.host.unit), t.minSize, t.maxSize)
+            : G.clampSize(root.type, root.entry.options ? root.entry.options.size : 0)
+          root.liveSize = base
+        } else {
+          from = p.x + p.y
+          base = G.scaleOf(root.entry)
+          root.liveScale = base
+        }
+        root.resizing = true
+      }
       onPositionChanged: m => {
         if (!root.resizing) return
         const p = mapToItem(root.parent, m.x, m.y)
-        root.liveScale = G.itemScale(base + (p.x + p.y - from) / ((G.span(G.cols(root.size)) + G.heightOf(root.entry)) * root.host.unit))
+        if (root.free) {
+          const t = G.TYPES[root.type]
+          const u = root.host.unit
+          // The whole area, not what is right of the card: one against the
+          // right edge moves over as it grows.
+          const maxW = Math.max(t.minSize, Math.min(t.maxSize, Math.floor((root.area.right - root.area.left) / u)))
+          if (root.isText) {
+            root.liveSize = Math.round(G.clamp(base + (p.x - from) / u, t.minSize, maxW))
+          } else {
+            const ratio = root.type === "customImage" && root.entry.options && root.entry.options.fitMode === "auto" && root.measured && root.measured.ratio > 0 ? G.clamp(root.measured.ratio, 0.35, 2.8) : 1
+            const maxH = Math.max(t.minSize, Math.floor((root.area.bottom - root.area.top) / u * ratio))
+            root.liveSize = Math.round(G.clamp(base + (p.x + p.y - from) / (2 * u), t.minSize, Math.min(maxW, maxH)))
+          }
+        } else {
+          root.liveScale = G.itemScale(base + (p.x + p.y - from) / ((G.span(G.cols(root.size)) + G.heightOf(root.entry)) * root.host.unit))
+        }
       }
-      onReleased: { DeskWidgets.patch(root.modelData, { options: { scale: root.liveScale === 1 ? null : root.liveScale } }); done() }
+      onReleased: {
+        if (!root.resizing) return
+        if (root.free) {
+          const patch = {}
+          patch[root.isText ? "maxWidth" : "size"] = Math.round(root.liveSize)
+          DeskWidgets.patch(root.modelData, { options: patch })
+        } else {
+          DeskWidgets.patch(root.modelData, { options: { scale: root.liveScale === 1 ? null : root.liveScale } })
+        }
+        done()
+      }
       onCanceled: done()
-      function done() { root.resizing = false; root.liveScale = 0 }
+      function done() { root.resizing = false; root.liveScale = 0; root.liveSize = 0 }
     }
   }
 }

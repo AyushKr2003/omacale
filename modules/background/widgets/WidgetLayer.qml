@@ -21,17 +21,47 @@ PanelWindow {
   signal dashboardRequested(string tab)
 
   readonly property bool editing: DeskWidgets.editing
+  readonly property bool activeEdit: editing && !DeskWidgets.picking
   readonly property bool shown: editing || !covered || !DeskWidgets.cfg.hideWithWindows
   readonly property real unit: Tk.px(1000) / 1000 * DeskWidgets.scale
   readonly property var area: {
     const g = Tk.spacing.medium
     return { left: Math.round(zoneLeft + g), top: Math.round(zoneTop + g), right: Math.round(screen.width - zoneRight - g), bottom: Math.round(screen.height - zoneBottom - g) }
   }
-  readonly property var places: G.place(DeskWidgets.entries, area, DeskWidgets.cfg.columns, DeskWidgets.cfg.position, unit)
+  property var measured: ({})
+  property string pickingId: ""
+  readonly property var places: G.place(DeskWidgets.entries, area, DeskWidgets.cfg.columns, DeskWidgets.cfg.position, unit, measured)
   property var lines: ({})
   // Cards only glide to a new place once they have had a first one.
   property bool settled: false
   Timer { running: true; interval: 500; onTriggered: root.settled = true }
+
+  function setMeasured(id, m) {
+    const next = Object.assign({}, measured)
+    next[id] = m
+    measured = next
+  }
+  function clearMeasured(id) {
+    if (!measured.hasOwnProperty(id)) return
+    const next = Object.assign({}, measured)
+    delete next[id]
+    measured = next
+  }
+  function pickFile(id, title) {
+    if (DeskWidgets.picking) return
+    imagePicker.title = title || "Choose image"
+    pickingId = id
+    DeskWidgets.picking = true
+    imagePicker.open()
+  }
+  function finishPick(path) {
+    const id = pickingId
+    pickingId = ""
+    if (id !== "") DeskWidgets.picking = false
+    if (id && path) DeskWidgets.patch(id, { options: { path: path } })
+  }
+  onEditingChanged: if (!editing && pickingId !== "") imagePicker.close()
+  Component.onDestruction: if (pickingId !== "") DeskWidgets.picking = false
 
   function magnet(card, x, y, on) {
     const others = []
@@ -41,13 +71,28 @@ PanelWindow {
     return to
   }
 
+  // One shared FileDialog per screen (never QtQuick.Dialogs). While open, the
+  // window drops to Bottom and frees keyboard focus without closing.
+  FileDialog {
+    id: imagePicker
+    cwd: ["Home", "Pictures"]
+    title: "Choose image"
+    filterLabel: "Image files"
+    filters: imageSuffixes
+    onAccepted: path => root.finishPick(path)
+    onRejected: root.finishPick("")
+    // Closed without an answer. Later: on Select the dialog goes inactive
+    // before the path reaches onAccepted here.
+    onActiveChanged: if (!active) Qt.callLater(() => { if (!imagePicker.active && root.pickingId !== "") root.finishPick("") })
+  }
+
   color: "transparent"
   exclusionMode: ExclusionMode.Ignore
   WlrLayershell.namespace: "omacale-widgets"
-  WlrLayershell.layer: editing ? WlrLayer.Top : WlrLayer.Bottom
-  WlrLayershell.keyboardFocus: editing ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+  WlrLayershell.layer: activeEdit ? WlrLayer.Top : WlrLayer.Bottom
+  WlrLayershell.keyboardFocus: activeEdit ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
   anchors { top: true; bottom: true; left: true; right: true }
-  mask: editing ? null : cardsOnly
+  mask: activeEdit ? null : cardsOnly
   // The window stays open while its cards are hidden. Closing it moves them to
   // a new one when they come back, and Qt 6.12 crashes on that with the
   // resources widget's masked gauges in it.
@@ -73,18 +118,22 @@ PanelWindow {
     opacity: root.shown ? 1 : 0
     visible: opacity > 0
     Behavior on opacity { Anim { type: "effects" } }
-    Keys.onEscapePressed: DeskWidgets.selected !== "" ? DeskWidgets.selected = "" : DeskWidgets.arrange(false)
+    Keys.onEscapePressed: e => {
+      if (editorLoader.item && editorLoader.item.typing) { e.accepted = true; return }
+      if (DeskWidgets.selected !== "") DeskWidgets.selected = ""
+      else DeskWidgets.arrange(false)
+    }
 
     Rectangle {
       anchors.fill: parent
       color: Colours.m3scrim
-      opacity: root.editing ? 0.35 : 0
+      opacity: root.activeEdit ? 0.35 : 0
       visible: opacity > 0
       Behavior on opacity { Anim { type: "effects" } }
     }
     MouseArea {
       anchors.fill: parent
-      enabled: root.editing
+      enabled: root.activeEdit
       acceptedButtons: Qt.LeftButton | Qt.RightButton
       onClicked: m => { if (m.button === Qt.RightButton) DeskWidgets.arrange(false); else DeskWidgets.selected = "" }
     }
@@ -100,8 +149,9 @@ PanelWindow {
     }
 
     Loader {
+      id: editorLoader
       readonly property Item card: { void cards.count; for (let i = 0; i < cards.count; i++) { const c = cards.itemAt(i); if (c && c.modelData === DeskWidgets.selected) return c } return null }
-      active: root.editing && card !== null && !card.dragging
+      active: root.activeEdit && card !== null && !card.dragging
       z: 5
       // Clear of the row at the bottom.
       sourceComponent: WidgetEditor { card: parent.card; area: Object.assign({}, root.area, { bottom: tip.y - Tk.spacing.medium }) }
@@ -117,7 +167,7 @@ PanelWindow {
       height: hint.implicitHeight + Tk.padding.small * 2
       radius: height / 2
       color: Colours.palette.m3surfaceContainer
-      opacity: root.editing ? 1 : 0
+      opacity: root.activeEdit ? 1 : 0
       visible: opacity > 0
       Behavior on opacity { Anim { type: "effects" } }
       Row {
