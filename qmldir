@@ -202,6 +202,7 @@ FadeListView 1.0 components/containers/FadeListView.qml
 TrayIcons 1.0 modules/settings/pages/TrayIcons.qml
 Background 1.0 modules/background/Background.qml
 DesktopClock 1.0 modules/background/DesktopClock.qml
+DesktopLyrics 1.0 modules/background/DesktopLyrics.qml
 DeskCard 1.0 modules/background/widgets/DeskCard.qml
 WidgetLayer 1.0 modules/background/widgets/WidgetLayer.qml
 WidgetEditor 1.0 modules/background/widgets/WidgetEditor.qml

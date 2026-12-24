@@ -488,7 +488,7 @@ QtObject {
   // The lrclib record the lyrics came from: { title, artist, album }.
   property var lyricsMatch: null
   property string _lyricsKey: ""
-  readonly property string lyricsKey: player && Config.o.dashboard.lyrics ? (player.trackArtist + "\u0001" + player.trackTitle) : ""
+  readonly property string lyricsKey: player && (Config.o.dashboard.lyrics || Config.o.background.desktopLyrics.enabled) ? (player.trackArtist + "\u0001" + player.trackTitle) : ""
   onLyricsKeyChanged: lyricsDebounce.restart()
   property Timer lyricsDebounce: Timer {
     interval: 400

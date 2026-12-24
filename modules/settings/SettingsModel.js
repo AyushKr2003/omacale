@@ -32,6 +32,9 @@ var NOTCH_ON = { key: "notch.enabled", value: true }
 var NOTCH_CLOCK = [NOTCH_ON, { key: "notch.showClock", value: true }]
 var GLASS_ON = { key: "glass.enabled", value: true }
 var CLOCK_ON = { key: "background.desktopClock.enabled", value: true }
+var LYRICS_ON = { key: "background.desktopLyrics.enabled", value: true }
+var LYRICS_BG = [LYRICS_ON, { key: "background.desktopLyrics.background.enabled", value: true }]
+var LYRICS_SHADOW = [LYRICS_ON, { key: "background.desktopLyrics.shadow.enabled", value: true }]
 var CLOCK_CLASSIC = [CLOCK_ON, { key: "background.desktopClock.style", value: "classic" }]
 var CLOCK_COOKIE = [CLOCK_ON, { key: "background.desktopClock.style", value: "cookie" }]
 var CLOCK_PIXEL = [CLOCK_ON, { key: "background.desktopClock.style", value: "pixel" }]
@@ -306,7 +309,7 @@ var pages = [
       { type: "nav", icon: "toolbar", label: "Notch", page: "notch", status: "notch.enabled" },
       { type: "nav", icon: "timer", label: "Focus timer", page: "focus", subtext: "Study sessions, breaks and subjects" },
       { type: "nav", icon: "volume_up", label: "OSD", page: "osd", status: "osd.enabled" },
-      { type: "nav", icon: "wallpaper", label: "Desktop", page: "desktop", subtext: "Clock and audio visualiser on the wallpaper" }
+      { type: "nav", icon: "wallpaper", label: "Desktop", page: "desktop", subtext: "Clock, lyrics, widgets and audio visualiser on the wallpaper" }
     ]
   },
   {
@@ -394,7 +397,7 @@ var subpages = {
   displayShell: { title: "Shell on each screen", rows: [
     { type: "section", text: "Taskbar" },
     { type: "custom", comp: "screens", mode: "bar" },
-    { type: "section", text: "Desktop clock and visualiser" },
+    { type: "section", text: "Desktop clock, lyrics, widgets and visualiser" },
     { type: "custom", comp: "screens", mode: "desktop" },
     { type: "section", text: "Popups" },
     { type: "custom", comp: "screenSelect", key: "notifs.screen", label: "Notifications", subtext: "Which screens show the notification popups" },
@@ -876,6 +879,57 @@ var subpages = {
       { type: "toggle", key: "background.desktopClock.shadow.enabled", when: CLOCK_ON, label: "Shadow", subtext: "A soft drop shadow under the clock" },
       { type: "slider", key: "background.desktopClock.shadow.opacity", when: { key: "background.desktopClock.shadow.enabled", value: true }, label: "Shadow opacity", icon: "opacity", from: 0, to: 1, step: 0.01, unit: "%" },
       { type: "slider", key: "background.desktopClock.shadow.blur", when: { key: "background.desktopClock.shadow.enabled", value: true }, label: "Shadow blur", icon: "blur_on", from: 0, to: 1, step: 0.01, unit: "%" },
+      { type: "section", text: "Desktop lyrics" },
+      { type: "toggle", key: "background.desktopLyrics.enabled", label: "Desktop lyrics", subtext: "Synced lyrics from lrclib.net drawn on the wallpaper" },
+      { type: "toggle", key: "background.desktopLyrics.overlay", when: LYRICS_ON, label: "Overlay above windows", subtext: "Draw above all windows and always pass clicks through" },
+      { type: "toggle", key: "background.desktopLyrics.autoHideFullscreen", when: LYRICS_ON, label: "Hide for fullscreen windows" },
+      { type: "toggle", key: "background.desktopLyrics.autoHideTiled", when: LYRICS_ON, label: "Hide for tiled windows" },
+      { type: "select", key: "background.desktopLyrics.style", when: LYRICS_ON, label: "Style", options: [
+        { value: "apple", label: "Apple flow", icon: "lyrics" },
+        { value: "neon", label: "Neon glow", icon: "auto_awesome" },
+        { value: "minimal", label: "Minimal", icon: "short_text" },
+        { value: "editorial", label: "Editorial", icon: "menu_book" }
+      ] },
+      { type: "select", key: "background.desktopLyrics.position", reset: { "background.desktopLyrics.x": -1, "background.desktopLyrics.y": -1 }, when: LYRICS_ON, label: "Position", subtext: "Where on the screen the lyrics sit", options: [
+        { value: "top-left", label: "Top left", icon: "north_west" },
+        { value: "top-center", label: "Top centre", icon: "north" },
+        { value: "top-right", label: "Top right", icon: "north_east" },
+        { value: "middle-left", label: "Middle left", icon: "west" },
+        { value: "middle-center", label: "Centre", icon: "filter_center_focus" },
+        { value: "middle-right", label: "Middle right", icon: "east" },
+        { value: "bottom-left", label: "Bottom left", icon: "south_west" },
+        { value: "bottom-center", label: "Bottom centre", icon: "south" },
+        { value: "bottom-right", label: "Bottom right", icon: "south_east" }
+      ] },
+      { type: "select", key: "background.desktopLyrics.alignment", when: LYRICS_ON, label: "Text alignment", options: [
+        { value: "0", label: "Left", icon: "format_align_left" },
+        { value: "1", label: "Centre", icon: "format_align_center" },
+        { value: "2", label: "Right", icon: "format_align_right" }
+      ] },
+      { type: "select", key: "background.desktopLyrics.options.lineCount", when: LYRICS_ON, label: "Visible lines", options: [
+        { value: "0", label: "Auto (by style)" },
+        { value: "1", label: "1 line" },
+        { value: "3", label: "3 lines" },
+        { value: "5", label: "5 lines" }
+      ] },
+      { type: "select", key: "background.desktopLyrics.options.fontWeight", when: LYRICS_ON, label: "Font weight", options: [
+        { value: "regular", label: "Regular" },
+        { value: "medium", label: "Medium" },
+        { value: "demibold", label: "DemiBold" },
+        { value: "bold", label: "Bold" },
+        { value: "black", label: "Black" }
+      ] },
+      { type: "stepper", key: "background.desktopLyrics.width", when: LYRICS_ON, label: "Box width", subtext: "Width of the lyrics box (px)", from: 260, to: 1100, step: 20 },
+      { type: "slider", key: "background.desktopLyrics.scale", when: LYRICS_ON, label: "Scale", icon: "aspect_ratio", from: 0.6, to: 2.4, step: 0.05, unit: "x" },
+      { type: "toggle", key: "background.desktopLyrics.options.lineSyncedSweep", when: LYRICS_ON, label: "Sweep across current line", subtext: "Progressively colour the current line as it plays" },
+      { type: "toggle", key: "background.desktopLyrics.options.showInstrumentalDots", when: LYRICS_ON, label: "Instrumental dots", subtext: "Show pulsing dots during long instrumental gaps" },
+      { type: "toggle", key: "background.desktopLyrics.options.fadeEdges", when: LYRICS_ON, label: "Fade edges", subtext: "Fade lines softly at the top and bottom edges" },
+      { type: "toggle", key: "background.desktopLyrics.invertColors", when: LYRICS_ON, label: "Invert colours", subtext: "Use the container colours over a bright (or, in light mode, dark) wallpaper" },
+      { type: "toggle", key: "background.desktopLyrics.background.enabled", when: LYRICS_ON, label: "Background", subtext: "Draw the lyrics on a rounded plate" },
+      { type: "slider", key: "background.desktopLyrics.background.opacity", when: LYRICS_BG, label: "Background opacity", icon: "opacity", from: 0, to: 1, step: 0.01, unit: "%" },
+      { type: "toggle", key: "background.desktopLyrics.shadow.enabled", when: LYRICS_ON, label: "Shadow", subtext: "A soft drop shadow under the lyrics or plate" },
+      { type: "slider", key: "background.desktopLyrics.shadow.opacity", when: LYRICS_SHADOW, label: "Shadow opacity", icon: "opacity", from: 0, to: 1, step: 0.01, unit: "%" },
+      { type: "slider", key: "background.desktopLyrics.shadow.blur", when: LYRICS_SHADOW, label: "Shadow blur", icon: "blur_on", from: 0, to: 1, step: 0.01, unit: "%" },
       { type: "section", text: "Desktop widgets" },
       { type: "toggle", key: "background.desktopWidgets.enabled", label: "Desktop widgets", subtext: "Cards on the wallpaper, such as the weather and a calendar" },
       { type: "custom", comp: "widgetList", when: { key: "background.desktopWidgets.enabled", value: true } },

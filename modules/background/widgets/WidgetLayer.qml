@@ -4,6 +4,7 @@ import Quickshell.Wayland
 import "../../.."
 import "../../../core/WidgetGrid.js" as G
 import "../../../core/ClockModel.js" as CM
+import "../../../core/LyricsModel.js" as LM
 
 // The desktop widgets of one screen (the fork's Background.qml canvas and
 // DesktopWidgets.qml), on the `bottom` layer with only the cards taking the
@@ -26,6 +27,7 @@ PanelWindow {
 
   readonly property bool widgetOn: DeskWidgets.on
   readonly property bool clockOn: DeskWidgets.clockOn
+  readonly property bool lyricsOn: DeskWidgets.lyricsOn
   readonly property bool editing: DeskWidgets.editing
   readonly property bool activeEdit: editing && !DeskWidgets.picking
   readonly property bool shown: editing || !covered || !DeskWidgets.cfg.hideWithWindows
@@ -75,6 +77,8 @@ PanelWindow {
     for (let i = 0; i < cards.count; i++) { const c = cards.itemAt(i); if (c && c !== item) others.push({ x: c.x, y: c.y, w: c.width, h: c.height }) }
     const clk = clockDragLoader.item
     if (clk && clk !== item) others.push({ x: clk.x, y: clk.y, w: clk.width, h: clk.height })
+    const lyr = lyricsDragLoader.item
+    if (lyr && lyr !== item) others.push({ x: lyr.x, y: lyr.y, w: lyr.width, h: lyr.height })
     const to = G.snap({ x: x, y: y, w: item.width, h: item.height }, others, area, G.GAP * unit, on ? 7 : -1)
     lines = { v: to.vline, h: to.hline }
     return to
@@ -259,6 +263,92 @@ PanelWindow {
     }
 
     Loader {
+      id: lyricsDragLoader
+      active: root.editing && root.lyricsOn
+      z: item ? item.z : 0
+      sourceComponent: lyricsDragComponent
+    }
+
+    Component {
+      id: lyricsDragComponent
+      Item {
+        id: lyr
+        readonly property var lyrCfg: DeskWidgets.lyricsCfg
+        readonly property var home: LM.lyricsPos(
+          CM, lyrCfg.x, lyrCfg.y, lyrCfg.position,
+          root.screen.width, root.screen.height,
+          width, height,
+          root.clockMargin, root.barPos, root.barExtra, root.area
+        )
+        property bool dragging: false
+        property real dragX: 0
+        property real dragY: 0
+        readonly property bool marked: root.activeEdit && (lyrHover.hovered || dragging)
+
+        width: Math.ceil(lyrItem.implicitWidth)
+        height: Math.ceil(lyrItem.implicitHeight)
+        x: dragging ? dragX : home.x
+        y: dragging ? dragY : home.y
+        z: dragging ? 3 : lyrHover.hovered ? 1 : 0
+        scale: dragging ? 1.015 : 1
+        Behavior on scale { Anim { type: "fastSpatial" } }
+        Behavior on x { enabled: root.settled && !lyr.dragging; Anim {} }
+        Behavior on y { enabled: root.settled && !lyr.dragging; Anim {} }
+        Component.onDestruction: if (dragging) root.lines = ({})
+
+        DesktopLyrics {
+          id: lyrItem
+          anchors.fill: parent
+          editing: true
+        }
+
+        Rectangle {
+          visible: lyr.marked
+          anchors.fill: parent
+          radius: Tk.rounding.large * lyrCfg.scale
+          color: "transparent"
+          border.width: 2
+          border.color: Qt.alpha(Colours.m3primary, lyr.dragging ? 1 : 0.55)
+        }
+
+        HoverHandler { id: lyrHover; enabled: root.activeEdit }
+        MouseArea {
+          property point from
+          property point start
+          anchors.fill: parent
+          enabled: root.activeEdit
+          acceptedButtons: Qt.LeftButton | Qt.RightButton
+          preventStealing: true
+          cursorShape: lyr.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+          onPressed: m => {
+            from = mapToItem(lyr.parent, m.x, m.y)
+            start = Qt.point(lyr.x, lyr.y)
+          }
+          onPositionChanged: m => {
+            if (!(m.buttons & Qt.LeftButton)) return
+            const p = mapToItem(lyr.parent, m.x, m.y), dx = p.x - from.x, dy = p.y - from.y
+            if (!lyr.dragging && Math.hypot(dx, dy) < 4) return
+            const to = root.magnet(lyr, start.x + dx, start.y + dy, !(m.modifiers & Qt.ShiftModifier))
+            lyr.dragX = to.x
+            lyr.dragY = to.y
+            lyr.dragging = true
+          }
+          onReleased: {
+            if (lyr.dragging) {
+              Config.set("background.desktopLyrics.x", lyr.dragX)
+              Config.set("background.desktopLyrics.y", lyr.dragY)
+            } else {
+              DeskWidgets.selected = ""
+            }
+            done()
+          }
+          onCanceled: done()
+          function done() { lyr.dragging = false; root.lines = ({}) }
+        }
+      }
+    }
+
+    Loader {
       id: editorLoader
       readonly property Item card: { void cards.count; for (let i = 0; i < cards.count; i++) { const c = cards.itemAt(i); if (c && c.modelData === DeskWidgets.selected) return c } return null }
       active: root.activeEdit && card !== null && !card.dragging
@@ -284,7 +374,13 @@ PanelWindow {
         id: hint
         anchors.centerIn: parent
         spacing: Tk.spacing.medium
-        MText { anchors.verticalCenter: parent.verticalCenter; text: root.widgetOn ? "Drag to move, click for options" : "Drag the clock to move it" }
+        MText {
+          anchors.verticalCenter: parent.verticalCenter
+          text: root.widgetOn ? "Drag to move, click for options"
+            : root.clockOn && root.lyricsOn ? "Drag to move"
+            : root.lyricsOn ? "Drag the lyrics to move them"
+            : "Drag the clock to move it"
+        }
         IconTextButton { icon: "grid_view"; text: "Tidy up"; type: "tonal"; isRound: true; onClicked: DeskWidgets.tidy() }
         IconTextButton { icon: "check"; text: "Done"; isRound: true; onClicked: DeskWidgets.arrange(false) }
       }

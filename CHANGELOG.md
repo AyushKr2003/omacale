@@ -2,6 +2,11 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.68.0 - 2026-12-24
+
+### Added
+- **desktop**: synced lyrics on the wallpaper, from the same lrclib.net lookup as the Media tab. Four styles, one, three or five lines, an optional sweep across the current line, and dots through instrumental gaps. Right-click to drag them; they can sit above windows, and hide for tiled or fullscreen ones. Off by default: turn them on in Settings › Panels › Desktop › Desktop lyrics
+
 ## 0.67.0 - 2026-12-24
 
 ### Added

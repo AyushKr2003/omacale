@@ -73,5 +73,37 @@ test("desktop clock style rows match Defaults.js and Config.qml", () => {
   assert.strictEqual(M.whenHolds(shapeRow.when, clockCfg(true, "cookie")), true)
   assert.strictEqual(M.whenHolds(shapeRow.when, clockCfg(true, "classic")), false)
 })
+test("desktop lyrics rows match Defaults.js and Config.qml", () => {
+  const defSrc = fs.readFileSync(path.join(__dirname, "../core/Defaults.js"), "utf8").replace(/^\.pragma.*$/m, "")
+  const dCtx = {}
+  vm.runInNewContext(defSrc + "\nthis.D = { values, get }", dCtx)
+  const cfgSrc = fs.readFileSync(path.join(__dirname, "../core/Config.qml"), "utf8")
+  const desk = M.pageById("desktop").rows.filter(r => r.key && r.key.indexOf("background.desktopLyrics.") === 0)
+  assert.ok(desk.some(r => r.key === "background.desktopLyrics.enabled"))
+  assert.ok(desk.some(r => r.key === "background.desktopLyrics.style"))
+  assert.strictEqual(dCtx.D.get(dCtx.D.values, "background.desktopLyrics.enabled"), false)
+  assert.strictEqual(dCtx.D.get(dCtx.D.values, "background.desktopLyrics.x"), -1)
+  assert.strictEqual(dCtx.D.get(dCtx.D.values, "background.desktopLyrics.y"), -1)
+  const start = cfgSrc.indexOf("property JsonObject desktopLyrics:")
+  const end = cfgSrc.indexOf("property JsonObject desktopWidgets:")
+  const lyrBlock = cfgSrc.slice(start, end)
+  const optsSection = lyrBlock.slice(lyrBlock.indexOf("property JsonObject options:"))
+  const bgSection = lyrBlock.slice(lyrBlock.indexOf("property JsonObject background:"), lyrBlock.indexOf("property JsonObject shadow:"))
+  const shSection = lyrBlock.slice(lyrBlock.indexOf("property JsonObject shadow:"), lyrBlock.indexOf("property JsonObject options:"))
+  for (const r of desk) {
+    assert.notStrictEqual(dCtx.D.get(dCtx.D.values, r.key), undefined, "missing in Defaults.js: " + r.key)
+    const leaf = r.key.split(".").pop()
+    const hay = r.key.indexOf(".options.") >= 0 ? optsSection
+      : r.key.indexOf(".background.") >= 0 ? bgSection
+      : r.key.indexOf(".shadow.") >= 0 ? shSection
+      : lyrBlock
+    assert.ok(new RegExp("property\\s+\\w+\\s+" + leaf + "\\s*:").test(hay), "missing in Config.qml: " + r.key)
+  }
+  const posRow = desk.find(r => r.key === "background.desktopLyrics.position")
+  assert.deepStrictEqual(Object.assign({}, posRow.reset), { "background.desktopLyrics.x": -1, "background.desktopLyrics.y": -1 })
+  const bgOpRow = desk.find(r => r.key === "background.desktopLyrics.background.opacity")
+  assert.strictEqual(M.whenHolds(bgOpRow.when, k => k === "background.desktopLyrics.enabled" || k === "background.desktopLyrics.background.enabled"), true)
+  assert.strictEqual(M.whenHolds(bgOpRow.when, k => k === "background.desktopLyrics.enabled"), false)
+})
 console.log(failed ? `${failed} failed` : "all passed")
 process.exit(failed ? 1 : 0)

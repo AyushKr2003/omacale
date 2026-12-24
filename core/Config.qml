@@ -453,6 +453,36 @@ QtObject {
             property bool showDateAndWeather: true
           }
         }
+        property JsonObject desktopLyrics: JsonObject {
+          property bool enabled: false
+          property bool overlay: false
+          property bool autoHideFullscreen: true
+          property bool autoHideTiled: true
+          property real scale: 1.0
+          property string position: "bottom-center"
+          property string style: "apple"
+          property int x: -1
+          property int y: -1
+          property int width: 480
+          property int alignment: 1
+          property bool invertColors: false
+          property JsonObject background: JsonObject {
+            property bool enabled: false
+            property real opacity: 0.7
+          }
+          property JsonObject shadow: JsonObject {
+            property bool enabled: true
+            property real opacity: 0.7
+            property real blur: 0.4
+          }
+          property JsonObject options: JsonObject {
+            property int lineCount: 0
+            property string fontWeight: "bold"
+            property bool showInstrumentalDots: true
+            property bool lineSyncedSweep: false
+            property bool fadeEdges: true
+          }
+        }
         property JsonObject desktopWidgets: JsonObject {
           property bool enabled: false
           property string position: "top-right"

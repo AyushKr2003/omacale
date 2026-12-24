@@ -155,6 +155,21 @@ var values = {
         showDateAndWeather: true
       }
     },
+    // The fork's backgroundconfig.hpp DesktopLyrics (no blur/surfaceStyle/word-level options).
+    desktopLyrics: {
+      enabled: false, overlay: false, autoHideFullscreen: true, autoHideTiled: true,
+      scale: 1.0, position: "bottom-center", style: "apple", x: -1, y: -1,
+      width: 480, alignment: 1, invertColors: false,
+      background: { enabled: false, opacity: 0.7 },
+      shadow: { enabled: true, opacity: 0.7, blur: 0.4 },
+      options: {
+        lineCount: 0,
+        fontWeight: "bold",
+        showInstrumentalDots: true,
+        lineSyncedSweep: false,
+        fadeEdges: true
+      }
+    },
     // The fork's backgroundconfig.hpp DesktopWidgets. An entry: { id, type,
     // enabled, x, y (-1: placed by itself), style, sizeMode, options }.
     desktopWidgets: {

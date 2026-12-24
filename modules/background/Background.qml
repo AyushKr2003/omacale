@@ -4,6 +4,7 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import "../.."
 import "../../core/ClockModel.js" as CM
+import "../../core/LyricsModel.js" as LM
 
 // Caelestia modules/background/Background.qml, minus the wallpaper (Omarchy's
 // background plugin draws that): the desktop clock, the
@@ -49,11 +50,11 @@ Scope {
   readonly property int clockMargin: Tk.padding.extraLargeIncreased
   // The bar's own breadth, kept clear on its edge whether or not it is shown.
   readonly property int barExtra: Tk.barInner + Math.max(Tk.padding.small, Tk.border)
-  readonly property bool widgetsLayerWanted: DeskWidgets.on || (root.cfg.desktopClock.enabled && DeskWidgets.editing)
+  readonly property bool widgetsLayerWanted: DeskWidgets.on || ((root.cfg.desktopClock.enabled || root.cfg.desktopLyrics.enabled) && DeskWidgets.editing)
 
   property bool restacking: false
   function restackClock() {
-    if (!clockLoader.item && !widgetLoader.item) return
+    if (!clockLoader.item && !widgetLoader.item && !lyricsLoader.item) return
     restacking = true
     Qt.callLater(() => restacking = false)
   }
@@ -118,6 +119,88 @@ Scope {
     }
   }
 
+  // ---------------------------------------------------------- lyrics
+  LazyLoader {
+    id: lyricsLoader
+    active: root.cfg.desktopLyrics.enabled && !root.cfg.desktopLyrics.overlay && !root.restacking && (!root.cfg.visualiser.enabled || visLoader.item !== null)
+
+    PanelWindow {
+      id: lyricsWin
+      readonly property var pos: LM.lyricsPos(
+        CM, root.cfg.desktopLyrics.x, root.cfg.desktopLyrics.y, root.cfg.desktopLyrics.position,
+        root.screen.width, root.screen.height,
+        Math.ceil(lyricsItem.implicitWidth), Math.ceil(lyricsItem.implicitHeight),
+        root.clockMargin, root.barPos, root.barExtra, root.area
+      )
+      screen: root.screen
+      color: "transparent"
+      exclusionMode: ExclusionMode.Ignore
+      WlrLayershell.namespace: "omacale-lyrics"
+      WlrLayershell.layer: WlrLayer.Bottom
+      WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+      mask: Region {
+        x: !DeskWidgets.editing && lyricsItem.shown ? root.shadowPad : 0
+        y: !DeskWidgets.editing && lyricsItem.shown ? root.shadowPad : 0
+        width: !DeskWidgets.editing && lyricsItem.shown ? Math.ceil(lyricsItem.implicitWidth) : 0
+        height: !DeskWidgets.editing && lyricsItem.shown ? Math.ceil(lyricsItem.implicitHeight) : 0
+      }
+      anchors { top: true; left: true }
+      margins { top: lyricsWin.pos.y - root.shadowPad; left: lyricsWin.pos.x - root.shadowPad }
+      implicitWidth: Math.ceil(lyricsItem.implicitWidth) + root.shadowPad * 2
+      implicitHeight: Math.ceil(lyricsItem.implicitHeight) + root.shadowPad * 2
+
+      DesktopLyrics {
+        id: lyricsItem
+        anchors.fill: parent
+        anchors.margins: root.shadowPad
+        suppressed: DeskWidgets.editing
+        coveredFullscreen: root.hasFullscreen
+        coveredTiled: root.hasTiled
+      }
+      MouseArea {
+        anchors.fill: lyricsItem
+        enabled: !DeskWidgets.editing && lyricsItem.shown
+        acceptedButtons: Qt.RightButton
+        onClicked: DeskWidgets.arrange(true)
+      }
+    }
+  }
+
+  LazyLoader {
+    id: lyricsOverlayLoader
+    active: root.cfg.desktopLyrics.enabled && root.cfg.desktopLyrics.overlay
+
+    PanelWindow {
+      id: lyricsOverlayWin
+      readonly property var pos: LM.lyricsPos(
+        CM, root.cfg.desktopLyrics.x, root.cfg.desktopLyrics.y, root.cfg.desktopLyrics.position,
+        root.screen.width, root.screen.height,
+        Math.ceil(lyricsOverlayItem.implicitWidth), Math.ceil(lyricsOverlayItem.implicitHeight),
+        root.clockMargin, root.barPos, root.barExtra, root.area
+      )
+      screen: root.screen
+      color: "transparent"
+      exclusionMode: ExclusionMode.Ignore
+      WlrLayershell.namespace: "omacale-lyrics-overlay"
+      WlrLayershell.layer: WlrLayer.Overlay
+      WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+      mask: Region {}
+      anchors { top: true; left: true }
+      margins { top: lyricsOverlayWin.pos.y - root.shadowPad; left: lyricsOverlayWin.pos.x - root.shadowPad }
+      implicitWidth: Math.ceil(lyricsOverlayItem.implicitWidth) + root.shadowPad * 2
+      implicitHeight: Math.ceil(lyricsOverlayItem.implicitHeight) + root.shadowPad * 2
+
+      DesktopLyrics {
+        id: lyricsOverlayItem
+        anchors.fill: parent
+        anchors.margins: root.shadowPad
+        suppressed: DeskWidgets.editing
+        coveredFullscreen: root.hasFullscreen
+        coveredTiled: root.hasTiled
+      }
+    }
+  }
+
   // --------------------------------------------------------- widgets
   // Created after the visualiser, as the clock is.
   LazyLoader {
@@ -144,11 +227,13 @@ Scope {
     if (!cfg.visualiser.enabled) return false
     return !cfg.visualiser.autoHide || allFloating
   }
-  readonly property bool allFloating: {
+  readonly property var wsToplevels: {
     const ws = monitor ? monitor.activeWorkspace : null
-    const tl = ws && ws.toplevels ? ws.toplevels.values : []
-    return tl.every(t => t.lastIpcObject && t.lastIpcObject.floating)
+    return ws && ws.toplevels ? ws.toplevels.values : []
   }
+  readonly property bool hasFullscreen: wsToplevels.some(t => Boolean(t && t.lastIpcObject && t.lastIpcObject.mapped !== false && t.lastIpcObject.fullscreen))
+  readonly property bool hasTiled: wsToplevels.some(t => Boolean(t && t.lastIpcObject && t.lastIpcObject.mapped !== false && !t.lastIpcObject.floating && !t.lastIpcObject.fullscreen))
+  readonly property bool allFloating: wsToplevels.every(t => t.lastIpcObject && t.lastIpcObject.floating)
   // Kept full size through the slide-out, then parked.
   onVisWantedChanged: if (!visWanted) visLinger.restart()
   Timer { id: visLinger; interval: Tk.durations.defaultSpatial }
@@ -163,14 +248,14 @@ Scope {
     if (st === "pixel") return false
     return !!o.showSeconds
   }
-  readonly property bool tracksFloating: (cfg.visualiser.enabled && cfg.visualiser.autoHide) || (DeskWidgets.on && cfg.desktopWidgets.hideWithWindows) || clockTracksFloating
+  readonly property bool tracksFloating: (cfg.visualiser.enabled && cfg.visualiser.autoHide) || (DeskWidgets.on && cfg.desktopWidgets.hideWithWindows) || (cfg.desktopLyrics.enabled && (cfg.desktopLyrics.autoHideFullscreen || cfg.desktopLyrics.autoHideTiled)) || clockTracksFloating
   onTracksFloatingChanged: if (tracksFloating) Hyprland.refreshToplevels()
   Component.onCompleted: if (tracksFloating) Hyprland.refreshToplevels()
   Connections {
     target: Hyprland
     enabled: root.tracksFloating
     function onRawEvent(e) {
-      if (["changefloatingmode", "openwindow", "closewindow", "movewindow"].indexOf(e.name) >= 0) Hyprland.refreshToplevels()
+      if (["changefloatingmode", "openwindow", "closewindow", "movewindow", "fullscreen", "workspace"].indexOf(e.name) >= 0) Hyprland.refreshToplevels()
     }
   }
 

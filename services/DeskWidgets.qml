@@ -14,7 +14,9 @@ QtObject {
   readonly property bool on: Config.loaded && cfg.enabled
   readonly property var clockCfg: Config.o.background.desktopClock
   readonly property bool clockOn: Config.loaded && clockCfg.enabled
-  readonly property bool canArrange: on || clockOn
+  readonly property var lyricsCfg: Config.o.background.desktopLyrics
+  readonly property bool lyricsOn: Config.loaded && lyricsCfg.enabled
+  readonly property bool canArrange: on || clockOn || lyricsOn
   // A plain copy: the config's own lists aren't JS arrays.
   readonly property var entries: Array.from(JSON.parse(JSON.stringify(cfg.entries || [])))
   readonly property var shown: entries.filter(e => G.known(e) && e.enabled !== false)
@@ -46,6 +48,7 @@ QtObject {
   function setOn(type, v) { save(G.toggled(entries, type, v)) }
   function copiesOf(type) { return entries.filter(e => G.typeOf(e) === type) }
   function resetClockPos() { Config.set("background.desktopClock.x", -1); Config.set("background.desktopClock.y", -1) }
-  function tidy() { save(entries.map(e => Object.assign({}, e, { x: -1, y: -1 }))); resetClockPos() }
+  function resetLyricsPos() { Config.set("background.desktopLyrics.x", -1); Config.set("background.desktopLyrics.y", -1) }
+  function tidy() { save(entries.map(e => Object.assign({}, e, { x: -1, y: -1 }))); resetClockPos(); resetLyricsPos() }
   function arrange(v) { editing = v && canArrange }
 }

@@ -39,7 +39,7 @@ A [Caelestia](https://github.com/caelestia-dots/shell)-style desktop shell for [
 - **Session menu**: custom commands, Lock, Screensaver
 - **Workspace overview**: live previews, drag-and-drop
 - **Lock screen**: Caelestia view on Omarchy's lock
-- **Desktop clock and visualiser** (optional): classic, cookie, pixel, stacked or smooth clock, which you can drag into place
+- **Desktop clock and visualiser** (optional): classic, cookie, pixel, stacked or smooth clock, which you can drag into place; synced lyrics on the wallpaper
 - **Desktop widgets** (optional): weather, focus timer, calendar, battery, countdown, resources, media, to-dos, notes, user card, At a glance, weather pill, images, stickers and text, moved and resized on the desktop
 - **Plugin manager**: hosts Omarchy and third-party bar widgets
 - **Keyboard-driven**: `h` `j` `k` `l`, Enter, Escape
