@@ -37,6 +37,7 @@
 // and a thin spectrum, swelling a little under the pointer.
 
 layout(location = 0) in vec2 qt_TexCoord0;
+layout(location = 1) in float solid; // 1: deep inside a drawer (blob.vert)
 layout(location = 0) out vec4 fragColor;
 
 layout(std140, binding = 0) uniform buf {
@@ -226,6 +227,10 @@ bool excluded(int i, int j) {
 }
 
 void main() {
+    if (solid > 0.999) {
+        fragColor = vec4(color.rgb * color.a, color.a) * qt_Opacity;
+        return;
+    }
     vec2 pixel = qt_TexCoord0 * res;
     float k = smoothing;
     bool framed = holeRadius >= 0.0;
@@ -370,7 +375,9 @@ void main() {
     merged = bumpInto(merged, pixel, b2, bk.z);
     merged = bumpInto(merged, pixel, b3, bk.w);
 
-    float fw = max(fwidth(merged), 0.0001);
+    // Capped: beside a pixel that returned as solid the derivative is
+    // undefined, and there merged is below -8.
+    float fw = clamp(fwidth(merged), 0.0001, 8.0);
     float alpha = 1.0 - smoothstep(-fw, fw, merged);
     if (glassA.x <= 0.0) {
         fragColor = vec4(color.rgb * color.a * alpha, color.a * alpha) * qt_Opacity;

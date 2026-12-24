@@ -69,6 +69,10 @@ ShaderEffect {
   function excludes(i, j) { return excluded.some(p => (p[0] === i && p[1] === j) || (p[0] === j && p[1] === i)) }
 
   fragmentShader: Qt.resolvedUrl("../../shaders/blob.frag.qsb")
+  // The grid blob.vert drops empty cells from (its GRID). Glass draws every
+  // cell, so it needs none.
+  vertexShader: Qt.resolvedUrl("../../shaders/blob.vert.qsb")
+  mesh: GridMesh { resolution: root.glassA.x > 0 ? Qt.size(1, 1) : Qt.size(192, 108) }
 
   property size res: Qt.size(width, height)
   property real holeRadius: framed ? frameRadius : -1
