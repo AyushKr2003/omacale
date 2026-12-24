@@ -33,7 +33,7 @@ tu=celsius; wu=kmh
 w=$(curl -gfsS --max-time 10 "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon\
 &current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m\
 &daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset\
-&hourly=temperature_2m,weather_code,is_day&forecast_hours=6\
+&hourly=temperature_2m,weather_code,is_day,precipitation_probability&forecast_hours=168\
 &timezone=auto&forecast_days=7&temperature_unit=$tu&wind_speed_unit=$wu") || fail "forecast"
 
 jq -c --arg city "$city" --arg units "$units" '{
@@ -46,6 +46,7 @@ jq -c --arg city "$city" --arg units "$units" '{
   }],
   hourly: [range(0; (.hourly.time // [] | length)) as $i | {
     time: .hourly.time[$i], temp: .hourly.temperature_2m[$i],
-    code: .hourly.weather_code[$i], day: .hourly.is_day[$i]
+    code: .hourly.weather_code[$i], day: .hourly.is_day[$i],
+    rain: .hourly.precipitation_probability[$i]
   }]
 }' <<<"$w"

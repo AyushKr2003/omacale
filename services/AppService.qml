@@ -55,6 +55,23 @@ QtObject {
     return root.entries.filter(e => own.indexOf(e.id) < 0)
   }
 
+  // Every launch from the launcher goes through here, so "rank by use" counts
+  // the ones in the results and the Omarchy menu's app rows alike. AppUsage
+  // counts nothing while the setting is off.
+  function launch(entry) {
+    if (!entry) return
+    AppUsage.record(entry.id)
+    entry.execute()
+  }
+
+  // launcher.favouriteApps / hiddenApps, written as Settings › Apps › App
+  // info does.
+  function isIn(key, id) { return Array.from(Config.get(key) || []).indexOf(id) >= 0 }
+  function setIn(key, id, on) {
+    const l = Array.from(Config.get(key) || []).filter(a => a !== id)
+    Config.set(key, on ? l.concat([id]) : l)
+  }
+
   function loadIds(rawText) {
     const next = ({})
     const lines = String(rawText || "").split(/\n/)

@@ -52,9 +52,22 @@ var values = {
   dashboard: {
     enabled: true, showOnHover: true, clockSeconds: false, mediaGif: true, lyrics: true, visualiser: true,
     tabs: { dashboard: true, media: true, performance: true, weather: true, notes: false, focus: false },
+    tabOrder: ["dashboard", "media", "performance", "weather", "focus", "notes"],
+    profileShape: "pill",       // the profile picture's outline, an MShape name
+    splash: false,              // Hyprland's splash line in the user card's bubble
+    gifColour: false,           // tint the bongo cat in the theme's primary
+    mediaShapes: false,         // a shape that morphs with the music in the cat's place
+    mediaShapeColours: true,    // ... in a new theme colour each time
+    mediaVisuals: false,        // the cat (or the shape) in the Media tab in place of the lyrics
     performance: { showCpu: true, showGpu: true, showMemory: true, showStorage: true, showNetwork: true, showBattery: true }
   },
-  launcher: { enabled: true, maxShown: 7, maxWallpapers: 9, actionPrefix: ">", menuPrefix: ":", vimKeybinds: false, dangerousActions: true, dragThreshold: 50, wallpaperPicker: "omacale", themePicker: "omacale", favouriteApps: [], hiddenApps: [] },
+  launcher: { enabled: true, maxShown: 7, maxWallpapers: 9, actionPrefix: ">", menuPrefix: ":", vimKeybinds: false, dangerousActions: true, dragThreshold: 50, wallpaperPicker: "omacale", themePicker: "omacale", favouriteApps: [], hiddenApps: [],
+    fuzzy: false,           // letters in order are enough to match ("ffx" finds Firefox)
+    rankByUse: false,       // apps opened often come first; the counts stay on this computer
+    rowButtons: false,      // favourite and hide buttons on app rows
+    fieldPrefix: "@",       // searches one field: "@c game" looks in categories
+    wallpaperTabs: false    // a tab per folder under the wallpaper carousel
+  },
   session: {
     enabled: true, gif: true, vimKeybinds: false, dragThreshold: 30, sleepAction: "hibernate",
     menu: "omacale",        // what the session IPC opens: "omacale" (the drawer) or "omarchy" (its System menu)

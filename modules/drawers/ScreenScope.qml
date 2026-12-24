@@ -281,7 +281,8 @@ Scope {
   readonly property var nexus: nexusLoader.item
   // What a rebuilt drawer should come back to: the dashboard's tab and the
   // settings page (with its back stack) the user left them on.
-  property int dashTab: 0
+  // By id, not place: the order can change in Settings while it is closed.
+  property string dashTab: "dashboard"
   property string nexusPage: "style"
   property var nexusStack: []
   // ScreenScope under a name no drawer shadows: Sidebar and Utilities have a
@@ -1841,8 +1842,8 @@ Scope {
           ]
           host: scope.host
           active: scope.dashboard
-          tab: scope.dashTab
-          onTabChanged: scope.dashTab = tab
+          startTab: scope.dashTab
+          onActiveTabIdChanged: if (ready) scope.dashTab = activeTabId
           onFaceRequested: { scope.dashboard = false; facePicker.open() }
         }
       }

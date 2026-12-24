@@ -1,5 +1,6 @@
 import QtQuick
 import "../.."
+import "../../core/LauncherSearch.js" as LS
 
 // Caelestia modules/launcher/WallpaperList.qml: the launcher's carousel. The
 // current item sits in the middle at full size; scrolling previews it on the
@@ -15,6 +16,9 @@ PathView {
 
   required property string kind         // "wallpapers" | "themes"
   required property string search       // launcher text after the prefix
+  // Only the wallpapers of this folder (the launcher's folder tabs); "" is all.
+  property string folder: ""
+  property bool fuzzy: false
   property real screenWidth: 0
   property real sideMargin: 0
   signal picked()
@@ -25,8 +29,8 @@ PathView {
 
   readonly property var values: {
     const all = themes ? Wallpapers.themes : Wallpapers.walls
-    const q = search.trim().toLowerCase()
-    return q ? all.filter(w => w.label.toLowerCase().indexOf(q) >= 0 || w.key.split("/").pop().toLowerCase().indexOf(q) >= 0) : all
+    const here = !themes && folder ? all.filter(w => LS.folderOf(w.key) === folder) : all
+    return LS.filterList(here, search, w => [w.label, w.key.split("/").pop()], fuzzy)
   }
 
   readonly property bool pair: numItems === 2

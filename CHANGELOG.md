@@ -2,6 +2,26 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.71.0 - 2026-12-24
+
+### Added
+- **weather**: a one-line summary of the day, and an hourly view beside the 7-day one: a temperature curve, icons and the chance of rain, 12 hours at a time over the week
+- **dashboard**: the tabs can be reordered in Settings › Dashboard
+- **dashboard**: a choice of outline for the profile picture, and Hyprland's splash line in the bubble beside it (off by default)
+- **media**: the bongo cat can take the theme's colour, give way to a shape that moves with the music, or take the place of the lyrics in the Media tab (all off by default)
+- **lyrics**: a timing offset in steps of 100 ms and a refresh button in the Media tab's lyrics menu. The desktop lyrics follow the offset, and a new song starts at 0
+- **launcher**: `@` and a letter searches one field, such as `@c game` for categories; the prefix can be changed or turned off
+- **launcher**: All, Text, Images and Files filters over the clipboard history
+- **launcher**: fuzzy search, most-used apps first (the counts stay on this computer), favourite and hide buttons on app rows, and a tab per wallpaper folder. All off by default: Settings › Launcher
+
+### Changed
+- **launcher**: in `>clipboard`, Tab and Shift+Tab switch the filter instead of moving through the list, unless vim keybinds are on
+- **launcher**: the clipboard preview shows an entry's size and colour, and keeps the monospace font for code
+- **dashboard**: reopens on the tab it was closed on by name, so turning tabs on or off no longer shifts it
+
+### Known issues
+- The shell crashed a few times while opening the launcher right after starting, in repeated automated tests only. The cause is not known yet
+
 ## 0.70.0 - 2026-12-24
 
 ### Added

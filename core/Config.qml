@@ -242,6 +242,13 @@ QtObject {
           property bool notes: false
           property bool focus: false
         }
+        property list<string> tabOrder: ["dashboard", "media", "performance", "weather", "focus", "notes"]
+        property string profileShape: "pill"
+        property bool splash: false
+        property bool gifColour: false
+        property bool mediaShapes: false
+        property bool mediaShapeColours: true
+        property bool mediaVisuals: false
         property JsonObject performance: JsonObject {
           property bool showCpu: true
           property bool showGpu: true
@@ -267,6 +274,11 @@ QtObject {
         property string themePicker: "omacale"
         property list<string> favouriteApps: []
         property list<string> hiddenApps: []
+        property bool fuzzy: false
+        property bool rankByUse: false
+        property bool rowButtons: false
+        property string fieldPrefix: "@"
+        property bool wallpaperTabs: false
       }
       property JsonObject session: JsonObject {
         property bool enabled: true

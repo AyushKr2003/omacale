@@ -28,7 +28,7 @@ A [Caelestia](https://github.com/caelestia-dots/shell)-style desktop shell for [
   - Arrangement, resolution, scale, rotation, mirroring (via hyprmoncfg)
   - Keep-or-revert card, profiles, display menu
   - Per-screen brightness, night light, workspace placement
-- **Launcher**: apps, `>calc`, `>clipboard`, `>wallpaper`, `>theme`, `:` menu
+- **Launcher**: apps, `>calc`, `>clipboard`, `>wallpaper`, `>theme`, `:` menu. "Rank by use" (off by default) keeps launch counts in `~/.local/state/omacale/appusage.json`, on this computer only
 - **Dashboard**: weather, calendar, resources, media with lyrics
 - **Notifications**: toasts above fullscreen, history sidebar
 - **Notch**: a pill for the playing track, the focus timer, their buttons and an optional clock
@@ -126,7 +126,7 @@ Update: `git pull && ./install.sh` (settings kept).
 | Sidebar | `d` DND, `Shift + X` clear all |
 | Settings | `/` search, `Backspace` back |
 | Launcher `:` | `Enter` / `→` open, `Backspace` / `←` back |
-| Launcher `>clipboard` | `Enter` paste, `Shift + Enter` copy, `Alt + Enter` open, `Delete` remove, `Shift + Delete` clear |
+| Launcher `>clipboard` | `Enter` paste, `Shift + Enter` copy, `Alt + Enter` open, `Delete` remove, `Shift + Delete` clear, `Tab` / `Alt + 1..4` filter |
 
 </details>
 

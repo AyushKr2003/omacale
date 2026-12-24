@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Widgets
 import "../.."
 import "../../services/Calc.js" as Calc
+import "../../core/LauncherSearch.js" as LS
 
 // Caelestia launcher: results list above a pill search bar, keyboard driven.
 // Typing ">" lists Omarchy actions instead of apps; ">wallpaper " and
@@ -155,8 +156,70 @@ Item {
     if (ClipboardService.history.length > 0) clipConfirm = true
   }
 
+  // The clipboard's filter shows only one kind of entry. It is cut before the
+  // engine caps its rows, so an old image is not lost behind fifty newer
+  // texts; each row's `index` goes back to its place in the whole history,
+  // which is what delete, paste and copy look an entry up by.
+  property string clipFilter: "all"
+  function clipRows() {
+    const eng = ClipboardService.engine
+    if (!eng) return []
+    const f = LS.clipFiltered(ClipboardService.history, clipFilter)
+    const rows = eng.displayRows(f.entries, query, ClipboardService.rowLimit)
+    for (let i = 0; i < rows.length; i++) rows[i].index = f.map[rows[i].index]
+    return rows
+  }
+
+  // ------------------------------------------------------------------ tabs
+  // The clipboard's filters and the wallpaper carousel's folders share one
+  // PillTabs and its keys: Alt+1..9, and Tab / Shift+Tab unless vim keys have
+  // Tab. The folder tabs show only with Settings › Launcher › Folder tabs and
+  // two or more folders, and open on the current wallpaper's.
+  readonly property var clipTabs: [{ id: "all", text: "All" }, { id: "text", text: "Text" }, { id: "images", text: "Images" }, { id: "files", text: "Files" }]
+  property string wallTab: ""
+  property bool wallTabChosen: false
+  readonly property var wallTabList: cfg.wallpaperTabs ? LS.wallFolders(Wallpapers.walls) : []
+  readonly property bool wallTabsShown: animState === "wallpapers" && wallTabList.length >= 2
+  readonly property string wallFolder: wallTabsShown ? (wallTabList.some(t => t.id === wallTab) ? wallTab : wallTabList[0].id) : ""
+  readonly property bool tabsShown: clipShown || wallTabsShown
+  readonly property var tabModel: clipShown ? clipTabs : wallTabList
+  readonly property string tabCurrent: clipShown ? clipFilter : wallFolder
+  // The room the tabs take, only while they show.
+  readonly property real tabsExtra: tabsShown ? tabs.implicitHeight + Tk.spacing.small : 0
+
+  function syncWallTab() { if (!wallTabChosen) wallTab = LS.currentFolder(Wallpapers.walls, Wallpapers.currentWall) }
+  function setTab(tabId) {
+    if (clipShown) { clipFilter = tabId; clipConfirm = false }
+    else if (wallTabsShown) { wallTab = tabId; wallTabChosen = true }
+  }
+  function cycleTab(delta) {
+    const n = tabModel.length
+    if (n < 2) return
+    let at = 0
+    for (let i = 0; i < n; i++) if (tabModel[i].id === tabCurrent) at = i
+    setTab(tabModel[(at + delta + n) % n].id)
+  }
+  // True when the key was one of the tabs'.
+  function tabKey(e) {
+    if (!tabsShown) return false
+    if ((e.modifiers & Qt.AltModifier) && e.key >= Qt.Key_1 && e.key <= Qt.Key_9) {
+      if (e.key - Qt.Key_1 < tabModel.length) setTab(tabModel[e.key - Qt.Key_1].id)
+      return true
+    }
+    if (cfg.vimKeybinds) return false
+    if (e.key === Qt.Key_Backtab || (e.key === Qt.Key_Tab && (e.modifiers & Qt.ShiftModifier))) { cycleTab(-1); return true }
+    if (e.key === Qt.Key_Tab) { cycleTab(1); return true }
+    return false
+  }
+  Connections {
+    target: Wallpapers
+    function onWallsChanged() { if (root.mode === "wallpapers") root.syncWallTab() }
+    function onCurrentWallChanged() { if (root.mode === "wallpapers") root.syncWallTab() }
+  }
+
   onModeChanged: {
     if (mode === "menu") { menuReset(); MenuService.open("root") }
+    if (mode === "wallpapers") { wallTabChosen = false; syncWallTab() }
     clipConfirm = false
   }
 
@@ -179,30 +242,33 @@ Item {
     { name: "Update", comment: "Update the system", icon: "system_update_alt", cmd: "omarchy launch floating-terminal-with-presentation omarchy update" }
   ]
 
+  // The launch counts as they were on opening: the launch that closes the
+  // launcher counts too, and must not reshuffle the list on its way out.
+  property var usage: null
+  function readUsage() { usage = AppUsage.on ? AppUsage.counts : null }
+  Connections { target: AppUsage; function onReadyChanged() { root.readUsage() } }
+
   readonly property var results: {
     if (menuMode) return MenuService.rows(menuPath, menuQuery)
     if (calcMode) return [calcRow]
-    if (clipMode) return ClipboardService.rows(query)
-    const q = (actionMode ? search.text.slice(prefix.length) : search.text).trim().toLowerCase()
-    if (actionMode) return actions.filter(a => (cfg.dangerousActions || !a.dangerous) && (!q || a.name.toLowerCase().indexOf(q) >= 0))
-    const favs = Config.o.launcher.favouriteApps
-    const fav = e => favs.indexOf(e.id) >= 0 ? 0 : 1
-    const apps = AppService.launchable
-    if (!q) return apps.slice().sort((a, b) => fav(a) - fav(b) || a.name.localeCompare(b.name))
-    const scored = []
-    for (let i = 0; i < apps.length; i++) {
-      const e = apps[i], n = e.name.toLowerCase()
-      let s = -1
-      if (n === q) s = 0
-      else if (n.startsWith(q)) s = 1
-      else if (n.split(/\s+/).some(w => w.startsWith(q))) s = 2
-      else if (n.indexOf(q) >= 0) s = 3
-      else if ((e.genericName || "").toLowerCase().indexOf(q) >= 0) s = 4
-      else if ((e.keywords || []).join(" ").toLowerCase().indexOf(q) >= 0) s = 5
-      if (s >= 0) scored.push({ e: e, s: s })
-    }
-    scored.sort((a, b) => a.s - b.s || fav(a.e) - fav(b.e) || a.e.name.localeCompare(b.e.name))
-    return scored.map(x => x.e)
+    if (clipMode) return clipFilter === "all" ? ClipboardService.rows(query) : clipRows()
+    if (actionMode) return LS.filterList(actions.filter(a => cfg.dangerousActions || !a.dangerous), search.text.slice(prefix.length), a => [a.name], cfg.fuzzy)
+    return LS.searchApps(AppService.launchable, search.text, { favs: cfg.favouriteApps, usage: usage, fuzzy: cfg.fuzzy, prefix: cfg.fieldPrefix })
+  }
+
+  // Row buttons (Caelestia items/AppItem.qml). Hiding takes the row out, and
+  // the cursor stays where it was, as after a clipboard delete; a favourite
+  // moves in the list, and the cursor follows the app.
+  function hideApp(app, at) {
+    if (!app) return
+    const cur = list.currentIndex
+    keepIndex = Math.max(0, Math.min(at < cur ? cur - 1 : cur, results.length - 2))
+    AppService.setIn("launcher.hiddenApps", app.id, true)
+  }
+  function favApp(app) {
+    if (!app) return
+    AppService.setIn("launcher.favouriteApps", app.id, !AppService.isIn("launcher.favouriteApps", app.id))
+    Qt.callLater(() => { const i = results.findIndex(r => r.id === app.id); if (i >= 0) list.currentIndex = i })
   }
 
   // Results are DesktopEntry objects, entries of `actions`, or menu rows.
@@ -221,7 +287,7 @@ Item {
     }
     if (!isApp(r) && r.settings) { root.openSettings(); return }
     if (!isApp(r) && r.autocomplete) { search.text = prefix + r.autocomplete + " "; return }
-    if (isApp(r)) r.execute(); else Sys.run(r.cmd)
+    if (isApp(r)) AppService.launch(r); else Sys.run(r.cmd)
     root.dismissed()
   }
 
@@ -242,7 +308,7 @@ Item {
     }
     if (row.kind === "app") {
       const entry = DesktopEntries.byId(row.appId)
-      if (entry) entry.execute()
+      if (entry) AppService.launch(entry)
     } else MenuService.run(row.action)
     root.dismissed()
   }
@@ -264,7 +330,7 @@ Item {
 
   // Wallpapers.reload(): a reopened carousel keeps its old list otherwise,
   // since it is not recreated when the search text is unchanged.
-  function opened() { menuReset(); clipConfirm = false; search.text = pendingText; pendingText = ""; list.currentIndex = 0; Qt.callLater(() => search.forceActiveFocus()); Wallpapers.reload() }
+  function opened() { readUsage(); menuReset(); clipConfirm = false; clipFilter = "all"; wallTabChosen = false; search.text = pendingText; pendingText = ""; list.currentIndex = 0; Qt.callLater(() => search.forceActiveFocus()); Wallpapers.reload() }
   onActiveChanged: {
     if (active) opened()
     else Wallpapers.stopPreview()
@@ -290,7 +356,7 @@ Item {
   readonly property var carouselView: carousel.item
   function currentList() { return listMode ? list : carouselView }
 
-  readonly property int fitRows: Math.floor((maxHeight - searchBox.height - padding * 3 + Tk.spacing.small) / (itemH + Tk.spacing.small))
+  readonly property int fitRows: Math.floor((maxHeight - searchBox.height - padding * 3 + Tk.spacing.small - (clipShown ? tabsExtra : 0)) / (itemH + Tk.spacing.small))
   // The clipboard keeps its full height while the history is short, so the
   // preview panel beside it (as tall as the launcher) has room for a long
   // text or a tall image.
@@ -299,7 +365,8 @@ Item {
 
   readonly property real contentW: listMode ? Tk.sizes.launcherItemWidth
     : Math.max(Tk.sizes.launcherItemWidth * 1.2, carouselView ? carouselView.implicitWidth : 0)
-  readonly property real contentH: listMode ? listH : Tk.sizes.launcherWallpaperHeight
+  // The tabs add their own height, and only while they show.
+  readonly property real contentH: listMode ? listH + (clipShown ? tabsExtra : 0) : Tk.sizes.launcherWallpaperHeight + (wallTabsShown ? tabsExtra : 0)
 
   implicitWidth: contentW + padding * 2
   implicitHeight: contentH + padding + padding + searchBox.height + Math.max(0, padding - Tk.frameBorder)
@@ -327,6 +394,7 @@ Item {
     FadeListView {
       id: list
       visible: root.listMode
+      y: root.clipShown ? root.tabsExtra : 0
       width: Tk.sizes.launcherItemWidth
       height: root.listH
       clip: true
@@ -382,6 +450,8 @@ Item {
         readonly property var menuRow: root.isMenuRow(modelData) ? modelData : null
         readonly property bool isCalc: !!modelData && modelData.calc === true
         readonly property bool isClip: root.isClipRow(modelData)
+        readonly property bool buttons: !!app && root.cfg.rowButtons
+        readonly property bool isFav: !!app && Config.o.launcher.favouriteApps.indexOf(app.id) >= 0
         readonly property var action: app || menuRow || isCalc || isClip ? null : modelData
         width: list.width
         height: root.itemH
@@ -527,21 +597,48 @@ Item {
           // Caelestia items/AppItem.qml: a heart for favourites.
           MIcon {
             id: favIcon
-            visible: !!item.app && Config.o.launcher.favouriteApps.indexOf(item.app.id) >= 0
+            visible: item.isFav && !item.buttons
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             text: "favorite"
             fill: 1
             color: Colours.m3primary
           }
+          // Caelestia AppItem's heart and eye (Settings › Launcher › Row
+          // buttons). Above the row's own click, so they never launch.
+          Row {
+            id: rowButtons
+            visible: item.buttons
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Tk.spacing.extraSmall
+            IconButton {
+              type: "text"
+              icon: "favorite"
+              padding: Tk.padding.small
+              iconFill: item.isFav ? 1 : 0
+              inactiveOnColour: item.isFav ? Colours.m3primary : Colours.m3onSurfaceVariant
+              onClicked: root.favApp(item.app)
+            }
+            IconButton {
+              type: "text"
+              icon: "visibility"
+              padding: Tk.padding.small
+              iconFill: 0
+              onClicked: root.hideApp(item.app, item.index)
+            }
+          }
           Column {
             anchors.left: item.action ? actionIcon.right : icon.right
             anchors.leftMargin: Tk.spacing.medium
-            anchors.right: favIcon.visible ? favIcon.left : chevron.visible ? chevron.left : parent.right
+            anchors.right: rowButtons.visible ? rowButtons.left : favIcon.visible ? favIcon.left : chevron.visible ? chevron.left : parent.right
+            anchors.rightMargin: rowButtons.visible ? Tk.spacing.small : 0
             anchors.verticalCenter: icon.verticalCenter
             MText {
+              width: parent.width
               text: item.app ? item.app.name : item.menuRow ? item.menuRow.label : item.action ? item.action.name : ""
               font.pointSize: Tk.body.medium
+              elide: Text.ElideRight
             }
             MText {
               width: parent.width
@@ -561,15 +658,30 @@ Item {
       active: !root.listMode
       asynchronous: true
       anchors.top: parent.top
-      anchors.bottom: parent.bottom
+      height: Tk.sizes.launcherWallpaperHeight
       anchors.horizontalCenter: parent.horizontalCenter
       sourceComponent: WallpaperList {
         kind: root.animState
         search: root.query
+        folder: root.wallFolder
+        fuzzy: root.cfg.fuzzy
         screenWidth: root.screenWidth
         sideMargin: root.sideMargin
         onPicked: root.dismissed()
       }
+    }
+
+    // The clipboard's filters sit above its list, the wallpaper folders under
+    // the carousel; the launcher is as much taller as they are, and only then.
+    PillTabs {
+      id: tabs
+      visible: root.tabsShown
+      width: Math.min(parent.width, implicitWidth)
+      x: root.clipShown ? Tk.padding.medium : (parent.width - width) / 2
+      y: root.clipShown ? 0 : Tk.sizes.launcherWallpaperHeight + Tk.spacing.small
+      model: root.tabModel
+      current: root.tabCurrent
+      onPicked: tabId => root.setTab(tabId)
     }
 
     Row {
@@ -577,7 +689,7 @@ Item {
       readonly property bool carouselMode: !root.listMode
       readonly property bool empty: carouselMode ? !!root.carouselView && root.carouselView.count === 0 : root.results.length === 0
       anchors.horizontalCenter: parent.horizontalCenter
-      y: (parent.height - implicitHeight) / 2
+      y: (root.clipShown ? root.tabsExtra : 0) + (parent.height - root.tabsExtra - implicitHeight) / 2
       opacity: empty ? 1 : 0
       scale: empty ? 1 : 0.5
       padding: Tk.padding.large
@@ -585,6 +697,8 @@ Item {
       Behavior on opacity { Anim { type: "effects" } }
       Behavior on scale { Anim {} }
       readonly property bool clipEmpty: root.clipShown && ClipboardService.history.length === 0
+      // A filter with nothing of its kind in a history that has entries.
+      readonly property bool kindEmpty: root.clipShown && !clipEmpty && root.clipFilter !== "all" && !root.query.trim()
       MIcon { anchors.verticalCenter: parent.verticalCenter; text: emptyState.carouselMode ? "wallpaper_slideshow" : root.menuMode && !MenuService.available ? "error" : emptyState.clipEmpty ? "content_paste_off" : "manage_search"; size: Tk.iconSize.extraLarge; color: Colours.m3onSurfaceVariant }
       Column {
         anchors.verticalCenter: parent.verticalCenter
@@ -593,7 +707,8 @@ Item {
             : root.menuMode && !MenuService.available ? "Omarchy menu unavailable"
             : root.menuMode && !MenuService.ready ? "Reading the Omarchy menu…"
             : root.clipShown && !ClipboardService.available ? "Omarchy clipboard unavailable"
-            : emptyState.clipEmpty ? "Clipboard history is empty" : "No results"
+            : emptyState.clipEmpty ? "Clipboard history is empty"
+            : emptyState.kindEmpty ? "No " + (root.clipFilter === "text" ? "text" : root.clipFilter) + " in the history" : "No results"
           color: Colours.m3onSurfaceVariant; font.pointSize: Tk.body.large; weight: Font.Medium
         }
         MText {
@@ -603,6 +718,7 @@ Item {
             : root.clipShown && !ClipboardService.available ? "Omarchy's clipboard engine was not found in " + ClipboardService.omarchyPath
             : emptyState.clipEmpty && !ClipboardService.recording ? "Enable the omarchy.clipboard plugin to record history"
             : emptyState.clipEmpty ? "Copy something and it shows up here"
+            : emptyState.kindEmpty ? "Pick another filter, or copy one"
             : "Try searching for something else"
           color: Colours.m3onSurfaceVariant; font.pointSize: Tk.body.medium
         }
@@ -761,9 +877,10 @@ Item {
           return
         }
         if (e.key === Qt.Key_Escape) { root.dismissed(); e.accepted = true }
+        else if (root.tabKey(e)) e.accepted = true
         else if (e.key === Qt.Key_Down || (e.key === Qt.Key_Tab && !(e.modifiers & Qt.ShiftModifier))
                  || (root.cfg.vimKeybinds && (e.modifiers & Qt.ControlModifier) && (e.key === Qt.Key_J || e.key === Qt.Key_N))) { root.stepList(1); e.accepted = true }
-        else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab
+        else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab || (e.key === Qt.Key_Tab && (e.modifiers & Qt.ShiftModifier))
                  || (root.cfg.vimKeybinds && (e.modifiers & Qt.ControlModifier) && (e.key === Qt.Key_K || e.key === Qt.Key_P))) { root.stepList(-1); e.accepted = true }
         // Omarchy's menu keys: Backspace and Left climb back out of a submenu
         // once the query is empty, Right walks into the row under the cursor.
@@ -779,6 +896,8 @@ Item {
         // left to delete, so it still edits the query in the middle of it.
         else if (root.clipMode && e.key === Qt.Key_Delete && (e.modifiers & Qt.ShiftModifier)) { root.clipClear(); e.accepted = true }
         else if (root.clipMode && e.key === Qt.Key_Delete && search.cursorPosition === search.text.length) { root.clipDelete(); e.accepted = true }
+        // The fork's Ctrl+D, which Qt's text field would take for a forward delete.
+        else if (root.clipMode && (e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_D) { root.clipDelete(); e.accepted = true }
         else if (root.clipMode && (e.key === Qt.Key_PageDown || e.key === Qt.Key_PageUp)) {
           list.currentIndex = Math.max(0, Math.min(root.results.length - 1, list.currentIndex + (e.key === Qt.Key_PageDown ? 6 : -6)))
           e.accepted = true

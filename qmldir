@@ -16,6 +16,7 @@ CAnim 1.0 components/CAnim.qml
 CircularProgress 1.0 components/controls/CircularProgress.qml
 ColouredIcon 1.0 components/ColouredIcon.qml
 singleton AppService 1.0 services/AppService.qml
+singleton AppUsage 1.0 services/AppUsage.qml
 singleton Colours 1.0 core/Colours.qml
 singleton Config 1.0 core/Config.qml
 singleton Liquid 1.0 core/Liquid.qml
@@ -58,6 +59,8 @@ MSlider 1.0 components/controls/MSlider.qml
 MSwitch 1.0 components/controls/MSwitch.qml
 MText 1.0 components/MText.qml
 MediaTab 1.0 modules/dashboard/MediaTab.qml
+MediaShape 1.0 modules/dashboard/media/MediaShape.qml
+MediaVisual 1.0 modules/dashboard/media/MediaVisual.qml
 FocusTab 1.0 modules/dashboard/FocusTab.qml
 BarColumns 1.0 modules/dashboard/focus/BarColumns.qml
 Consistency 1.0 modules/dashboard/focus/Consistency.qml
@@ -67,6 +70,10 @@ FocusChip 1.0 modules/dashboard/focus/FocusChip.qml
 FocusStation 1.0 modules/dashboard/focus/FocusStation.qml
 GoalCard 1.0 modules/dashboard/focus/GoalCard.qml
 PillSwitch 1.0 modules/dashboard/focus/PillSwitch.qml
+WeatherSwitch 1.0 modules/dashboard/weather/WeatherSwitch.qml
+WeatherArrow 1.0 modules/dashboard/weather/ArrowButton.qml
+WeatherHourCell 1.0 modules/dashboard/weather/HourCell.qml
+WeatherHourStrip 1.0 modules/dashboard/weather/HourStrip.qml
 StreakCard 1.0 modules/dashboard/focus/StreakCard.qml
 StudyBreakdown 1.0 modules/dashboard/focus/StudyBreakdown.qml
 singleton ScreenTime 1.0 services/ScreenTime.qml
@@ -222,6 +229,8 @@ Visualiser 1.0 modules/background/Visualiser.qml
 VisualiserBars 1.0 modules/background/VisualiserBars.qml
 ClipboardItem 1.0 modules/launcher/ClipboardItem.qml
 ClipboardPreview 1.0 modules/launcher/ClipboardPreview.qml
+PillTabs 1.0 modules/launcher/PillTabs.qml
+UsageClearRow 1.0 modules/launcher/UsageClearRow.qml
 singleton ClipboardService 1.0 services/ClipboardService.qml
 FilledSlider 1.0 components/controls/FilledSlider.qml
 Osd 1.0 modules/osd/Osd.qml
@@ -248,6 +257,8 @@ PluginsEntry 1.0 modules/bar/entries/PluginsEntry.qml
 SinglePluginEntry 1.0 modules/bar/entries/SinglePluginEntry.qml
 SessionPicture 1.0 modules/settings/cards/SessionPicture.qml
 SessionButtons 1.0 modules/settings/cards/SessionButtons.qml
+DashboardTabs 1.0 modules/settings/cards/DashboardTabs.qml
+ShapePicker 1.0 modules/settings/cards/ShapePicker.qml
 LayoutPage 1.0 modules/settings/pages/LayoutPage.qml
 singleton OmarchySurfaces 1.0 services/OmarchySurfaces.qml
 ScreensCard 1.0 modules/settings/pages/ScreensCard.qml

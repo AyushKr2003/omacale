@@ -16,7 +16,7 @@ ColumnLayout {
   // sub-page opened from the bottom of a long one scrolled out of view.
   onPageChanged: flick.contentY = -flick.topMargin
 
-  function groupable(r) { return r.type !== "section" && (r.type !== "custom" || r.comp === "seeds" || r.comp === "logoPicker" || r.comp === "sessionPicture" || r.comp === "screenSelect" || r.comp === "liquidPreset" || r.comp === "motionStyle" || r.comp === "widgetList") }
+  function groupable(r) { return r.type !== "section" && (r.type !== "custom" || r.comp === "seeds" || r.comp === "logoPicker" || r.comp === "shapePicker" || r.comp === "launcherUsage" || r.comp === "sessionPicture" || r.comp === "screenSelect" || r.comp === "liquidPreset" || r.comp === "motionStyle" || r.comp === "widgetList") }
   function isFirst(i) { return i === 0 || !groupable(rows[i - 1]) }
   function isLast(i) { return i === rows.length - 1 || !groupable(rows[i + 1]) }
   function holds(r) { return Model.whenHolds(r.when, k => Config.get(k)) }
@@ -32,6 +32,7 @@ ColumnLayout {
     taskbarApps: "pages/TaskbarAppsPage.qml", taskbarAppPicker: "pages/TaskbarAppPicker.qml",
     widgetList: "cards/WidgetList.qml", trayIcons: "pages/TrayIcons.qml", peripheralList: "pages/PeripheralList.qml", barLayout: "pages/LayoutPage.qml",
     sessionPicture: "cards/SessionPicture.qml", sessionButtons: "cards/SessionButtons.qml",
+    dashboardTabs: "cards/DashboardTabs.qml", shapePicker: "cards/ShapePicker.qml", launcherUsage: "../launcher/UsageClearRow.qml",
     screens: "pages/ScreensCard.qml", screenSelect: "rows/ScreenSelect.qml",
     display: "pages/DisplayPage.qml", displayProfiles: "pages/DisplayProfiles.qml", displayWorkspaces: "pages/DisplayWorkspaces.qml",
     displayBrightnessList: "pages/DisplayBrightnessList.qml", displayNight: "pages/DisplayNight.qml", displayTextSize: "pages/DisplayTextSize.qml"

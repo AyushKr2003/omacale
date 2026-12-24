@@ -464,6 +464,21 @@ QtObject {
     }
   }
 
+  // Hyprland's splash line (`hyprctl splash`), fetched once when first wanted.
+  property string splash: ""
+  property bool _splashFetched: false
+  function fetchSplash() {
+    if (_splashFetched) return
+    _splashFetched = true
+    splashProbe.running = true
+  }
+  property Process splashProbe: Process {
+    command: ["hyprctl", "splash"]
+    stdout: StdioCollector {
+      onStreamFinished: root.splash = String(text).trim()
+    }
+  }
+
   // ------------------------------------------------------------- players
   property var manualPlayer: null
   readonly property var players: Mpris.players.values
@@ -483,27 +498,45 @@ QtObject {
 
   // -------------------------------------------------------------- lyrics
   // Synced lyrics from lrclib.net (scripts/lyrics.sh), parsed from LRC.
+  // `_rawLyrics` holds the unshifted lines; `lyrics` applies `lyricsOffset` so
+  // DesktopLyrics.qml and MediaWidget.qml follow it without extra plumbing.
+  property var _rawLyrics: []
   property var lyrics: []             // [{ time, text }]
+  property real lyricsOffset: 0
   property string lyricsState: "none" // loading | ready | none
   // The lrclib record the lyrics came from: { title, artist, album }.
   property var lyricsMatch: null
   property string _lyricsKey: ""
   readonly property string lyricsKey: player && (Config.o.dashboard.lyrics || Config.o.background.desktopLyrics.enabled) ? (player.trackArtist + "\u0001" + player.trackTitle) : ""
   onLyricsKeyChanged: lyricsDebounce.restart()
+  onLyricsOffsetChanged: _applyLyricsOffset()
+  function _applyLyricsOffset() {
+    root.lyrics = root._rawLyrics.map(l => ({ time: l.time + root.lyricsOffset, text: l.text }))
+  }
+  function _fetchLyrics() {
+    root._rawLyrics = []
+    root.lyrics = []
+    root.lyricsMatch = null
+    if (!root.lyricsKey || !root.player || !root.player.trackTitle) { root.lyricsState = "none"; return }
+    root.lyricsState = "loading"
+    root.lyricsProbe.running = false
+    root.lyricsProbe.command = ["bash", Qt.resolvedUrl("../scripts/lyrics.sh").toString().replace("file://", ""),
+      root.player.trackArtist || "", root.player.trackTitle || "", root.player.trackAlbum || "",
+      String(Math.round(root.player.length > 0 && root.player.length < 36000 ? root.player.length : 0))]
+    root.lyricsProbe.running = true
+  }
+  function refreshLyrics() {
+    lyricsDebounce.stop()
+    root._lyricsKey = root.lyricsKey
+    root._fetchLyrics()
+  }
   property Timer lyricsDebounce: Timer {
     interval: 400
     onTriggered: {
       if (root.lyricsKey === root._lyricsKey) return
       root._lyricsKey = root.lyricsKey
-      root.lyrics = []
-      root.lyricsMatch = null
-      if (!root.lyricsKey || !root.player.trackTitle) { root.lyricsState = "none"; return }
-      root.lyricsState = "loading"
-      root.lyricsProbe.running = false
-      root.lyricsProbe.command = ["bash", Qt.resolvedUrl("../scripts/lyrics.sh").toString().replace("file://", ""),
-        root.player.trackArtist || "", root.player.trackTitle || "", root.player.trackAlbum || "",
-        String(Math.round(root.player.length > 0 && root.player.length < 36000 ? root.player.length : 0))]
-      root.lyricsProbe.running = true
+      root.lyricsOffset = 0
+      root._fetchLyrics()
     }
   }
   property Process lyricsProbe: Process {
@@ -521,7 +554,8 @@ QtObject {
           if (m) out.push({ time: parseInt(m[1]) * 60 + parseFloat(m[2]), text: m[3].trim() })
         })
         root.lyricsMatch = out.length ? match : null
-        root.lyrics = out
+        root._rawLyrics = out
+        root._applyLyricsOffset()
         root.lyricsState = out.length ? "ready" : "none"
       }
     }

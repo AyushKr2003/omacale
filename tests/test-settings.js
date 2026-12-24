@@ -105,5 +105,22 @@ test("desktop lyrics rows match Defaults.js and Config.qml", () => {
   assert.strictEqual(M.whenHolds(bgOpRow.when, k => k === "background.desktopLyrics.enabled" || k === "background.desktopLyrics.background.enabled"), true)
   assert.strictEqual(M.whenHolds(bgOpRow.when, k => k === "background.desktopLyrics.enabled"), false)
 })
+test("dashboard settings rows match Defaults.js and Config.qml, and search finds Notes and Focus", () => {
+  const defSrc = fs.readFileSync(path.join(__dirname, "../core/Defaults.js"), "utf8").replace(/^\.pragma.*$/m, "")
+  const dCtx = {}
+  vm.runInNewContext(defSrc + "\nthis.D = { values, get }", dCtx)
+  const cfgSrc = fs.readFileSync(path.join(__dirname, "../core/Config.qml"), "utf8")
+  const dashRows = M.pageById("dashboard").rows
+  for (const r of dashRows) {
+    if (!r.key) continue
+    assert.notStrictEqual(dCtx.D.get(dCtx.D.values, r.key), undefined, "missing in Defaults.js: " + r.key)
+    const leaf = r.key.split(".").pop()
+    assert.ok(new RegExp("property\\s+\\w+\\s+" + leaf + "\\s*:").test(cfgSrc), "missing in Config.qml: " + r.key)
+  }
+  assert.ok(dashRows.some(r => r.comp === "dashboardTabs"))
+  assert.ok(dashRows.some(r => r.comp === "shapePicker" && r.key === "dashboard.profileShape"))
+  assert.ok(M.searchRows("notes").some(r => r.where === "Dashboard" && r.key === "dashboard.tabs.notes"))
+  assert.ok(M.searchRows("focus").some(r => r.where === "Dashboard" && r.key === "dashboard.tabs.focus"))
+})
 console.log(failed ? `${failed} failed` : "all passed")
 process.exit(failed ? 1 : 0)

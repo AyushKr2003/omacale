@@ -277,148 +277,200 @@ Item {
             Layout.fillWidth: true
             Layout.bottomMargin: -Tk.spacing.medium
             spacing: Tk.spacing.medium
+            visible: !Config.o.dashboard.mediaVisuals
             z: 1
             MIcon { text: "lyrics"; size: Tk.iconSize.medium }
             MText { Layout.fillWidth: true; text: "Lyrics"; font.pointSize: Tk.title.medium; weight: Font.Medium }
-            // Caelestia dashboard/media/LyricsInfo.qml: where the lyrics came
-            // from, in a blob that swells out of the button. There is no
-            // timing offset to show: Omacale has none to adjust.
+            // Fork dashboard/media/LyricsInfo.qml without the provider list:
+            // backend info, refresh, and timing offset (- / + 100 ms, reset).
             BlobPopup {
               popupRadius: Tk.rounding.medium
-              Item {
-                implicitWidth: Math.max(lyricInfo.implicitWidth, lyricPlaceholder.implicitWidth)
-                implicitHeight: Math.max(lyricInfo.implicitHeight, lyricPlaceholder.implicitHeight)
+              ColumnLayout {
+                id: lyricPopup
                 readonly property bool ready: Sys.lyricsState === "ready"
-                ColumnLayout {
-                  id: lyricInfo
-                  anchors.centerIn: parent
-                  spacing: Tk.spacing.extraSmall
-                  opacity: parent.ready ? 1 : 0
-                  Behavior on opacity { Anim { type: "effects" } }
-                  MText { text: "Backend: LRCLIB"; color: Colours.m3onSurfaceVariant; animate: true }
+                readonly property bool hasTrack: !!root.player && Config.o.dashboard.lyrics
+                spacing: Tk.spacing.extraSmall
+
+                RowLayout {
+                  Layout.fillWidth: true
+                  Layout.minimumWidth: Tk.px(210)
+                  spacing: Tk.spacing.small
                   MText {
-                    Layout.maximumWidth: Tk.px(500)
-                    readonly property var m: Sys.lyricsMatch
-                    text: m ? "Selected candidate: " + [m.title, m.artist, m.album].filter(v => v).join(" | ") : ""
-                    visible: !!m
+                    Layout.fillWidth: true
+                    text: lyricPopup.ready ? "Backend: LRCLIB" : Sys.lyricsState === "loading" ? "Loading..." : Config.o.dashboard.lyrics ? "No lyrics found" : "Lyrics are off"
                     color: Colours.m3onSurfaceVariant
-                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                    font.pointSize: Tk.body.medium
                     animate: true
+                  }
+                  IconButton {
+                    icon: "refresh"
+                    type: "text"
+                    iconSize: Tk.iconSize.small
+                    disabled: !lyricPopup.hasTrack
+                    onClicked: Sys.refreshLyrics()
                   }
                 }
                 MText {
-                  id: lyricPlaceholder
-                  anchors.centerIn: parent
-                  opacity: parent.ready ? 0 : 1
-                  Behavior on opacity { Anim { type: "effects" } }
-                  text: Sys.lyricsState === "loading" ? "Loading..." : Config.o.dashboard.lyrics ? "No lyrics found" : "Lyrics are off"
+                  Layout.maximumWidth: Tk.px(500)
+                  readonly property var m: Sys.lyricsMatch
+                  text: m ? "Selected candidate: " + [m.title, m.artist, m.album].filter(v => v).join(" | ") : ""
+                  visible: lyricPopup.ready && !!m
                   color: Colours.m3onSurfaceVariant
-                  font.pointSize: Tk.body.medium
+                  wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                   animate: true
+                }
+                RowLayout {
+                  Layout.fillWidth: true
+                  Layout.topMargin: Tk.spacing.extraSmall / 2
+                  visible: lyricPopup.ready
+                  spacing: Tk.spacing.extraSmall
+                  MText {
+                    Layout.fillWidth: true
+                    text: "Offset: " + Math.round(Sys.lyricsOffset * 1000) + " ms"
+                    color: Colours.m3onSurfaceVariant
+                    font.pointSize: Tk.label.small
+                    elide: Text.ElideRight
+                    animate: true
+                  }
+                  IconButton {
+                    icon: "restart_alt"
+                    type: "text"
+                    iconSize: Tk.iconSize.small
+                    visible: Math.abs(Sys.lyricsOffset) > 0.001
+                    onClicked: Sys.lyricsOffset = 0
+                  }
+                  IconButton {
+                    icon: "remove"
+                    type: "tonal"
+                    padding: Tk.padding.extraSmall / 2
+                    iconSize: Tk.iconSize.small
+                    onClicked: Sys.lyricsOffset = Math.round((Sys.lyricsOffset - 0.1) * 10) / 10
+                  }
+                  IconButton {
+                    icon: "add"
+                    type: "tonal"
+                    padding: Tk.padding.extraSmall / 2
+                    iconSize: Tk.iconSize.small
+                    onClicked: Sys.lyricsOffset = Math.round((Sys.lyricsOffset + 0.1) * 10) / 10
+                  }
                 }
               }
             }
           }
 
-          Item {
-            id: lyricBox
+          Loader {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            readonly property int current: root.player ? Sys.lyricIndexAt(root.player.position) : -1
+            sourceComponent: Config.o.dashboard.mediaVisuals ? visualComp : lyricComp
+          }
 
-            // Loading
-            ColumnLayout {
-              anchors.centerIn: parent
-              spacing: Tk.spacing.large
-              opacity: Sys.lyricsState === "loading" ? 1 : 0
-              visible: opacity > 0
-              Behavior on opacity { Anim { type: "effects" } }
-              Rectangle {
-                Layout.alignment: Qt.AlignHCenter
-                implicitWidth: Tk.px(60) + Tk.padding.medium * 2; implicitHeight: implicitWidth
-                radius: width / 2
-                color: Colours.m3primaryContainer
-                // Caelestia's LoadingIndicator, sectionWidth / 5, without the
-                // off-centre pentagon.
-                MorphIndicator {
-                  anchors.centerIn: parent
-                  implicitSize: Math.round(root.sectionWidth / 5)
-                  containsIcon: true
-                }
-              }
-              MText { Layout.alignment: Qt.AlignHCenter; text: "Loading lyrics..."; color: Colours.m3onSurfaceVariant; font.pointSize: Tk.title.medium; weight: Font.Medium }
+          Component {
+            id: visualComp
+            MediaVisual {
+              active: root.active && root.visible && Config.o.dashboard.mediaVisuals
             }
+          }
 
-            // None
-            ColumnLayout {
-              anchors.centerIn: parent
-              spacing: Tk.spacing.small
-              opacity: Sys.lyricsState === "none" ? 1 : 0
-              visible: opacity > 0
-              Behavior on opacity { Anim { type: "slowEffects" } }
-              MIcon { Layout.alignment: Qt.AlignHCenter; text: Config.o.dashboard.lyrics ? "sentiment_sad" : "lyrics"; size: Tk.iconSize.large * 2; color: Colours.m3outline }
-              MText { Layout.alignment: Qt.AlignHCenter; text: Config.o.dashboard.lyrics ? "No lyrics found" : "Lyrics are off"; color: Colours.m3outline; font.pointSize: Tk.title.medium; weight: Font.Medium }
-            }
-
-            // Lines
+          Component {
+            id: lyricComp
             Item {
-              anchors.fill: parent
-              opacity: Sys.lyricsState === "ready" ? 1 : 0
-              visible: opacity > 0
-              Behavior on opacity { Anim { type: "slowEffects" } }
-              layer.enabled: true
-              layer.effect: MultiEffect { maskEnabled: true; maskSource: lyricMask; maskThresholdMin: 0; maskSpreadAtMin: 0 }
-              Rectangle {
-                id: lyricMask
-                anchors.fill: parent
-                visible: false
-                layer.enabled: true
-                gradient: Gradient {
-                  GradientStop { position: 0; color: "transparent" }
-                  GradientStop { position: 0.1; color: "white" }
-                  GradientStop { position: 0.9; color: "white" }
-                  GradientStop { position: 1; color: "transparent" }
+              id: lyricBox
+              readonly property int current: root.player ? Sys.lyricIndexAt(root.player.position) : -1
+
+              // Loading
+              ColumnLayout {
+                anchors.centerIn: parent
+                spacing: Tk.spacing.large
+                opacity: Sys.lyricsState === "loading" ? 1 : 0
+                visible: opacity > 0
+                Behavior on opacity { Anim { type: "effects" } }
+                Rectangle {
+                  Layout.alignment: Qt.AlignHCenter
+                  implicitWidth: Tk.px(60) + Tk.padding.medium * 2; implicitHeight: implicitWidth
+                  radius: width / 2
+                  color: Colours.m3primaryContainer
+                  // Caelestia's LoadingIndicator, sectionWidth / 5, without the
+                  // off-centre pentagon.
+                  MorphIndicator {
+                    anchors.centerIn: parent
+                    implicitSize: Math.round(root.sectionWidth / 5)
+                    containsIcon: true
+                  }
                 }
+                MText { Layout.alignment: Qt.AlignHCenter; text: "Loading lyrics..."; color: Colours.m3onSurfaceVariant; font.pointSize: Tk.title.medium; weight: Font.Medium }
               }
-              // Caelestia LyricList: inset by half the fade at each end (and
-              // drawn into it), scrollable, the current line held in the
-              // middle by its own height, moving over durations.large.
-              MListView {
-                id: lyricList
-                anchors.fill: parent
-                anchors.topMargin: parent.height * 0.05
-                anchors.bottomMargin: parent.height * 0.05
-                displayMarginBeginning: anchors.topMargin
-                displayMarginEnd: anchors.bottomMargin
-                model: Sys.lyrics
-                currentIndex: lyricBox.current
+
+              // None
+              ColumnLayout {
+                anchors.centerIn: parent
                 spacing: Tk.spacing.small
-                highlightRangeMode: ListView.ApplyRange
-                preferredHighlightBegin: (height - (currentItem ? currentItem.implicitHeight : 0)) / 2
-                preferredHighlightEnd: (height + (currentItem ? currentItem.implicitHeight : 0)) / 2
-                highlightMoveDuration: Tk.durations.large
-                highlightMoveVelocity: -1
-                onModelChanged: Qt.callLater(() => positionViewAtIndex(currentIndex, ListView.Center))
-                delegate: MText {
-                  id: line
-                  required property var modelData
-                  required property int index
-                  readonly property bool isCur: ListView.isCurrentItem
-                  property real glow: isCur ? 1 : 0
-                  Behavior on glow { Anim { type: "slowEffects" } }
-                  width: lyricList.width
-                  text: modelData.text || ". . ."
-                  wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                  font.pointSize: Tk.body.medium
-                  color: isCur ? Colours.m3primary : lm.containsMouse ? Colours.m3onSurface : Colours.m3outline
-                  layer.enabled: glow > 0
-                  layer.effect: MultiEffect { shadowEnabled: true; shadowColor: Colours.m3primary; shadowOpacity: 0.5 * line.glow; shadowBlur: 0.6 * line.glow; blurEnabled: true; blur: 0.4 * line.glow * 0 }
-                  MouseArea {
-                    id: lm
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: if (root.player && root.player.canSeek) root.player.position = line.modelData.time
+                opacity: Sys.lyricsState === "none" ? 1 : 0
+                visible: opacity > 0
+                Behavior on opacity { Anim { type: "slowEffects" } }
+                MIcon { Layout.alignment: Qt.AlignHCenter; text: Config.o.dashboard.lyrics ? "sentiment_sad" : "lyrics"; size: Tk.iconSize.large * 2; color: Colours.m3outline }
+                MText { Layout.alignment: Qt.AlignHCenter; text: Config.o.dashboard.lyrics ? "No lyrics found" : "Lyrics are off"; color: Colours.m3outline; font.pointSize: Tk.title.medium; weight: Font.Medium }
+              }
+
+              // Lines
+              Item {
+                anchors.fill: parent
+                opacity: Sys.lyricsState === "ready" ? 1 : 0
+                visible: opacity > 0
+                Behavior on opacity { Anim { type: "slowEffects" } }
+                layer.enabled: true
+                layer.effect: MultiEffect { maskEnabled: true; maskSource: lyricMask; maskThresholdMin: 0; maskSpreadAtMin: 0 }
+                Rectangle {
+                  id: lyricMask
+                  anchors.fill: parent
+                  visible: false
+                  layer.enabled: true
+                  gradient: Gradient {
+                    GradientStop { position: 0; color: "transparent" }
+                    GradientStop { position: 0.1; color: "white" }
+                    GradientStop { position: 0.9; color: "white" }
+                    GradientStop { position: 1; color: "transparent" }
+                  }
+                }
+                // Caelestia LyricList: inset by half the fade at each end (and
+                // drawn into it), scrollable, the current line held in the
+                // middle by its own height, moving over durations.large.
+                MListView {
+                  id: lyricList
+                  anchors.fill: parent
+                  anchors.topMargin: parent.height * 0.05
+                  anchors.bottomMargin: parent.height * 0.05
+                  displayMarginBeginning: anchors.topMargin
+                  displayMarginEnd: anchors.bottomMargin
+                  model: Sys.lyrics
+                  currentIndex: lyricBox.current
+                  spacing: Tk.spacing.small
+                  highlightRangeMode: ListView.ApplyRange
+                  preferredHighlightBegin: (height - (currentItem ? currentItem.implicitHeight : 0)) / 2
+                  preferredHighlightEnd: (height + (currentItem ? currentItem.implicitHeight : 0)) / 2
+                  highlightMoveDuration: Tk.durations.large
+                  highlightMoveVelocity: -1
+                  onModelChanged: Qt.callLater(() => positionViewAtIndex(currentIndex, ListView.Center))
+                  delegate: MText {
+                    id: line
+                    required property var modelData
+                    required property int index
+                    readonly property bool isCur: ListView.isCurrentItem
+                    property real glow: isCur ? 1 : 0
+                    Behavior on glow { Anim { type: "slowEffects" } }
+                    width: lyricList.width
+                    text: modelData.text || ". . ."
+                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                    font.pointSize: Tk.body.medium
+                    color: isCur ? Colours.m3primary : lm.containsMouse ? Colours.m3onSurface : Colours.m3outline
+                    layer.enabled: glow > 0
+                    layer.effect: MultiEffect { shadowEnabled: true; shadowColor: Colours.m3primary; shadowOpacity: 0.5 * line.glow; shadowBlur: 0.6 * line.glow; blurEnabled: true; blur: 0.4 * line.glow * 0 }
+                    MouseArea {
+                      id: lm
+                      anchors.fill: parent
+                      hoverEnabled: true
+                      cursorShape: Qt.PointingHandCursor
+                      onClicked: if (root.player && root.player.canSeek) root.player.position = Math.max(0, line.modelData.time)
+                    }
                   }
                 }
               }

@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.Mpris
 import "../.."
+import "../../core/TabOrder.js" as TabOrder
 
 // Caelestia dashboard: a tab bar over Dashboard / Media / Performance /
 // Weather / Focus / Notes pages, sliding horizontally between them.
@@ -15,24 +16,49 @@ Item {
   // The profile picture was clicked: close and pick a new ~/.face
   // (Caelestia's facePicker lives outside the dashboard, as ours does).
   signal faceRequested()
-  property int tab: 0
+  // From the start, not once built: the strip would slide there on opening.
+  property int tab: Math.max(0, tabs.findIndex(t => t.id === startTab))
+  // The open tab by id, so a new order keeps it open. `startTab` is where the
+  // last dashboard left off (ScreenScope builds a new one on each opening).
+  property string startTab: "dashboard"
+  property string activeTabId: startTab
+  property bool ready: false
+  // Counts the tab buttons built, so the underline finds its new one.
+  property int tabGen: 0
   readonly property var cfg: Config.o.dashboard
-  readonly property var allTabs: [
-    { id: "dashboard", icon: "dashboard", text: "Dashboard", page: dash },
-    { id: "media", icon: "queue_music", text: "Media", page: media },
-    { id: "performance", icon: "speed", text: "Performance", page: perf },
-    { id: "weather", icon: "cloud", text: "Weather", page: weather },
-    { id: "focus", icon: "timer", text: "Focus", page: focusTab },
-    { id: "notes", icon: "edit_note", text: "Notes", page: notes }
-  ]
-  readonly property var tabs: {
-    const t = allTabs.filter(x => cfg.tabs[x.id])
-    return t.length ? t : [allTabs[0]]
+  readonly property var tabMap: ({
+    dashboard: { id: "dashboard", icon: "dashboard", text: "Dashboard", page: dash },
+    media: { id: "media", icon: "queue_music", text: "Media", page: media },
+    performance: { id: "performance", icon: "speed", text: "Performance", page: perf },
+    weather: { id: "weather", icon: "cloud", text: "Weather", page: weather },
+    focus: { id: "focus", icon: "timer", text: "Focus", page: focusTab },
+    notes: { id: "notes", icon: "edit_note", text: "Notes", page: notes }
+  })
+  readonly property var tabs: TabOrder.enabled(cfg.tabOrder, cfg.tabs).map(id => tabMap[id])
+  function tabShown(id) { return tabs.some(t => t.id === id) }
+  function tabOffset(id) {
+    let x = 0
+    for (let i = 0; i < tabs.length; i++) {
+      if (tabs[i].id === id) return x
+      x += tabs[i].page.implicitWidth
+    }
+    return 0
   }
-  onTabsChanged: tab = Math.min(tab, tabs.length - 1)
+  onTabChanged: if (ready && tabs[tab]) activeTabId = tabs[tab].id
+  onTabsChanged: {
+    if (!ready) return
+    const i = tabs.findIndex(t => t.id === activeTabId)
+    const next = i >= 0 ? i : Math.min(tab, tabs.length - 1)
+    if (next !== tab) tab = next
+    else if (tabs[tab]) activeTabId = tabs[tab].id
+  }
+  Component.onCompleted: {
+    activeTabId = tabs[tab].id
+    ready = true
+  }
   function selectTab(id) {
     const i = tabs.findIndex(t => t.id === id)
-    if (i >= 0) tab = i
+    if (i >= 0) { activeTabId = id; tab = i }
   }
 
   readonly property Item page: tabs[Math.min(tab, tabs.length - 1)].page
@@ -111,6 +137,7 @@ Item {
           Layout.fillWidth: true
           Layout.preferredWidth: 1
           implicitHeight: tIcon.implicitHeight + tLabel.implicitHeight
+          Component.onCompleted: root.tabGen += 1
           Item {
             anchors.left: parent.left; anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
@@ -147,7 +174,7 @@ Item {
       // From the settled width (Caelestia nonAnimWidth), so it heads straight
       // for its slot while the dashboard resizes.
       readonly property real slot: root.page.implicitWidth / root.tabs.length
-      readonly property Item cur: tabRep.count > root.tab ? tabRep.itemAt(root.tab) : null
+      readonly property Item cur: { void root.tabGen; return tabRep.count > root.tab ? tabRep.itemAt(root.tab) : null }
       y: tabRow.y + tabRow.implicitHeight + Tk.px(5)
       height: Tk.sizes.tabIndicatorHeight
       width: cur ? cur.contentWidth : slot
@@ -200,24 +227,37 @@ Item {
         else contentX = Qt.binding(() => root.page.x)
       }
 
-      Row {
+      // Positioned directly instead of in a Row so reordering tabs never
+      // rebuilds the pages or loses state inside Loaders.
+      Item {
         id: strip
-        spacing: 0
-        Dash { id: dash; visible: root.cfg.tabs.dashboard || root.tabs[0].id === "dashboard" }
-        MediaTab { id: media; visible: root.cfg.tabs.media; active: root.active && root.page === media }
-        PerfTab { id: perf; visible: root.cfg.tabs.performance; active: root.active && root.page === perf }
-        WeatherTab { id: weather; visible: root.cfg.tabs.weather; active: root.active && root.page === weather }
+        implicitWidth: {
+          let w = 0
+          for (let i = 0; i < root.tabs.length; i++) w += root.tabs[i].page.implicitWidth
+          return w
+        }
+        implicitHeight: {
+          let h = 0
+          for (let i = 0; i < root.tabs.length; i++) h = Math.max(h, root.tabs[i].page.implicitHeight)
+          return h
+        }
+        Dash { id: dash; x: root.tabOffset("dashboard"); visible: root.tabShown("dashboard") }
+        MediaTab { id: media; x: root.tabOffset("media"); visible: root.tabShown("media"); active: root.active && root.page === media }
+        PerfTab { id: perf; x: root.tabOffset("performance"); visible: root.tabShown("performance"); active: root.active && root.page === perf }
+        WeatherTab { id: weather; x: root.tabOffset("weather"); visible: root.tabShown("weather"); active: root.active && root.page === weather }
         // Built only when they are on.
         Loader {
           id: focusTab
+          x: root.tabOffset("focus")
           active: root.cfg.tabs.focus
-          visible: active
+          visible: active && root.tabShown("focus")
           sourceComponent: FocusTab { active: root.active && root.page === focusTab }
         }
         Loader {
           id: notes
+          x: root.tabOffset("notes")
           active: root.cfg.tabs.notes
-          visible: active
+          visible: active && root.tabShown("notes")
           sourceComponent: NotesTab { active: root.active && root.page === notes }
         }
       }
@@ -327,6 +367,10 @@ Item {
   // User card: logo gem, pill profile picture, uptime clamshell, WM bubble.
   component UserCard: Item {
     id: uc
+    readonly property bool wantSplash: !!root.cfg.splash
+    readonly property bool showingSplash: wantSplash && Sys.splash !== ""
+    onWantSplashChanged: if (wantSplash) Sys.fetchSplash()
+    Component.onCompleted: if (wantSplash) Sys.fetchSplash()
     MShape {
       id: logoShape
       x: Tk.padding.extraSmall
@@ -352,7 +396,7 @@ Item {
         id: pfpShape
         anchors.centerIn: parent
         implicitSize: parent.height
-        shape: "pill"
+        shape: root.cfg.profileShape || "pill"
         color: Qt.alpha(pfpBox.fallback, 1)
         opacity: pfpBox.fallback.a
       }
@@ -451,8 +495,19 @@ Item {
         id: wmRow
         anchors.centerIn: parent
         spacing: Tk.spacing.extraSmall
-        MIcon { anchors.verticalCenter: parent.verticalCenter; text: "select_window"; size: Tk.body.small; color: Colours.m3onSecondaryContainer }
-        MText { anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: Math.round(font.pointSize * 0.1); text: "Hyprland..."; color: Colours.m3onSecondaryContainer; axes: ({ "ROND": 25, "slnt": -4 }) }
+        MIcon { visible: !uc.showingSplash; anchors.verticalCenter: parent.verticalCenter; text: "select_window"; size: Tk.body.small; color: Colours.m3onSecondaryContainer }
+        MText {
+          anchors.verticalCenter: parent.verticalCenter
+          anchors.verticalCenterOffset: Math.round(font.pointSize * 0.1)
+          text: uc.showingSplash ? Sys.splash : "Hyprland..."
+          color: Colours.m3onSecondaryContainer
+          axes: ({ "ROND": 25, "slnt": -4 })
+          readonly property real maxW: Math.max(0, uc.width - wm.x - Tk.padding.medium * 2)
+          width: uc.showingSplash ? Math.min(implicitWidth, maxW) : implicitWidth
+          wrapMode: uc.showingSplash ? Text.WordWrap : Text.NoWrap
+          maximumLineCount: uc.showingSplash ? 2 : 1
+          elide: Text.ElideRight
+        }
       }
     }
   }
@@ -655,17 +710,15 @@ Item {
       }
       IconButton { type: "tonal"; icon: "skip_next"; shapeMorph: true; disabled: !root.player || !root.player.canGoNext; onClicked: root.player.next() }
     }
-    AnimatedImage {
-      visible: root.cfg.mediaGif
+    MediaVisual {
+      visible: root.cfg.mediaGif || root.cfg.mediaShapes
+      active: root.active && root.page === dash
       anchors.top: controls.bottom
       anchors.bottom: parent.bottom
       anchors.left: parent.left; anchors.right: parent.right
       anchors.margins: Tk.padding.extraLargeIncreased
       anchors.topMargin: Tk.spacing.small
       anchors.bottomMargin: Tk.padding.large
-      source: Qt.resolvedUrl("../../assets/bongocat.gif")
-      playing: root.active && root.player && root.player.isPlaying
-      fillMode: AnimatedImage.PreserveAspectFit
     }
   }
 }

@@ -616,17 +616,25 @@ var subpages = {
       { type: "toggle", key: "dashboard.enabled", label: "Enabled" },
       { type: "toggle", key: "dashboard.showOnHover", label: "Show on hover", subtext: "Reveal when the cursor reaches the top edge" },
       { type: "toggle", key: "dashboard.clockSeconds", label: "Show clock seconds", subtext: "Display seconds for the clock in the main panel" },
-      { type: "toggle", key: "dashboard.mediaGif", label: "Bongo cat", subtext: "Dance along while media plays" },
+      { type: "toggle", key: "dashboard.splash", label: "Hyprland splash", subtext: "Show Hyprland's splash line in the user card bubble" },
+      { type: "custom", comp: "shapePicker", key: "dashboard.profileShape", label: "Profile picture shape" },
       { type: "section", text: "Media" },
+      { type: "toggle", key: "dashboard.mediaGif", label: "Bongo cat", subtext: "Dance along while media plays" },
+      { type: "toggle", key: "dashboard.gifColour", when: { key: "dashboard.mediaShapes", value: false }, label: "Tint bongo cat", subtext: "Recolour the bongo cat in the primary colour" },
+      { type: "toggle", key: "dashboard.mediaShapes", label: "Morphing shapes", subtext: "A shape that reacts to music in place of the cat" },
+      { type: "toggle", key: "dashboard.mediaShapeColours", when: { key: "dashboard.mediaShapes", value: true }, label: "Random shape colours", subtext: "Pick a new theme colour on each morph" },
+      { type: "toggle", key: "dashboard.mediaVisuals", label: "Visuals in Media tab", subtext: "Show the cat or shape in place of the lyrics" },
       { type: "toggle", key: "dashboard.lyrics", label: "Lyrics", subtext: "Synced lyrics from lrclib.net" },
       { type: "toggle", key: "dashboard.visualiser", label: "Visualiser", subtext: "Audio bars around the cover art (needs cava)" },
       { type: "section", text: "Tabs" },
-      { type: "toggle", key: "dashboard.tabs.dashboard", label: "Dashboard" },
-      { type: "toggle", key: "dashboard.tabs.media", label: "Media" },
-      { type: "toggle", key: "dashboard.tabs.performance", label: "Performance" },
-      { type: "toggle", key: "dashboard.tabs.weather", label: "Weather" },
-      { type: "toggle", key: "dashboard.tabs.focus", label: "Focus", subtext: "The focus timer, study history, countdowns and screen time" },
-      { type: "toggle", key: "dashboard.tabs.notes", label: "Notes", subtext: "Notes in Markdown, to-dos and daily habits" },
+      { type: "custom", comp: "dashboardTabs", search: [
+        { type: "toggle", key: "dashboard.tabs.dashboard", label: "Dashboard" },
+        { type: "toggle", key: "dashboard.tabs.media", label: "Media" },
+        { type: "toggle", key: "dashboard.tabs.performance", label: "Performance" },
+        { type: "toggle", key: "dashboard.tabs.weather", label: "Weather" },
+        { type: "toggle", key: "dashboard.tabs.focus", label: "Focus", subtext: "The focus timer, study history, countdowns and screen time" },
+        { type: "toggle", key: "dashboard.tabs.notes", label: "Notes", subtext: "Notes in Markdown, to-dos and daily habits" }
+      ] },
       { type: "section", text: "Performance widgets" },
       { type: "toggle", key: "dashboard.performance.showBattery", label: "Battery" },
       { type: "toggle", key: "dashboard.performance.showGpu", label: "GPU" },
@@ -649,7 +657,16 @@ var subpages = {
       { type: "stepper", key: "launcher.dragThreshold", label: "Drag threshold", subtext: "Pixels dragged up from the bottom edge before it opens", from: 10, to: 200, step: 5 },
       { type: "section", text: "Behaviour" },
       { type: "toggle", key: "launcher.vimKeybinds", label: "Vim keybinds", subtext: "Navigate results with Ctrl+J / Ctrl+K" },
-      { type: "toggle", key: "launcher.dangerousActions", label: "Enable dangerous actions", subtext: "Allow actions that shut down or log out" }
+      { type: "toggle", key: "launcher.dangerousActions", label: "Enable dangerous actions", subtext: "Allow actions that shut down or log out" },
+      { type: "section", text: "Search" },
+      { type: "toggle", key: "launcher.fuzzy", label: "Fuzzy search", subtext: "Letters in order are enough (\"ffx\" finds Firefox); exact matches stay first" },
+      { type: "text", key: "launcher.fieldPrefix", label: "Field prefix", subtext: "\"@c game\" searches one field: i id, c categories, d comment, e command, w window class, g generic name, k keywords, t terminal apps. Empty turns it off", placeholder: "@" },
+      { type: "section", text: "Apps" },
+      { type: "toggle", key: "launcher.rankByUse", label: "Rank by use", subtext: "Apps you open often come first among equal matches. The counts stay on this computer" },
+      { type: "custom", comp: "launcherUsage", when: { key: "launcher.rankByUse", value: true }, hide: true },
+      { type: "toggle", key: "launcher.rowButtons", label: "Row buttons", subtext: "Favourite and hide buttons on every app in the list" },
+      { type: "section", text: "Wallpapers" },
+      { type: "toggle", key: "launcher.wallpaperTabs", label: "Folder tabs", subtext: "A tab for each folder the wallpapers come from, when there are two or more" }
     ]
   },
   session: {
@@ -1012,6 +1029,7 @@ function searchRows(query) {
   var add = function(where, rows) {
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i]
+      if (r.type === "custom" && r.search) { add(where, r.search); continue }
       if (r.type === "section" || r.type === "custom" || r.type === "nav") continue
       var hay = (r.label + " " + (r.subtext || "") + " " + where).toLowerCase()
       if (hay.indexOf(q) >= 0) out.push(Object.assign({ where: where }, r))
