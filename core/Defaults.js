@@ -125,9 +125,35 @@ var values = {
   background: {
     excludedScreens: [],
     desktopClock: {
-      enabled: false, scale: 1.0, position: "bottom-right", invertColors: false,
+      enabled: false, scale: 1.0, position: "bottom-right", x: -1, y: -1, style: "classic", invertColors: false,
       background: { enabled: false, opacity: 0.7, blur: true },
-      shadow: { enabled: true, opacity: 0.7, blur: 0.4 }
+      shadow: { enabled: true, opacity: 0.7, blur: 0.4 },
+      // Per-style options under the fork's names (clocks/*, DesktopClockPage.qml).
+      options: {
+        showSeconds: false,
+        showDate: true,
+        colorRole: "",
+        shape: "Cookie9Sided",
+        constantlyRotate: false,
+        timeIndicators: true,
+        hourHandStyle: "classic",
+        minuteHandStyle: "classic",
+        secondHandStyle: "line",
+        dialNumberStyle: "full",
+        dateStyle: "bubble",
+        orientation: "vertical",
+        font: "gsans",
+        boldColor: "inverseSurface",
+        softColor: "primary",
+        alignment: "left",
+        weight: "medium",
+        labelFontWeight: "light",
+        timeColor: "",
+        labelColor: "onSurface",
+        fontSize: 84,
+        labelFontSize: 42,
+        showDateAndWeather: true
+      }
     },
     // The fork's backgroundconfig.hpp DesktopWidgets. An entry: { id, type,
     // enabled, x, y (-1: placed by itself), style, sizeMode, options }.

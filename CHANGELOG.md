@@ -2,6 +2,12 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.67.0 - 2026-12-24
+
+### Added
+- **desktop**: four more clock styles beside the classic one: cookie (an analogue dial), pixel, stacked and smooth (with the date and weather). Pick one in Settings › Panels › Desktop › Desktop clock; each shows its own options
+- **desktop**: drag the clock. Right-click it, or a widget, to arrange: it snaps to the edges, the centre and the widgets, with widgets on or off. Tidy up, or choosing a Position, puts it back
+
 ## 0.66.0 - 2026-12-24
 
 ### Added

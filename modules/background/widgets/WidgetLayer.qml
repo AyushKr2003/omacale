@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import "../../.."
 import "../../../core/WidgetGrid.js" as G
+import "../../../core/ClockModel.js" as CM
 
 // The desktop widgets of one screen (the fork's Background.qml canvas and
 // DesktopWidgets.qml), on the `bottom` layer with only the cards taking the
@@ -16,10 +17,15 @@ PanelWindow {
   property real zoneRight: 0
   property real zoneTop: 0
   property real zoneBottom: 0
+  property string barPos: "left"
+  property int clockMargin: Tk.padding.extraLargeIncreased
+  property int barExtra: Tk.barInner + Math.max(Tk.padding.small, Tk.border)
   // Whether tiled windows cover the desktop.
   property bool covered: false
   signal dashboardRequested(string tab)
 
+  readonly property bool widgetOn: DeskWidgets.on
+  readonly property bool clockOn: DeskWidgets.clockOn
   readonly property bool editing: DeskWidgets.editing
   readonly property bool activeEdit: editing && !DeskWidgets.picking
   readonly property bool shown: editing || !covered || !DeskWidgets.cfg.hideWithWindows
@@ -61,12 +67,15 @@ PanelWindow {
     if (id && path) DeskWidgets.patch(id, { options: { path: path } })
   }
   onEditingChanged: if (!editing && pickingId !== "") imagePicker.close()
+  onWidgetOnChanged: if (!widgetOn && pickingId !== "") imagePicker.close()
   Component.onDestruction: if (pickingId !== "") DeskWidgets.picking = false
 
-  function magnet(card, x, y, on) {
+  function magnet(item, x, y, on) {
     const others = []
-    for (let i = 0; i < cards.count; i++) { const c = cards.itemAt(i); if (c && c !== card) others.push({ x: c.x, y: c.y, w: c.width, h: c.height }) }
-    const to = G.snap({ x: x, y: y, w: card.width, h: card.height }, others, area, G.GAP * unit, on ? 7 : -1)
+    for (let i = 0; i < cards.count; i++) { const c = cards.itemAt(i); if (c && c !== item) others.push({ x: c.x, y: c.y, w: c.width, h: c.height }) }
+    const clk = clockDragLoader.item
+    if (clk && clk !== item) others.push({ x: clk.x, y: clk.y, w: clk.width, h: clk.height })
+    const to = G.snap({ x: x, y: y, w: item.width, h: item.height }, others, area, G.GAP * unit, on ? 7 : -1)
     lines = { v: to.vline, h: to.hline }
     return to
   }
@@ -100,7 +109,7 @@ PanelWindow {
   Region { id: cardsOnly; regions: holes.instances }
   Variants {
     id: holes
-    model: DeskWidgets.ids
+    model: root.widgetOn ? DeskWidgets.ids : []
     Region {
       required property string modelData
       readonly property Item card: { for (let i = 0; i < cards.count; i++) { const c = cards.itemAt(i); if (c && c.modelData === modelData) return c } return null }
@@ -144,8 +153,109 @@ PanelWindow {
 
     Repeater {
       id: cards
-      model: DeskWidgets.ids
+      model: root.widgetOn ? DeskWidgets.ids : []
       DeskCard { host: root }
+    }
+
+    Loader {
+      id: clockDragLoader
+      active: root.editing && root.clockOn
+      z: item ? item.z : 0
+      sourceComponent: clockDragComponent
+    }
+
+    Component {
+      id: clockDragComponent
+      Item {
+        id: clk
+        readonly property var clkCfg: DeskWidgets.clockCfg
+        readonly property bool isCookie: CM.resolveStyle(clkCfg.style) === "cookie"
+        readonly property string cookieShape: CM.resolveCookieShape(clkCfg.options.shape)
+        readonly property var home: CM.clockPos(
+          clkCfg.x, clkCfg.y, clkCfg.position,
+          root.screen.width, root.screen.height,
+          width, height,
+          root.clockMargin, root.barPos, root.barExtra, root.area
+        )
+        property bool dragging: false
+        property real dragX: 0
+        property real dragY: 0
+        readonly property bool held: dragging
+        readonly property bool marked: root.activeEdit && (clkHover.hovered || dragging)
+
+        width: Math.ceil(clkItem.implicitWidth)
+        height: Math.ceil(clkItem.implicitHeight)
+        x: dragging ? dragX : home.x
+        y: dragging ? dragY : home.y
+        z: dragging ? 3 : clkHover.hovered ? 1 : 0
+        scale: dragging ? 1.015 : 1
+        Behavior on scale { Anim { type: "fastSpatial" } }
+        Behavior on x { enabled: root.settled && !clk.dragging; Anim {} }
+        Behavior on y { enabled: root.settled && !clk.dragging; Anim {} }
+        Component.onDestruction: if (dragging) root.lines = ({})
+
+        DesktopClock {
+          id: clkItem
+          anchors.fill: parent
+          covered: root.covered
+        }
+
+        Rectangle {
+          visible: clk.marked && !clk.isCookie
+          anchors.fill: parent
+          radius: clk.clkCfg.background.enabled ? Tk.rounding.extraLarge * clk.clkCfg.scale : Tk.rounding.large
+          color: "transparent"
+          border.width: 2
+          border.color: Qt.alpha(Colours.m3primary, clk.held ? 1 : 0.55)
+        }
+        MShape {
+          visible: clk.marked && clk.isCookie
+          anchors.centerIn: parent
+          width: Math.round(parent.width * (clk.clkCfg.options.constantlyRotate ? 0.80 : 1.0))
+          height: Math.round(parent.height * (clk.clkCfg.options.constantlyRotate ? 0.80 : 1.0))
+          implicitSize: width
+          shape: clk.cookieShape
+          color: "transparent"
+          strokeWidth: 2
+          strokeColor: Qt.alpha(Colours.m3primary, clk.held ? 1 : 0.55)
+        }
+
+        HoverHandler { id: clkHover; enabled: root.activeEdit }
+        MouseArea {
+          id: clkGrip
+          property point from
+          property point start
+          anchors.fill: parent
+          enabled: root.activeEdit
+          acceptedButtons: Qt.LeftButton | Qt.RightButton
+          preventStealing: true
+          cursorShape: clk.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+          onPressed: m => {
+            from = mapToItem(clk.parent, m.x, m.y)
+            start = Qt.point(clk.x, clk.y)
+          }
+          onPositionChanged: m => {
+            if (!(m.buttons & Qt.LeftButton)) return
+            const p = mapToItem(clk.parent, m.x, m.y), dx = p.x - from.x, dy = p.y - from.y
+            if (!clk.dragging && Math.hypot(dx, dy) < 4) return
+            const to = root.magnet(clk, start.x + dx, start.y + dy, !(m.modifiers & Qt.ShiftModifier))
+            clk.dragX = to.x
+            clk.dragY = to.y
+            clk.dragging = true
+          }
+          onReleased: {
+            if (clk.dragging) {
+              Config.set("background.desktopClock.x", clk.dragX)
+              Config.set("background.desktopClock.y", clk.dragY)
+            } else {
+              DeskWidgets.selected = ""
+            }
+            done()
+          }
+          onCanceled: done()
+          function done() { clk.dragging = false; root.lines = ({}) }
+        }
+      }
     }
 
     Loader {
@@ -174,7 +284,7 @@ PanelWindow {
         id: hint
         anchors.centerIn: parent
         spacing: Tk.spacing.medium
-        MText { anchors.verticalCenter: parent.verticalCenter; text: "Drag to move, click for options" }
+        MText { anchors.verticalCenter: parent.verticalCenter; text: root.widgetOn ? "Drag to move, click for options" : "Drag the clock to move it" }
         IconTextButton { icon: "grid_view"; text: "Tidy up"; type: "tonal"; isRound: true; onClicked: DeskWidgets.tidy() }
         IconTextButton { icon: "check"; text: "Done"; isRound: true; onClicked: DeskWidgets.arrange(false) }
       }

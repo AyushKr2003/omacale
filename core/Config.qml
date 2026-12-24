@@ -413,6 +413,9 @@ QtObject {
           property bool enabled: false
           property real scale: 1.0
           property string position: "bottom-right"
+          property int x: -1
+          property int y: -1
+          property string style: "classic"
           property bool invertColors: false
           property JsonObject background: JsonObject {
             property bool enabled: false
@@ -423,6 +426,31 @@ QtObject {
             property bool enabled: true
             property real opacity: 0.7
             property real blur: 0.4
+          }
+          property JsonObject options: JsonObject {
+            property bool showSeconds: false
+            property bool showDate: true
+            property string colorRole: ""
+            property string shape: "Cookie9Sided"
+            property bool constantlyRotate: false
+            property bool timeIndicators: true
+            property string hourHandStyle: "classic"
+            property string minuteHandStyle: "classic"
+            property string secondHandStyle: "line"
+            property string dialNumberStyle: "full"
+            property string dateStyle: "bubble"
+            property string orientation: "vertical"
+            property string font: "gsans"
+            property string boldColor: "inverseSurface"
+            property string softColor: "primary"
+            property string alignment: "left"
+            property string weight: "medium"
+            property string labelFontWeight: "light"
+            property string timeColor: ""
+            property string labelColor: "onSurface"
+            property int fontSize: 84
+            property int labelFontSize: 42
+            property bool showDateAndWeather: true
           }
         }
         property JsonObject desktopWidgets: JsonObject {

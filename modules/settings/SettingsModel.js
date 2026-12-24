@@ -31,6 +31,68 @@ var LIQUID_CUSTOM = [LIQUID_ON, { key: "liquid.preset", value: "custom" }]
 var NOTCH_ON = { key: "notch.enabled", value: true }
 var NOTCH_CLOCK = [NOTCH_ON, { key: "notch.showClock", value: true }]
 var GLASS_ON = { key: "glass.enabled", value: true }
+var CLOCK_ON = { key: "background.desktopClock.enabled", value: true }
+var CLOCK_CLASSIC = [CLOCK_ON, { key: "background.desktopClock.style", value: "classic" }]
+var CLOCK_COOKIE = [CLOCK_ON, { key: "background.desktopClock.style", value: "cookie" }]
+var CLOCK_PIXEL = [CLOCK_ON, { key: "background.desktopClock.style", value: "pixel" }]
+var CLOCK_STACKED = [CLOCK_ON, { key: "background.desktopClock.style", value: "stacked" }]
+var CLOCK_SMOOTH = [CLOCK_ON, { key: "background.desktopClock.style", value: "smooth" }]
+var CLOCK_SECONDS = [CLOCK_ON, { key: "background.desktopClock.style", values: ["classic", "stacked", "smooth"] }]
+var CLOCK_DATE = [CLOCK_ON, { key: "background.desktopClock.style", values: ["classic", "pixel", "stacked"] }]
+
+var CLOCK_ROLES = [
+  { value: "primary", label: "Primary" },
+  { value: "primaryContainer", label: "Primary container" },
+  { value: "secondary", label: "Secondary" },
+  { value: "secondaryContainer", label: "Secondary container" },
+  { value: "tertiary", label: "Tertiary" },
+  { value: "tertiaryContainer", label: "Tertiary container" },
+  { value: "onSurface", label: "On surface" },
+  { value: "inverseSurface", label: "Inverse surface" },
+  { value: "inverseOnSurface", label: "Inverse on surface" },
+  { value: "surface", label: "Surface" }
+]
+var CLOCK_CLASSIC_ROLES = [
+  { value: "", label: "Default" },
+  { value: "primary", label: "Primary" },
+  { value: "secondary", label: "Secondary" },
+  { value: "tertiary", label: "Tertiary" },
+  { value: "onSurface", label: "On surface" },
+  { value: "inverseSurface", label: "Inverse surface" }
+]
+var CLOCK_SMOOTH_ROLES = [
+  { value: "onSurface", label: "On surface" },
+  { value: "primary", label: "Primary" },
+  { value: "secondary", label: "Secondary" },
+  { value: "tertiary", label: "Tertiary" },
+  { value: "inverseSurface", label: "Inverse surface" }
+]
+var CLOCK_WEIGHTS = [
+  { value: "light", label: "Light" },
+  { value: "regular", label: "Regular" },
+  { value: "medium", label: "Medium" },
+  { value: "bold", label: "Bold" }
+]
+var COOKIE_SHAPES = [
+  { value: "Cookie9Sided", label: "Cookie (9-sided)" },
+  { value: "Cookie12Sided", label: "Cookie (12-sided)" },
+  { value: "Cookie7Sided", label: "Cookie (7-sided)" },
+  { value: "Cookie6Sided", label: "Cookie (6-sided)" },
+  { value: "Cookie4Sided", label: "Cookie (4-sided)" },
+  { value: "Sunny", label: "Sunny" },
+  { value: "VerySunny", label: "Very sunny" },
+  { value: "SoftBurst", label: "Soft burst" },
+  { value: "Circle", label: "Circle" },
+  { value: "Pill", label: "Pill" },
+  { value: "Clover4Leaf", label: "Clover (4-leaf)" },
+  { value: "Gem", label: "Gem" },
+  { value: "Ghostish", label: "Ghostish" },
+  { value: "ClamShell", label: "Clam shell" },
+  { value: "Square", label: "Square" },
+  { value: "Diamond", label: "Diamond" },
+  { value: "Pentagon", label: "Pentagon" },
+  { value: "Arch", label: "Arch" }
+]
 
 // Does a row's `when` hold, `get` reading a setting.
 // A list may reach here as QML's own sequence, which Array.isArray doesn't
@@ -38,7 +100,10 @@ var GLASS_ON = { key: "glass.enabled", value: true }
 function whenHolds(when, get) {
   if (!when) return true
   var all = when.key !== undefined ? [when] : when
-  for (var i = 0; i < all.length; i++) if (get(all[i].key) !== all[i].value) return false
+  for (var i = 0; i < all.length; i++) {
+    var c = all[i], v = get(c.key)
+    if (c.values ? c.values.indexOf(v) < 0 : v !== c.value) return false
+  }
   return true
 }
 
@@ -725,7 +790,14 @@ var subpages = {
       { type: "nav", icon: "monitor", label: "Screens", subtext: "Which screens show the clock, widgets and visualiser: in Display › Shell on each screen", page: "displayShell" },
       { type: "section", text: "Desktop clock" },
       { type: "toggle", key: "background.desktopClock.enabled", label: "Desktop clock", subtext: "A large clock and date drawn on the wallpaper" },
-      { type: "select", key: "background.desktopClock.position", when: { key: "background.desktopClock.enabled", value: true }, label: "Position", subtext: "Where on the screen the clock sits", options: [
+      { type: "select", key: "background.desktopClock.style", when: CLOCK_ON, label: "Style", subtext: "Which clock design is drawn on the wallpaper", options: [
+        { value: "classic", label: "Classic", icon: "schedule" },
+        { value: "cookie", label: "Cookie", icon: "cookie" },
+        { value: "pixel", label: "Pixel", icon: "grid_view" },
+        { value: "stacked", label: "Stacked", icon: "view_agenda" },
+        { value: "smooth", label: "Smooth", icon: "rounded_corner" }
+      ] },
+      { type: "select", key: "background.desktopClock.position", reset: { "background.desktopClock.x": -1, "background.desktopClock.y": -1 }, when: CLOCK_ON, label: "Position", subtext: "Where on the screen the clock sits", options: [
         { value: "top-left", label: "Top left", icon: "north_west" },
         { value: "top-center", label: "Top centre", icon: "north" },
         { value: "top-right", label: "Top right", icon: "north_east" },
@@ -736,12 +808,72 @@ var subpages = {
         { value: "bottom-center", label: "Bottom centre", icon: "south" },
         { value: "bottom-right", label: "Bottom right", icon: "south_east" }
       ] },
-      { type: "slider", key: "background.desktopClock.scale", when: { key: "background.desktopClock.enabled", value: true }, label: "Scale", icon: "aspect_ratio", from: 0.5, to: 2, step: 0.05, unit: "x" },
-      { type: "toggle", key: "background.desktopClock.invertColors", when: { key: "background.desktopClock.enabled", value: true }, label: "Invert colours", subtext: "Use the container colours, for a clock over a bright (or, in light mode, dark) wallpaper" },
-      { type: "toggle", key: "background.desktopClock.background.enabled", when: { key: "background.desktopClock.enabled", value: true }, label: "Background", subtext: "Draw the clock on a rounded plate" },
+      { type: "slider", key: "background.desktopClock.scale", when: CLOCK_ON, label: "Scale", icon: "aspect_ratio", from: 0.5, to: 2, step: 0.05, unit: "x" },
+      { type: "toggle", key: "background.desktopClock.invertColors", when: CLOCK_ON, label: "Invert colours", subtext: "Use the container colours, for a clock over a bright (or, in light mode, dark) wallpaper" },
+      { type: "toggle", key: "background.desktopClock.options.showSeconds", when: CLOCK_SECONDS, hide: true, label: "Show seconds" },
+      { type: "toggle", key: "background.desktopClock.options.showDate", when: CLOCK_DATE, hide: true, label: "Show date" },
+      { type: "select", key: "background.desktopClock.options.colorRole", when: CLOCK_CLASSIC, hide: true, label: "Accent colour", options: CLOCK_CLASSIC_ROLES },
+      { type: "select", key: "background.desktopClock.options.shape", when: CLOCK_COOKIE, hide: true, label: "Shape", options: COOKIE_SHAPES },
+      { type: "toggle", key: "background.desktopClock.options.constantlyRotate", when: CLOCK_COOKIE, hide: true, label: "Rotate shape", subtext: "Slowly turn the dial shape (stops in Game Mode or under tiled windows)" },
+      { type: "toggle", key: "background.desktopClock.options.timeIndicators", when: CLOCK_COOKIE, hide: true, label: "Digital backdrop", subtext: "Large faint hours and minutes behind the hands" },
+      { type: "select", key: "background.desktopClock.options.dialNumberStyle", when: CLOCK_COOKIE, hide: true, label: "Dial markings", options: [
+        { value: "full", label: "Full ticks" },
+        { value: "dots", label: "Dots" },
+        { value: "numbers", label: "Numbers" },
+        { value: "none", label: "None" }
+      ] },
+      { type: "select", key: "background.desktopClock.options.hourHandStyle", when: CLOCK_COOKIE, hide: true, label: "Hour hand", options: [
+        { value: "classic", label: "Classic" },
+        { value: "fill", label: "Fill" },
+        { value: "hollow", label: "Hollow" },
+        { value: "hide", label: "Hidden" }
+      ] },
+      { type: "select", key: "background.desktopClock.options.minuteHandStyle", when: CLOCK_COOKIE, hide: true, label: "Minute hand", options: [
+        { value: "classic", label: "Classic" },
+        { value: "thin", label: "Thin" },
+        { value: "medium", label: "Medium" },
+        { value: "bold", label: "Bold" },
+        { value: "hide", label: "Hidden" }
+      ] },
+      { type: "select", key: "background.desktopClock.options.secondHandStyle", when: CLOCK_COOKIE, hide: true, label: "Second hand", options: [
+        { value: "line", label: "Line" },
+        { value: "dot", label: "Dot" },
+        { value: "both", label: "Line and dot" },
+        { value: "hide", label: "Hidden" }
+      ] },
+      { type: "select", key: "background.desktopClock.options.dateStyle", when: CLOCK_COOKIE, hide: true, label: "Date badge", options: [
+        { value: "bubble", label: "Bubble" },
+        { value: "rect", label: "Filled pill" },
+        { value: "border", label: "Outlined pill" },
+        { value: "hide", label: "Hidden" }
+      ] },
+      { type: "select", key: "background.desktopClock.options.orientation", when: CLOCK_PIXEL, hide: true, label: "Orientation", options: [
+        { value: "vertical", label: "Vertical", icon: "view_agenda" },
+        { value: "horizontal", label: "Horizontal", icon: "view_column" }
+      ] },
+      { type: "select", key: "background.desktopClock.options.font", when: CLOCK_PIXEL, hide: true, label: "Font", options: [
+        { value: "gsans", label: "Google Sans Flex" },
+        { value: "clock", label: "Rubik" }
+      ] },
+      { type: "select", key: "background.desktopClock.options.boldColor", when: CLOCK_PIXEL, hide: true, label: "Bold digit colour", options: CLOCK_ROLES },
+      { type: "select", key: "background.desktopClock.options.softColor", when: CLOCK_PIXEL, hide: true, label: "Soft digit colour", options: CLOCK_ROLES },
+      { type: "select", key: "background.desktopClock.options.alignment", when: CLOCK_STACKED, hide: true, label: "Alignment", options: [
+        { value: "left", label: "Left", icon: "format_align_left" },
+        { value: "center", label: "Centre", icon: "format_align_center" },
+        { value: "right", label: "Right", icon: "format_align_right" }
+      ] },
+      { type: "select", key: "background.desktopClock.options.weight", when: CLOCK_STACKED, hide: true, label: "Time weight", options: CLOCK_WEIGHTS },
+      { type: "select", key: "background.desktopClock.options.labelFontWeight", when: CLOCK_STACKED, hide: true, label: "Date weight", options: CLOCK_WEIGHTS },
+      { type: "select", key: "background.desktopClock.options.timeColor", when: CLOCK_STACKED, hide: true, label: "Time colour", subtext: "Colour role for the stacked time", options: CLOCK_ROLES },
+      { type: "select", key: "background.desktopClock.options.labelColor", when: CLOCK_STACKED, hide: true, label: "Date colour", options: CLOCK_ROLES },
+      { type: "stepper", key: "background.desktopClock.options.fontSize", when: CLOCK_STACKED, hide: true, label: "Time size", from: 36, to: 160, step: 4 },
+      { type: "stepper", key: "background.desktopClock.options.labelFontSize", when: CLOCK_STACKED, hide: true, label: "Date size", from: 16, to: 96, step: 2 },
+      { type: "toggle", key: "background.desktopClock.options.showDateAndWeather", when: CLOCK_SMOOTH, hide: true, label: "Date and weather" },
+      { type: "select", key: "background.desktopClock.options.timeColor", when: CLOCK_SMOOTH, hide: true, label: "Time colour", subtext: "Colour role for the smooth time", options: CLOCK_SMOOTH_ROLES },
+      { type: "toggle", key: "background.desktopClock.background.enabled", when: CLOCK_ON, label: "Background", subtext: "Draw the clock on a rounded plate" },
       { type: "slider", key: "background.desktopClock.background.opacity", when: { key: "background.desktopClock.background.enabled", value: true }, label: "Background opacity", icon: "opacity", from: 0, to: 1, step: 0.01, unit: "%" },
       { type: "toggle", key: "background.desktopClock.background.blur", when: { key: "background.desktopClock.background.enabled", value: true }, label: "Blur", subtext: "Blur the wallpaper behind the plate" },
-      { type: "toggle", key: "background.desktopClock.shadow.enabled", when: { key: "background.desktopClock.enabled", value: true }, label: "Shadow", subtext: "A soft drop shadow under the clock" },
+      { type: "toggle", key: "background.desktopClock.shadow.enabled", when: CLOCK_ON, label: "Shadow", subtext: "A soft drop shadow under the clock" },
       { type: "slider", key: "background.desktopClock.shadow.opacity", when: { key: "background.desktopClock.shadow.enabled", value: true }, label: "Shadow opacity", icon: "opacity", from: 0, to: 1, step: 0.01, unit: "%" },
       { type: "slider", key: "background.desktopClock.shadow.blur", when: { key: "background.desktopClock.shadow.enabled", value: true }, label: "Shadow blur", icon: "blur_on", from: 0, to: 1, step: 0.01, unit: "%" },
       { type: "section", text: "Desktop widgets" },

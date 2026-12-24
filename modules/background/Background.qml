@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import "../.."
+import "../../core/ClockModel.js" as CM
 
 // Caelestia modules/background/Background.qml, minus the wallpaper (Omarchy's
 // background plugin draws that): the desktop clock, the
@@ -36,6 +37,10 @@ Scope {
   readonly property real zoneRight: barPos === "right" ? barZone : Tk.border
   readonly property real zoneTop: barPos === "top" ? barZone : Tk.border
   readonly property real zoneBottom: barPos === "bottom" ? barZone : Tk.border
+  readonly property var area: {
+    const g = Tk.spacing.medium
+    return { left: Math.round(zoneLeft + g), top: Math.round(zoneTop + g), right: Math.round(screen.width - zoneRight - g), bottom: Math.round(screen.height - zoneBottom - g) }
+  }
 
   // ------------------------------------------------------------ clock
   // Room around the card for the drop shadow to spread into.
@@ -44,10 +49,11 @@ Scope {
   readonly property int clockMargin: Tk.padding.extraLargeIncreased
   // The bar's own breadth, kept clear on its edge whether or not it is shown.
   readonly property int barExtra: Tk.barInner + Math.max(Tk.padding.small, Tk.border)
+  readonly property bool widgetsLayerWanted: DeskWidgets.on || (root.cfg.desktopClock.enabled && DeskWidgets.editing)
 
   property bool restacking: false
   function restackClock() {
-    if (!clockLoader.item && !DeskWidgets.on) return
+    if (!clockLoader.item && !widgetLoader.item) return
     restacking = true
     Qt.callLater(() => restacking = false)
   }
@@ -59,11 +65,19 @@ Scope {
     PanelWindow {
       id: clockWin
 
-      readonly property string pos: root.cfg.desktopClock.position
-      readonly property bool atTop: pos.indexOf("top") === 0
-      readonly property bool atBottom: pos.indexOf("bottom") === 0
-      readonly property bool atLeft: pos.endsWith("left")
-      readonly property bool atRight: pos.endsWith("right")
+      readonly property var clockPos: CM.clockPos(
+        root.cfg.desktopClock.x,
+        root.cfg.desktopClock.y,
+        root.cfg.desktopClock.position,
+        root.screen.width,
+        root.screen.height,
+        Math.ceil(clockItem.implicitWidth),
+        Math.ceil(clockItem.implicitHeight),
+        root.clockMargin,
+        root.barPos,
+        root.barExtra,
+        root.area
+      )
 
       screen: root.screen
       color: "transparent"
@@ -71,16 +85,17 @@ Scope {
       WlrLayershell.namespace: "omacale-clock"
       WlrLayershell.layer: WlrLayer.Bottom
       WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-      mask: Region {}
+      mask: Region {
+        x: DeskWidgets.editing ? 0 : root.shadowPad
+        y: DeskWidgets.editing ? 0 : root.shadowPad
+        width: DeskWidgets.editing ? 0 : Math.ceil(clockItem.implicitWidth)
+        height: DeskWidgets.editing ? 0 : Math.ceil(clockItem.implicitHeight)
+      }
 
-      // An axis left unanchored centres the window on it, which is
-      // Caelestia's *-center / middle-* placement.
-      anchors { top: clockWin.atTop; bottom: clockWin.atBottom; left: clockWin.atLeft; right: clockWin.atRight }
+      anchors { top: true; left: true }
       margins {
-        top: root.clockMargin - root.shadowPad + (root.barPos === "top" ? root.barExtra : 0)
-        bottom: root.clockMargin - root.shadowPad + (root.barPos === "bottom" ? root.barExtra : 0)
-        left: root.clockMargin - root.shadowPad + (root.barPos === "left" ? root.barExtra : 0)
-        right: root.clockMargin - root.shadowPad + (root.barPos === "right" ? root.barExtra : 0)
+        top: clockWin.clockPos.y - root.shadowPad
+        left: clockWin.clockPos.x - root.shadowPad
       }
 
       implicitWidth: Math.ceil(clockItem.implicitWidth) + root.shadowPad * 2
@@ -90,6 +105,15 @@ Scope {
         id: clockItem
         anchors.fill: parent
         anchors.margins: root.shadowPad
+        visible: !DeskWidgets.editing
+        covered: !root.allFloating
+      }
+
+      MouseArea {
+        anchors.fill: clockItem
+        enabled: !DeskWidgets.editing
+        acceptedButtons: Qt.RightButton
+        onClicked: DeskWidgets.arrange(true)
       }
     }
   }
@@ -97,13 +121,17 @@ Scope {
   // --------------------------------------------------------- widgets
   // Created after the visualiser, as the clock is.
   LazyLoader {
-    active: DeskWidgets.on && !root.restacking && (!root.cfg.visualiser.enabled || visLoader.item !== null)
+    id: widgetLoader
+    active: root.widgetsLayerWanted && !root.restacking && (!root.cfg.visualiser.enabled || visLoader.item !== null)
     WidgetLayer {
       screen: root.screen
       zoneLeft: root.zoneLeft
       zoneRight: root.zoneRight
       zoneTop: root.zoneTop
       zoneBottom: root.zoneBottom
+      barPos: root.barPos
+      clockMargin: root.clockMargin
+      barExtra: root.barExtra
       covered: !root.allFloating
       onDashboardRequested: tab => root.dashboardRequested(tab)
     }
@@ -127,7 +155,15 @@ Scope {
   readonly property bool visParked: !visWanted && !visLinger.running
 
   // `floating` lives in lastIpcObject, which Quickshell only refreshes on request.
-  readonly property bool tracksFloating: (cfg.visualiser.enabled && cfg.visualiser.autoHide) || (DeskWidgets.on && cfg.desktopWidgets.hideWithWindows)
+  readonly property bool clockTracksFloating: {
+    if (!cfg.desktopClock.enabled) return false
+    const st = cfg.desktopClock.style
+    const o = cfg.desktopClock.options
+    if (st === "cookie") return !!o.constantlyRotate || o.secondHandStyle !== "hide"
+    if (st === "pixel") return false
+    return !!o.showSeconds
+  }
+  readonly property bool tracksFloating: (cfg.visualiser.enabled && cfg.visualiser.autoHide) || (DeskWidgets.on && cfg.desktopWidgets.hideWithWindows) || clockTracksFloating
   onTracksFloatingChanged: if (tracksFloating) Hyprland.refreshToplevels()
   Component.onCompleted: if (tracksFloating) Hyprland.refreshToplevels()
   Connections {

@@ -14,6 +14,7 @@ ConnectedRect {
   // Options are strings; a numeric setting (the scale presets) stores a number.
   function choose(v) {
     if (root.row.key) Config.set(root.row.key, typeof Config.get(root.row.key) === "number" ? Number(v) : v)
+    if (root.row.reset) for (const k in root.row.reset) Config.set(k, root.row.reset[k])
     root.picked(v)
   }
   readonly property var current: (row.options || []).find(o => o.value === value) || (row.options || [])[0]

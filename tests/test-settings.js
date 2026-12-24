@@ -4,7 +4,7 @@
 const fs = require("fs"), vm = require("vm"), path = require("path"), assert = require("assert")
 const src = fs.readFileSync(path.join(__dirname, "../modules/settings/SettingsModel.js"), "utf8").replace(/^\.pragma.*$/m, "")
 const ctx = {}
-vm.runInNewContext(src + "\nthis.M = { pages, subpages, pageById, searchRows }", ctx)
+vm.runInNewContext(src + "\nthis.M = { pages, subpages, pageById, searchRows, whenHolds }", ctx)
 const M = ctx.M
 let failed = 0
 function test(name, fn) {
@@ -45,6 +45,33 @@ test("taskbar apps are reachable, searchable and opt-in", () => {
   assert.deepStrictEqual(where("bar.apps.enabled"), ["taskbarApps"])
   assert.ok(M.pageById("taskbarAppPicker"))
   assert.ok(M.searchRows("visible slots").some(r => r.key === "bar.apps.maxShown"))
+})
+test("desktop clock style rows match Defaults.js and Config.qml", () => {
+  const defSrc = fs.readFileSync(path.join(__dirname, "../core/Defaults.js"), "utf8").replace(/^\.pragma.*$/m, "")
+  const dCtx = {}
+  vm.runInNewContext(defSrc + "\nthis.D = { values, get }", dCtx)
+  const cfgSrc = fs.readFileSync(path.join(__dirname, "../core/Config.qml"), "utf8")
+  const desk = M.pageById("desktop").rows.filter(r => r.key && r.key.indexOf("background.desktopClock.") === 0)
+  assert.ok(desk.some(r => r.key === "background.desktopClock.style"))
+  const optBlock = cfgSrc.slice(cfgSrc.indexOf("property JsonObject desktopClock:"))
+  const optsSection = optBlock.slice(optBlock.indexOf("property JsonObject options:"))
+  for (const r of desk) {
+    assert.notStrictEqual(dCtx.D.get(dCtx.D.values, r.key), undefined, "missing in Defaults.js: " + r.key)
+    const leaf = r.key.split(".").pop()
+    const hay = r.key.indexOf(".options.") >= 0 ? optsSection : optBlock
+    assert.ok(new RegExp("property\\s+\\w+\\s+" + leaf + "\\s*:").test(hay), "missing in Config.qml: " + r.key)
+  }
+  const clockCfg = (enabled, style) => k => k === "background.desktopClock.enabled" ? enabled : (k === "background.desktopClock.style" ? style : undefined)
+  const secRow = desk.find(r => r.key === "background.desktopClock.options.showSeconds")
+  assert.strictEqual(M.whenHolds(secRow.when, clockCfg(true, "classic")), true)
+  assert.strictEqual(M.whenHolds(secRow.when, clockCfg(true, "stacked")), true)
+  assert.strictEqual(M.whenHolds(secRow.when, clockCfg(true, "smooth")), true)
+  assert.strictEqual(M.whenHolds(secRow.when, clockCfg(true, "cookie")), false)
+  assert.strictEqual(M.whenHolds(secRow.when, clockCfg(true, "pixel")), false)
+  assert.strictEqual(M.whenHolds(secRow.when, clockCfg(false, "classic")), false)
+  const shapeRow = desk.find(r => r.key === "background.desktopClock.options.shape")
+  assert.strictEqual(M.whenHolds(shapeRow.when, clockCfg(true, "cookie")), true)
+  assert.strictEqual(M.whenHolds(shapeRow.when, clockCfg(true, "classic")), false)
 })
 console.log(failed ? `${failed} failed` : "all passed")
 process.exit(failed ? 1 : 0)
