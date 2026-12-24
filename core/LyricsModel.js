@@ -232,10 +232,13 @@ function inactiveScale(distance, activePt, inactivePt) {
   return ad === 1 ? ratio : Math.max(0.68, ratio - 0.05)
 }
 
-function syncPosition(rawPos, smoothPos, lastRaw, isPlaying, gameMode) {
+// `animating`: the view moves the position itself between readings, so a
+// reading only nudges it. Otherwise the reading is taken as it is: blending a
+// position that stood still since the last one would fall further behind.
+function syncPosition(rawPos, smoothPos, lastRaw, isPlaying, gameMode, animating) {
   var raw = Number(rawPos)
   if (!isFinite(raw)) return { smooth: smoothPos, lastRaw: lastRaw }
-  if (!isPlaying || gameMode) return { smooth: raw, lastRaw: raw }
+  if (!isPlaying || gameMode || !animating) return { smooth: raw, lastRaw: raw }
   var changed = lastRaw < 0 || Math.abs(raw - lastRaw) > 0.005
   var drift = raw - smoothPos
   if (!changed) {
@@ -245,4 +248,13 @@ function syncPosition(rawPos, smoothPos, lastRaw, isPlaying, gameMode) {
     : (drift < -0.15 && drift > -0.65) ? smoothPos + drift * 0.12
     : smoothPos + drift * 0.25
   return { smooth: next, lastRaw: raw }
+}
+
+// Milliseconds until the line after `index` starts, when that is before the
+// next reading (`interval`); otherwise -1.
+function nextLineIn(lines, index, pos, rate, interval) {
+  var next = lines && lines[index + 1]
+  if (!next) return -1
+  var ms = (next.time - LINE_LEAD - pos) * 1000 / (rate > 0 ? rate : 1)
+  return ms > 0 && ms < interval ? Math.ceil(ms) : -1
 }

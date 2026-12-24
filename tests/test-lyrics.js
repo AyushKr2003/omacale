@@ -8,7 +8,7 @@ const CM = cmCtx.CM
 
 const lmSrc = fs.readFileSync(path.join(__dirname, "../core/LyricsModel.js"), "utf8").replace(/^\.pragma.*$/m, "")
 const lmCtx = { Math, Number, String, isFinite }
-vm.runInNewContext(lmSrc + "\nthis.LM = { STYLES, DEFAULT_POSITION, GAP_THRESHOLD, resolveStyle, styleSpec, resolveWeight, resolveAlignment, resolveWidth, resolveScale, resolveLineCount, resolvePosition, lyricsPos, boxHeight, buildDisplayLines, findIndex, sweepProgress, dotsProgress, dotFill, visibleWindow, lineOpacity, inactiveScale, syncPosition }", lmCtx)
+vm.runInNewContext(lmSrc + "\nthis.LM = { STYLES, DEFAULT_POSITION, GAP_THRESHOLD, resolveStyle, styleSpec, resolveWeight, resolveAlignment, resolveWidth, resolveScale, resolveLineCount, resolvePosition, lyricsPos, boxHeight, buildDisplayLines, nextLineIn, findIndex, sweepProgress, dotsProgress, dotFill, visibleWindow, lineOpacity, inactiveScale, syncPosition }", lmCtx)
 const LM = lmCtx.LM
 
 let failed = 0
@@ -158,12 +158,30 @@ test("syncPosition avoids jitter and snaps on pause or Game Mode", () => {
   assert.deepStrictEqual(s(12.5, 12.6, 12.0, false, false), { smooth: 12.5, lastRaw: 12.5 })
   assert.deepStrictEqual(s(12.5, 12.6, 12.0, true, true), { smooth: 12.5, lastRaw: 12.5 })
   // Stale MPRIS position with small drift keeps smooth position steady.
-  assert.deepStrictEqual(s(10.0, 10.4, 10.0, true, false), { smooth: 10.4, lastRaw: 10.0 })
+  assert.deepStrictEqual(s(10.0, 10.4, 10.0, true, false, true), { smooth: 10.4, lastRaw: 10.0 })
   // Large seek jumps immediately.
-  assert.deepStrictEqual(s(30.0, 10.4, 10.0, true, false), { smooth: 30.0, lastRaw: 30.0 })
+  assert.deepStrictEqual(s(30.0, 10.4, 10.0, true, false, true), { smooth: 30.0, lastRaw: 30.0 })
   // Small forward drift blends smoothly.
-  const b = s(10.8, 10.4, 10.0, true, false)
+  const b = s(10.8, 10.4, 10.0, true, false, true)
   assert.ok(b.smooth > 10.4 && b.smooth < 10.8)
+})
+
+test("syncPosition takes the reading as it is when nothing animates", () => {
+  let smooth = 0, last = -1
+  for (let i = 0; i < 20; i++) {
+    const n = LM.syncPosition(i * 0.5, smooth, last, true, false, false)
+    smooth = n.smooth; last = n.lastRaw
+    assert.strictEqual(smooth, i * 0.5)
+  }
+})
+
+test("nextLineIn only times a line due before the next reading", () => {
+  const lines = [{ time: 10 }, { time: 12 }]
+  assert.ok(Math.abs(LM.nextLineIn(lines, 0, 11.6, 1, 500) - 250) <= 1)
+  assert.strictEqual(LM.nextLineIn(lines, 0, 11.0, 1, 500), -1)
+  assert.ok(Math.abs(LM.nextLineIn(lines, 0, 11.35, 2, 500) - 250) <= 1)
+  assert.ok(Math.abs(LM.nextLineIn(lines, -1, 9.65, 1, 500) - 200) <= 1)
+  assert.strictEqual(LM.nextLineIn(lines, 1, 12, 1, 500), -1)
 })
 
 console.log(failed ? `${failed} failed` : "all passed")

@@ -112,7 +112,7 @@ Item {
   function syncFromPlayer() {
     const p = root.player
     if (!p) return
-    const next = LM.syncPosition(p.position, smoothPos, _lastRawPos, !!p.isPlaying, GameMode.enabled)
+    const next = LM.syncPosition(p.position, smoothPos, _lastRawPos, !!p.isPlaying, GameMode.enabled, continuous)
     _lastRawPos = next.lastRaw
     smoothPos = next.smooth
   }
@@ -127,7 +127,22 @@ Item {
   }
   Component.onCompleted: snapToPlayer()
 
+  // A line due before the next reading changes on time, not at that reading.
   Timer {
+    id: nextLine
+    property real due: 0
+    onTriggered: if (root.live) root.smoothPos = Math.max(root.smoothPos, due)
+  }
+  function timeNextLine() {
+    const ms = continuous ? -1 : LM.nextLineIn(displayLines, activeIndex, smoothPos, playbackRate, poll.interval)
+    if (ms < 0) return
+    nextLine.due = smoothPos + ms / 1000 * playbackRate
+    nextLine.interval = ms
+    nextLine.restart()
+  }
+
+  Timer {
+    id: poll
     running: root.live
     interval: Math.max(100, Config.o.services.mediaUpdateInterval)
     repeat: true
@@ -139,6 +154,7 @@ Item {
       p.positionChanged()
       root._polling = false
       root.syncFromPlayer()
+      root.timeNextLine()
     }
   }
 

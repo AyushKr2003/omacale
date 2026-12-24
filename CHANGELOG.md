@@ -2,6 +2,11 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.68.1 - 2026-12-24
+
+### Fixed
+- **desktop**: the desktop lyrics no longer fall up to a second behind the song, and each line changes when it is due
+
 ## 0.68.0 - 2026-12-24
 
 ### Added
