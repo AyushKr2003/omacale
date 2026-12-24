@@ -31,6 +31,28 @@ QtObject {
     days = M.added(days, todayKey, subject, secs, sessions || 0)
     dirty = true
   }
+  // --------------------------------------------- the dashboard's Focus tab
+  // Counts what was edited there, for what isn't worth working out again on
+  // every second of a session.
+  property int edits: 0
+  readonly property bool restToday: !!(days[todayKey] && days[todayKey].restDay)
+  readonly property var countdowns: M.countdowns(rest.countdowns)
+  function edited(next) { days = next; dirty = true; edits++; flush() }
+  function refresh() { todayKey = M.key(new Date()) }
+  function toggleRest() { if (ready) { refresh(); edited(M.rested(days, todayKey, !restToday)) } }
+  function moveSubject(keys, from, to) { if (ready) edited(M.moved(days, keys, from, to)) }
+  function setCountdowns(list) {
+    if (!ready) return
+    rest = Object.assign({}, rest, { countdowns: list })
+    dirty = true
+    flush()
+  }
+  function addCountdown(title, date) {
+    const t = String(title || "").trim().slice(0, 100)
+    if (t !== "" && date) setCountdowns(countdowns.concat([{ id: "cd-" + Date.now() + "-" + Math.floor(Math.random() * 1000), title: t, date: date }]))
+  }
+  function removeCountdown(id) { setCountdowns(countdowns.filter(c => c.id !== id)) }
+
   function flush() {
     if (!ready || !dirty) return
     dirty = false

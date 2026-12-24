@@ -233,6 +233,7 @@ QtObject {
           property bool performance: true
           property bool weather: true
           property bool notes: false
+          property bool focus: false
         }
         property JsonObject performance: JsonObject {
           property bool showCpu: true
@@ -376,6 +377,8 @@ QtObject {
         property bool autoDnd: true
         property bool chime: true
         property int streakThresholdMins: 30
+        property int dailyGoalMins: 240
+        property bool screenTime: true
         property string subjects: ""
       }
       property JsonObject osd: JsonObject {

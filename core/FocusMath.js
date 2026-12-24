@@ -90,3 +90,125 @@ function restored(raw, now) {
 function heldDnd(raw) {
   try { return JSON.parse(raw).dndEngaged === true } catch (e) { return false }
 }
+
+// ------------------------------------------------ the dashboard's Focus tab
+function own(days, k) { return Object.prototype.hasOwnProperty.call(days, k) ? days[k] : null }
+function dayKeys(days) { return Object.keys(days).filter(function(k) { return /^\d{4}-\d{2}-\d{2}$/.test(k) && days[k] && typeof days[k] === "object" }).sort() }
+function fromKey(k) { var p = k.split("-"); return new Date(+p[0], +p[1] - 1, +p[2], 12) }
+// The week's days, Monday first.
+function weekKeys(today) {
+  var out = [], back = (today.getDay() + 6) % 7
+  for (var i = 0; i < 7; i++) out.push(key(shifted(today, i - back)))
+  return out
+}
+// What the breakdown can be stepped through: 0 this week, 1 today, 2 to 7 the
+// six days before, 8 everything.
+var ALL = 8
+function scopeKeys(days, scope, today) {
+  return scope >= ALL ? dayKeys(days) : scope <= 0 ? weekKeys(today) : [key(shifted(today, 1 - scope))]
+}
+function totals(days, keys) {
+  var t = { secs: 0, sessions: 0, active: 0 }
+  keys.forEach(function(k) {
+    var s = secsOn(days, k), o = own(days, k)
+    t.secs += s
+    t.sessions += o && o.sessions > 0 ? Math.round(o.sessions) : 0
+    if (s > 0) t.active++
+  })
+  return t
+}
+// [{ name, secs }] of the subjects (or, by `field`, the apps), most first.
+function breakdown(days, keys, n, field) {
+  var sum = {}
+  keys.forEach(function(k) {
+    var o = own(days, k), m = o ? o[field || "subjects"] : null
+    for (var s in (m || {})) if (m[s] > 0) sum["=" + s] = (sum["=" + s] || 0) + m[s]
+  })
+  return Object.keys(sum).map(function(s) { return { name: s.slice(1), secs: Math.round(sum[s]) } })
+    .filter(function(x) { return x.secs > 0 }).sort(function(a, b) { return b.secs - a.secs || (a.name < b.name ? -1 : 1) }).slice(0, n)
+}
+// One subject's time in those days given to another.
+function moved(days, keys, from, to) {
+  var out = {}
+  for (var x in days) out[x] = days[x]
+  if (from === to) return out
+  keys.forEach(function(k) {
+    var o = own(days, k)
+    if (!o || !o.subjects || !(o.subjects[from] > 0)) return
+    var c = {}, s = {}
+    for (var f in o) c[f] = o[f]
+    for (var n in o.subjects) if (n !== from) s[n] = o.subjects[n]
+    s[to] = (s[to] || 0) + o.subjects[from]
+    c.subjects = s
+    out[k] = c
+  })
+  return out
+}
+function rested(days, k, on) {
+  var out = added(days, k, "", 0, 0)
+  out[k].restDay = !!on
+  return out
+}
+function dayState(days, k, today, thresholdSecs) {
+  var t = key(today), o = own(days, k)
+  return k > t ? "future" : secsOn(days, k) >= thresholdSecs ? "done" : o && o.restDay ? "rest" : k === t ? "today" : "missed"
+}
+function bestStreak(days, today, thresholdSecs) {
+  var keys = dayKeys(days), best = 0, run = 0, t = key(today)
+  if (!keys.length) return 0
+  var d = fromKey(keys[0])
+  for (var i = 0, k = key(d); i < 3650 && k <= t; i++, k = key(d = shifted(d, 1))) {
+    var o = own(days, k)
+    if (secsOn(days, k) >= thresholdSecs) best = Math.max(best, ++run)
+    else if (!(o && o.restDay) && k !== t) run = 0
+  }
+  return best
+}
+// `n` weeks up to this one. A week that begins a month has its number (0 to
+// 11) in `month`, others -1; `level` is 0 to 4 against the day's goal.
+function heatmap(days, today, n, thresholdSecs, goalSecs) {
+  var goal = Math.max(thresholdSecs, goalSecs), t = key(today), weeks = [], last = -1
+  var monday = shifted(today, -((today.getDay() + 6) % 7) - (n - 1) * 7)
+  for (var w = 0; w < n; w++) {
+    var week = { month: -1, days: [] }
+    for (var i = 0; i < 7; i++) {
+      var d = shifted(monday, w * 7 + i), k = key(d), s = secsOn(days, k), o = own(days, k)
+      if (d.getMonth() !== last && (w + i === 0 || i === 0 || d.getDate() === 1)) { week.month = last = d.getMonth() }
+      week.days.push({ key: k, secs: s, sessions: o && o.sessions ? o.sessions : 0, rest: !!(o && o.restDay), future: k > t, today: k === t,
+        level: k > t || s <= 0 ? 0 : s >= goal ? 4 : s >= goal / 2 ? 3 : s >= thresholdSecs ? 2 : 1 })
+    }
+    weeks.push(week)
+  }
+  return weeks
+}
+
+// Countdowns: { id, title, date }. Soonest first, those gone by last.
+function countdowns(list) {
+  return (Array.isArray(list) ? list : []).filter(function(c) {
+    return c && typeof c.id === "string" && typeof c.title === "string" && /^\d{4}-\d{2}-\d{2}$/.test(c.date)
+  })
+}
+function daysUntil(date, today) { return Math.round((fromKey(date) - noon(today)) / 86400000) }
+function byDate(list, today) {
+  return list.slice().sort(function(a, b) {
+    var x = daysUntil(a.date, today), y = daysUntil(b.date, today)
+    return (x < 0) !== (y < 0) ? (x < 0 ? 1 : -1) : x < 0 ? y - x : x - y
+  })
+}
+
+// Screen time: "yyyy-MM-dd" to { totalSecs, apps: { class: secs } }.
+function used(days, k, app, secs) {
+  var out = {}, apps = {}, o = own(days, k) || {}
+  for (var x in days) out[x] = days[x]
+  for (var a in (o.apps || {})) apps[a] = o.apps[a]
+  apps[app] = (Object.prototype.hasOwnProperty.call(apps, app) ? apps[app] : 0) + secs
+  out[k] = { totalSecs: (o.totalSecs || 0) + secs, apps: apps }
+  return out
+}
+function pruned(days, today, keep) {
+  var first = key(shifted(today, -keep)), out = {}
+  dayKeys(days).forEach(function(k) { if (k >= first) out[k] = days[k] })
+  return out
+}
+function appSecs(days, k) { var o = own(days, k); return o && o.totalSecs > 0 ? Math.round(o.totalSecs) : 0 }
+function appCount(days, k) { var o = own(days, k); return o && o.apps ? Object.keys(o.apps).length : 0 }

@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import Quickshell.Wayland
 import Quickshell.Services.Mpris
 import ".."
 
@@ -46,7 +47,7 @@ QtObject {
   // workspace, so only trust it while the focused workspace has windows (or
   // the window sits on a special workspace that is actually open).
   readonly property var activeToplevel: {
-    const t = Hyprland.activeToplevel
+    const t = Hyprland.activeToplevel || heldToplevel
     if (!t)
       return null
     const name = t.workspace ? t.workspace.name : ""
@@ -62,6 +63,13 @@ QtObject {
     }
     const ws = Hyprland.focusedWorkspace
     return ws?.toplevels.values.length > 0 ? t : null
+  }
+
+  // Hyprland only names the active window when the focus moves, so the one
+  // that had it as the shell started is found through its Wayland handle.
+  readonly property var heldToplevel: {
+    const w = Hyprland.activeToplevel ? null : ToplevelManager.activeToplevel
+    return w ? Hyprland.toplevels.values.find(t => t.wayland === w) || null : null
   }
 
   // ------------------------------------------------------------ network

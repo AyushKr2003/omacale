@@ -56,6 +56,18 @@ MSlider 1.0 components/controls/MSlider.qml
 MSwitch 1.0 components/controls/MSwitch.qml
 MText 1.0 components/MText.qml
 MediaTab 1.0 modules/dashboard/MediaTab.qml
+FocusTab 1.0 modules/dashboard/FocusTab.qml
+BarColumns 1.0 modules/dashboard/focus/BarColumns.qml
+Consistency 1.0 modules/dashboard/focus/Consistency.qml
+CountdownCard 1.0 modules/dashboard/focus/CountdownCard.qml
+CountdownEditor 1.0 modules/dashboard/focus/CountdownEditor.qml
+FocusChip 1.0 modules/dashboard/focus/FocusChip.qml
+FocusStation 1.0 modules/dashboard/focus/FocusStation.qml
+GoalCard 1.0 modules/dashboard/focus/GoalCard.qml
+PillSwitch 1.0 modules/dashboard/focus/PillSwitch.qml
+StreakCard 1.0 modules/dashboard/focus/StreakCard.qml
+StudyBreakdown 1.0 modules/dashboard/focus/StudyBreakdown.qml
+singleton ScreenTime 1.0 services/ScreenTime.qml
 NotesTab 1.0 modules/dashboard/NotesTab.qml
 MarkdownView 1.0 modules/dashboard/notes/MarkdownView.qml
 NoteCard 1.0 modules/dashboard/notes/NoteCard.qml

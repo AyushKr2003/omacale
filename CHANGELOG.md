@@ -2,6 +2,16 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.63.0 - 2026-12-24
+
+### Added
+- **dashboard**: a Focus tab with the timer and its presets, the streak and rest days, a daily goal, countdowns to dates, study time by subject, and a 16-week heatmap. Off by default: turn it on in Settings › Dashboard › Tabs › Focus
+- **dashboard**: screen time per app, in the Focus tab. Recorded only while that tab is on, kept for 30 days on this computer, and paused while the screen is locked or idle. It has its own switch in Settings › Panels › Focus timer
+
+### Fixed
+- **bar**: the active window is known right after the shell starts, instead of only once the focus moves
+- **notch**: its text no longer logs font binding loops
+
 ## 0.62.0 - 2026-12-23
 
 ### Added

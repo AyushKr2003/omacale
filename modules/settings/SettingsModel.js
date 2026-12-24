@@ -541,6 +541,7 @@ var subpages = {
       { type: "toggle", key: "dashboard.tabs.media", label: "Media" },
       { type: "toggle", key: "dashboard.tabs.performance", label: "Performance" },
       { type: "toggle", key: "dashboard.tabs.weather", label: "Weather" },
+      { type: "toggle", key: "dashboard.tabs.focus", label: "Focus", subtext: "The focus timer, study history, countdowns and screen time" },
       { type: "toggle", key: "dashboard.tabs.notes", label: "Notes", subtext: "Notes in Markdown, to-dos and daily habits" },
       { type: "section", text: "Performance widgets" },
       { type: "toggle", key: "dashboard.performance.showBattery", label: "Battery" },
@@ -689,12 +690,15 @@ var subpages = {
       { type: "toggle", key: "focus.autoPlay", label: "Start the next phase by itself", subtext: "Breaks and sessions follow each other without a press" },
       { type: "section", text: "Goals" },
       { type: "stepper", key: "focus.streakThresholdMins", label: "Day counts for the streak after", subtext: "Minutes studied", from: 5, to: 480, step: 5 },
+      { type: "stepper", key: "focus.dailyGoalMins", label: "Daily goal", subtext: "Minutes studied", from: 15, to: 960, step: 15 },
       { type: "section", text: "Subjects" },
       { type: "text", key: "focus.subjects", label: "Subjects", subtext: "Separated by commas; study time is kept for each", placeholder: "Maths, Physics" },
       { type: "section", text: "Sound and notifications" },
       { type: "toggle", key: "focus.chime", label: "Chime", subtext: "A sound when a session or break ends" },
       { type: "toggle", key: "focus.autoDnd", label: "Do not disturb while focusing", subtext: "Turned on with a session and off again after it" },
       { type: "section", text: "Where to find it" },
+      { type: "toggle", key: "dashboard.tabs.focus", label: "Dashboard tab", subtext: "The timer, study history, countdowns and screen time" },
+      { type: "toggle", key: "focus.screenTime", when: { key: "dashboard.tabs.focus", value: true }, label: "Screen time", subtext: "Keep how long each app is used, for 30 days, on this computer only" },
       { type: "toggle", key: "utilities.toggles.focus", label: "Quick toggle", subtext: "Start and pause it from the utilities drawer" },
       { type: "nav", icon: "toolbar", label: "Notch", subtext: "Shows the running timer and its buttons", page: "notch" }
     ]

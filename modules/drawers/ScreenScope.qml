@@ -191,7 +191,7 @@ Scope {
   readonly property bool drawerKeys: !popoutHeld && !barFocus && !launcher && !session && !overview && !settings
     && (sidebar || (dashboard && dashShortcut) || (utilities && utilShortcut))
   onDrawerKeysChanged: if (drawerKeys) win.primeFocus()
-  // A note or to-do open on the dashboard holds it as its shortcut would: a
+  // A note, to-do or new countdown open on the dashboard holds it as its shortcut would: a
   // hover-opened one would close, and never gets the keyboard.
   readonly property bool dashTyping: dashboard && !!dash && dash.typing
   onDashTypingChanged: if (dashTyping) dashShortcut = true

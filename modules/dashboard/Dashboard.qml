@@ -6,7 +6,7 @@ import Quickshell.Services.Mpris
 import "../.."
 
 // Caelestia dashboard: a tab bar over Dashboard / Media / Performance /
-// Weather / Notes pages, sliding horizontally between them.
+// Weather / Focus / Notes pages, sliding horizontally between them.
 Item {
   id: root
 
@@ -22,6 +22,7 @@ Item {
     { id: "media", icon: "queue_music", text: "Media", page: media },
     { id: "performance", icon: "speed", text: "Performance", page: perf },
     { id: "weather", icon: "cloud", text: "Weather", page: weather },
+    { id: "focus", icon: "timer", text: "Focus", page: focusTab },
     { id: "notes", icon: "edit_note", text: "Notes", page: notes }
   ]
   readonly property var tabs: {
@@ -44,12 +45,14 @@ Item {
   // The current tab's cursor stop, so Tab / 1..4 carry a cursor that is on
   // the tab bar along to the new tab.
   function navTabStop() { const it = tabRep.itemAt(tab); return it ? it.stop : null }
-  // A note or to-do is open to type in (NotesTab): the drawer stays out and
-  // has the keyboard. Escape takes a step back there first.
-  readonly property bool typing: page === notes && !!notes.item && notes.item.typing
-  readonly property bool inField: typing && notes.item.inField
-  function takeFocus() { return typing && notes.item.takeFocus() }
-  function back() { notes.item.back() }
+  // Something is open to type in (a note or to-do, a new countdown): the
+  // drawer stays out and has the keyboard. Escape takes a step back there
+  // first.
+  readonly property Item form: page === notes ? notes.item : page === focusTab ? focusTab.item : null
+  readonly property bool typing: !!form && form.typing
+  readonly property bool inField: typing && form.inField
+  function takeFocus() { return typing && form.takeFocus() }
+  function back() { form.back() }
   function inTabBar(item) {
     for (let p = item; p; p = p.parent) if (p === tabBar) return true
     return false
@@ -204,7 +207,13 @@ Item {
         MediaTab { id: media; visible: root.cfg.tabs.media; active: root.active && root.page === media }
         PerfTab { id: perf; visible: root.cfg.tabs.performance; active: root.active && root.page === perf }
         WeatherTab { id: weather; visible: root.cfg.tabs.weather; active: root.active && root.page === weather }
-        // Built only when it is on: most of it is text fields.
+        // Built only when they are on.
+        Loader {
+          id: focusTab
+          active: root.cfg.tabs.focus
+          visible: active
+          sourceComponent: FocusTab { active: root.active && root.page === focusTab }
+        }
         Loader {
           id: notes
           active: root.cfg.tabs.notes

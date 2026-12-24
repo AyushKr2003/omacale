@@ -48,7 +48,7 @@ Item {
   readonly property bool capsLock: Sys.capsLock
   readonly property bool numLock: Sys.numLock
 
-  readonly property string version: manifest && manifest.version ? manifest.version : "0.62.0"
+  readonly property string version: manifest && manifest.version ? manifest.version : "0.63.0"
 
   signal toggleRequested(string name, string screenName, string arg)
 
@@ -600,6 +600,8 @@ Item {
   // Loads the focus timer with the bar, so one that was running carries on
   // after a restart whether or not anything shows it.
   readonly property bool focusActive: FocusTimer.active
+  // Keeps ScreenTime going with the dashboard closed.
+  readonly property bool screenTimeOn: ScreenTime.on
 
   IpcHandler {
     target: "omacale"

@@ -40,6 +40,16 @@ QtObject {
   readonly property real progress: stopwatch ? (elapsed % (focusMins * 60)) / (focusMins * 60)
     : phaseTotal > 0 ? clamp(1 - remaining / phaseTotal, 0, 1) : 0
   readonly property string display: M.clock(stopwatch ? elapsed : remaining)
+  readonly property bool canSwitchMode: !running && phaseTickSecs === 0
+  readonly property string phaseLabel: {
+    const fresh = canSwitchMode
+    if (phase !== "focus") {
+      const name = phase === "longBreak" ? "Big break" : "Short break"
+      return running ? name : fresh ? name + " ready" : "Break paused"
+    }
+    return mode === "stopwatch" ? (running ? "Flowing" : fresh ? "Ready to flow" : "Flow paused")
+      : running ? "Focusing" : fresh ? "Ready to focus" : "Focus paused"
+  }
   readonly property string phaseIcon: phase === "focus" ? "timer" : "coffee"
 
   // Started, paused, or on to another phase.
@@ -88,6 +98,20 @@ QtObject {
     changed()
     phaseEvent()
   }
+  // Picked by hand: it waits to be started.
+  function setPhase(p) {
+    if (p === phase) return
+    if (phase === "focus") creditFocus()
+    else if (phase === "longBreak") cycleCount = 0
+    enterPhase(p, false)
+  }
+  function applyPreset(focus, rest) {
+    if (active) return
+    Config.set("focus.focusMins", focus)
+    Config.set("focus.shortBreakMins", rest)
+    mode = "timer"
+    reset()
+  }
   function skip() { if (active) leavePhase(true) }
   function reset() {
     running = false
@@ -107,7 +131,7 @@ QtObject {
     save()
   }
   function setMode(m) {
-    if (running || phaseTickSecs > 0 || (m !== "timer" && m !== "stopwatch")) return
+    if (!canSwitchMode || (m !== "timer" && m !== "stopwatch")) return
     if (m === "stopwatch") phase = "focus"
     mode = m
     syncIdle()

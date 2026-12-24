@@ -46,7 +46,7 @@ var values = {
   },
   dashboard: {
     enabled: true, showOnHover: true, clockSeconds: false, mediaGif: true, lyrics: true, visualiser: true,
-    tabs: { dashboard: true, media: true, performance: true, weather: true, notes: false },
+    tabs: { dashboard: true, media: true, performance: true, weather: true, notes: false, focus: false },
     performance: { showCpu: true, showGpu: true, showMemory: true, showStorage: true, showNetwork: true, showBattery: true }
   },
   launcher: { enabled: true, maxShown: 7, maxWallpapers: 9, actionPrefix: ">", menuPrefix: ":", vimKeybinds: false, dangerousActions: true, dragThreshold: 50, wallpaperPicker: "omacale", themePicker: "omacale", favouriteApps: [], hiddenApps: [] },
@@ -112,7 +112,7 @@ var values = {
   // The fork's focus timer (focusconfig.hpp); subjects are "a, b, c" here.
   focus: {
     focusMins: 25, shortBreakMins: 5, longBreakMins: 15, cyclesBeforeLongBreak: 4,
-    autoPlay: true, autoDnd: true, chime: true, streakThresholdMins: 30, subjects: ""
+    autoPlay: true, autoDnd: true, chime: true, streakThresholdMins: 30, dailyGoalMins: 240, subjects: "", screenTime: true
   },
   // Caelestia osdconfig.hpp. Volume and brightness keys only reach it once
   // Omarchy's own OSD has stepped aside for them (scripts/osd-handover);
