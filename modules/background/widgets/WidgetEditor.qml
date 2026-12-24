@@ -72,9 +72,9 @@ Rectangle {
         }
       }
     }
-    Head { visible: root.card.size === "1x1"; text: "Shape" }
+    Head { visible: root.card.size === "1x1" && !root.meta.plain; text: "Shape" }
     Flow {
-      visible: root.card.size === "1x1"
+      visible: root.card.size === "1x1" && !root.meta.plain
       Layout.fillWidth: true
       spacing: Tk.spacing.small
       Repeater {

@@ -451,6 +451,7 @@ Scope {
       screen: scope.screen
       barPos: scope.barPos
       barZone: scope.zoneFor(scope.barPos)
+      onDashboardRequested: tab => scope.host.toggleRequested("dashboard", scope.screen.name, tab)
     }
   }
 

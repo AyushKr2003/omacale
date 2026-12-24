@@ -2,6 +2,12 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.65.0 - 2026-12-24
+
+### Added
+- **desktop**: five more widgets: to-dos, notes, a user card, At a glance and a weather pill. To-dos can be ticked off or binned and notes browsed and pinned from the desktop; adding and editing open the dashboard's Notes tab, so those buttons need it on
+- **desktop**: the calendar widget shows how many to-dos are open
+
 ## 0.64.0 - 2026-12-24
 
 ### Added

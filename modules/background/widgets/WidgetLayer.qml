@@ -18,6 +18,7 @@ PanelWindow {
   property real zoneBottom: 0
   // Whether tiled windows cover the desktop.
   property bool covered: false
+  signal dashboardRequested(string tab)
 
   readonly property bool editing: DeskWidgets.editing
   readonly property bool shown: editing || !covered || !DeskWidgets.cfg.hideWithWindows

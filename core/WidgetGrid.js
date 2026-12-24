@@ -16,7 +16,12 @@ var TYPES = {
   battery: { label: "Battery", icon: "battery_charging_full", size: "1x1", sizes: ["1x1", "1x2", "2x2"], shape: "pill" },
   countdown: { label: "Countdown", icon: "hourglass_top", size: "1x1", sizes: ["1x1", "1x2", "2x2"], shape: "cookie9" },
   resources: { label: "Resources", icon: "memory", size: "2x1", sizes: ["2x1", "1x1", "1x2", "2x2", "1x3"], shape: "sunny" },
-  media: { label: "Media", icon: "music_note", size: "1x2", sizes: ["1x2", "1x1", "2x2", "1x3"], shape: "cookie12" }
+  media: { label: "Media", icon: "music_note", size: "1x2", sizes: ["1x2", "1x1", "2x2", "1x3"], shape: "cookie12" },
+  todo: { label: "To-dos", icon: "checklist", size: "2x1", sizes: ["2x1", "1x1", "1x2", "2x2"], shape: "cookie7" },
+  notes: { label: "Notes", icon: "sticky_note_2", size: "2x1", sizes: ["2x1", "1x1", "1x2", "2x2"], shape: "cookie4" },
+  usercard: { label: "User card", icon: "person", size: "1x2", sizes: ["1x2", "1x1", "2x2"], shape: "cookie9" },
+  atAGlance: { label: "At a glance", icon: "view_agenda", size: "1x2", sizes: ["1x2", "2x2", "1x3"], shape: "rounded", plain: true },
+  weatherPill: { label: "Weather pill", icon: "sunny", size: "1x1", sizes: ["1x1", "1x2"], shape: "rounded", plain: true, height: 64 }
 }
 
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(Math.max(lo, hi), v)) }
@@ -31,17 +36,22 @@ function sizeOf(e) {
   if (!t) return "1x1"
   return t.sizes.indexOf(e.sizeMode) >= 0 ? e.sizeMode : t.size
 }
+function heightOf(e) {
+  var t = TYPES[typeOf(e)]
+  return t && t.height ? t.height : span(rows(sizeOf(e)))
+}
 // To the nearest 5%, and to 1 when close to it.
 function itemScale(v) {
   v = clamp(Number(v) || 1, MIN_SCALE, MAX_SCALE)
   return Math.abs(v - 1) <= 0.045 ? 1 : Math.round(v * 20) / 20
 }
 function scaleOf(e) { return itemScale(e && e.options ? e.options.scale : 1) }
-// Only the one-cell tiles are shaped.
+// Only the one-cell tiles are shaped, unless the type stays plain.
 function shapeOf(e) {
-  if (sizeOf(e) !== "1x1") return "rounded"
+  var t = TYPES[typeOf(e)]
+  if (!t || t.plain || sizeOf(e) !== "1x1") return "rounded"
   var s = e.options ? e.options.outerShape : ""
-  return SHAPES.indexOf(s) >= 0 ? s : TYPES[typeOf(e)].shape
+  return SHAPES.indexOf(s) >= 0 ? s : t.shape
 }
 function placed(e) { return Number(e.x) >= 0 && Number(e.y) >= 0 }
 
@@ -64,14 +74,14 @@ function place(entries, area, columns, corner, unit) {
     if (!placed(e)) return
     // Every cell it touches, wherever it was dropped.
     var z = scaleOf(e), c = (e.x - ox) / step, r = (e.y - oy) / step
-    var w = span(cols(sizeOf(e))) * z / (CELL + GAP), h = span(rows(sizeOf(e))) * z / (CELL + GAP)
+    var w = span(cols(sizeOf(e))) * z / (CELL + GAP), h = heightOf(e) * z / (CELL + GAP)
     taken.push({ c: c, r: r, w: w, h: h })
     out[e.id] = { x: e.x, y: e.y }
   })
   on.forEach(function (e) {
     if (out[e.id]) return
     var z = scaleOf(e)
-    var w = Math.min(nc, Math.ceil(cols(sizeOf(e)) * z - 0.08)), h = Math.min(nr, Math.ceil(rows(sizeOf(e)) * z - 0.08))
+    var w = Math.min(nc, Math.ceil(cols(sizeOf(e)) * z - 0.08)), h = Math.min(nr, Math.max(1, Math.ceil(heightOf(e) * z / (CELL + GAP) - 0.08)))
     var spot = null
     // Within the wanted columns first, then anywhere.
     ;[Math.max(w, Math.min(nc, columns || 2)), nc].some(function (limit) {
@@ -84,7 +94,7 @@ function place(entries, area, columns, corner, unit) {
     if (!spot) spot = { c: right ? nc - w : 0, r: bottom ? nr - h : 0, w: w, h: h }
     taken.push(spot)
     // Against the corner's own edges.
-    var pw = span(cols(sizeOf(e))) * z * unit, ph = span(rows(sizeOf(e))) * z * unit
+    var pw = span(cols(sizeOf(e))) * z * unit, ph = heightOf(e) * z * unit
     out[e.id] = {
       x: Math.round(right ? area.right - (nc - spot.c - spot.w) * step - pw : area.left + spot.c * step),
       y: Math.round(bottom ? area.bottom - (nr - spot.r - spot.h) * step - ph : area.top + spot.r * step)

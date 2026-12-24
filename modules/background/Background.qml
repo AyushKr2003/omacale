@@ -27,6 +27,7 @@ Scope {
   // it is on.
   property real barZone: 0
   property string barPos: "left"
+  signal dashboardRequested(string tab)
   readonly property var cfg: Config.o.background
   readonly property var monitor: Hyprland.monitorFor(screen)
 
@@ -104,6 +105,7 @@ Scope {
       zoneTop: root.zoneTop
       zoneBottom: root.zoneBottom
       covered: !root.allFloating
+      onDashboardRequested: tab => root.dashboardRequested(tab)
     }
   }
 

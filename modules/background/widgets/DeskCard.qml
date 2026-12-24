@@ -20,6 +20,7 @@ Item {
   readonly property string size: G.sizeOf(entry)
   readonly property string shape: G.shapeOf(entry)
   readonly property bool shaped: shape !== "rounded"
+  readonly property bool pill: !!(G.TYPES[type] && G.TYPES[type].height)
   readonly property string style: ["glass", "blur", "material"].includes(entry.style) ? entry.style : cfg.surfaceStyle
   readonly property bool material: style === "material"
   readonly property bool locked: !DeskWidgets.editing
@@ -44,7 +45,7 @@ Item {
   property real dragX: 0
   property real dragY: 0
   width: px(G.span(G.cols(size)))
-  height: px(G.span(G.rows(size)))
+  height: px(G.heightOf(entry))
   x: dragging ? dragX : Math.round(G.clamp(home.x, area.left, area.right - width))
   y: dragging ? dragY : Math.round(G.clamp(home.y, area.top, area.bottom - height))
   z: dragging || resizing ? 3 : selected ? 2 : hover.hovered ? 1 : 0
@@ -70,7 +71,7 @@ Item {
     Rectangle {
       visible: !root.shaped
       anchors.fill: parent
-      radius: Tk.rounding.extraLarge * G.clamp(root.s, 0.8, 1.25)
+      radius: root.pill ? height / 2 : Tk.rounding.extraLarge * G.clamp(root.s, 0.8, 1.25)
       color: plateItem.plate
       border.width: 1
       border.color: plateItem.rim
@@ -98,7 +99,8 @@ Item {
   Loader {
     anchors.fill: parent
     source: ({ weather: "WeatherWidget.qml", timers: "TimerWidget.qml", calendar: "CalendarWidget.qml",
-      battery: "BatteryWidget.qml", countdown: "CountdownWidget.qml", resources: "ResourcesWidget.qml", media: "MediaWidget.qml" })[root.type] || ""
+      battery: "BatteryWidget.qml", countdown: "CountdownWidget.qml", resources: "ResourcesWidget.qml", media: "MediaWidget.qml",
+      todo: "TodoWidget.qml", notes: "NotesWidget.qml", usercard: "UserWidget.qml", atAGlance: "GlanceWidget.qml", weatherPill: "WeatherPillWidget.qml" })[root.type] || ""
     onLoaded: item.card = root
   }
   // Right click: arrange. The buttons under it keep the left one.
@@ -116,7 +118,7 @@ Item {
   Rectangle {
     visible: root.marked && !root.shaped
     anchors.fill: parent
-    radius: Tk.rounding.extraLarge * G.clamp(root.s, 0.8, 1.25)
+    radius: root.pill ? height / 2 : Tk.rounding.extraLarge * G.clamp(root.s, 0.8, 1.25)
     color: "transparent"
     border.width: 2
     border.color: Qt.alpha(Colours.m3primary, root.held ? 1 : 0.55)
@@ -180,7 +182,7 @@ Item {
       onPositionChanged: m => {
         if (!root.resizing) return
         const p = mapToItem(root.parent, m.x, m.y)
-        root.liveScale = G.itemScale(base + (p.x + p.y - from) / ((G.span(G.cols(root.size)) + G.span(G.rows(root.size))) * root.host.unit))
+        root.liveScale = G.itemScale(base + (p.x + p.y - from) / ((G.span(G.cols(root.size)) + G.heightOf(root.entry)) * root.host.unit))
       }
       onReleased: { DeskWidgets.patch(root.modelData, { options: { scale: root.liveScale === 1 ? null : root.liveScale } }); done() }
       onCanceled: done()

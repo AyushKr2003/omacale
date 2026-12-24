@@ -4,13 +4,16 @@ import Quickshell
 import "../../.."
 import "../../../core/WidgetGrid.js" as G
 
-// The fork's widgets/CalendarWidget.qml. Its count of open to-dos waits for
-// the to-do widget.
+// The fork's widgets/CalendarWidget.qml.
 Item {
   id: root
   property var card
   readonly property string dayKey: Qt.formatDate(clock.date, "yyyy-MM-dd")
   readonly property date today: new Date(dayKey + "T12:00:00")
+  onDayKeyChanged: NotesStore.refresh()
+  readonly property bool shown: !!card && !!card.host && card.host.shown && visible
+  onShownChanged: if (shown) NotesStore.refresh()
+  readonly property int openTodos: NotesStore.active.length
   property int offset: 0
   readonly property date view: new Date(today.getFullYear(), today.getMonth() + offset, 1)
   SystemClock { id: clock; precision: SystemClock.Minutes }
@@ -62,7 +65,27 @@ Item {
       Rectangle { Layout.preferredWidth: 1; Layout.fillHeight: true; Layout.margins: root.card.px(8); color: Qt.alpha(Colours.m3outlineVariant, 0.6) }
       ColumnLayout {
         spacing: root.card.px(6)
-        Line { text: "This week"; weight: Font.DemiBold; color: Colours.m3onSurfaceVariant }
+        RowLayout {
+          Layout.fillWidth: true
+          Layout.minimumWidth: 0
+          spacing: root.card.px(6)
+          Line { text: "This week"; weight: Font.DemiBold; color: Colours.m3onSurfaceVariant }
+          Rectangle {
+            visible: root.openTodos > 0
+            implicitWidth: todoCount.implicitWidth + root.card.px(12)
+            implicitHeight: root.card.px(20)
+            radius: height / 2
+            color: root.card.tone(Colours.m3secondaryContainer)
+            MText {
+              id: todoCount
+              anchors.centerIn: parent
+              text: root.openTodos + " open"
+              font.pointSize: root.card.pt(Tk.label.small)
+              weight: Font.DemiBold
+              color: Colours.m3onSecondaryContainer
+            }
+          }
+        }
         RowLayout {
           spacing: 0
           Repeater {
