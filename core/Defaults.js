@@ -129,6 +129,13 @@ var values = {
       background: { enabled: false, opacity: 0.7, blur: true },
       shadow: { enabled: true, opacity: 0.7, blur: 0.4 }
     },
+    // The fork's backgroundconfig.hpp DesktopWidgets. An entry: { id, type,
+    // enabled, x, y (-1: placed by itself), style, sizeMode, options }.
+    desktopWidgets: {
+      enabled: false, position: "top-right", columns: 2, hideWithWindows: true,
+      surfaceStyle: "glass", opacity: 0.7, blur: true, scale: 1.0,
+      entries: [{ id: "weather", enabled: true }, { id: "pomodoro", enabled: true }, { id: "calendar", enabled: true }]
+    },
     visualiser: { enabled: false, autoHide: true, blur: false, rounding: 1, spacing: 1 }
   },
   general: { clock24: true, weatherLocation: "", units: "metric" },

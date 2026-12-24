@@ -40,6 +40,7 @@ A [Caelestia](https://github.com/caelestia-dots/shell)-style desktop shell for [
 - **Workspace overview**: live previews, drag-and-drop
 - **Lock screen**: Caelestia view on Omarchy's lock
 - **Desktop clock and visualiser** (optional)
+- **Desktop widgets** (optional): weather, focus timer, calendar, battery, countdown, resources and media, moved and resized on the desktop
 - **Plugin manager**: hosts Omarchy and third-party bar widgets
 - **Keyboard-driven**: `h` `j` `k` `l`, Enter, Escape
 - **Settings app**: everything applied live
@@ -135,6 +136,7 @@ omarchy-shell omacale <launcher|dashboard|sidebar|utilities|overview|session|set
 omarchy-shell omacale <wallpapers|themes|menu|clipboard|windowInfo|barFocus>
 omarchy-shell omacale dashboardTab <dashboard|media|performance|weather|focus|notes>
 omarchy-shell omacale settingsPage <page>
+omarchy-shell omacale widgets edit|done|toggle
 omarchy-shell omacale popout <network|bluetooth|audio|battery|kblayout|lockstatus|update|activewindow>
 omarchy-shell omacale taskbarAppsStatus  # enabled state, app/pin counts and screen readiness
 omarchy-shell omacale scale <omarchy|0.5-2|50%-200%>

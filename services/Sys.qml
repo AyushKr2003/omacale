@@ -318,6 +318,7 @@ QtObject {
   readonly property string sunrise: fmtTime(sunriseIso)
   readonly property string sunset: fmtTime(sunsetIso)
   property var forecast: []
+  property var hourly: []
   readonly property string weatherLocation: Config.o.general.weatherLocation
   readonly property bool imperial: Config.o.general.units === "imperial"
   readonly property var wmoIcons: ({
@@ -361,6 +362,7 @@ QtObject {
           root.weatherIcon = root.weatherIconFor(c.weather_code, c.is_day)
           root.weatherDesc = root.wmoText[String(c.weather_code)] || "Unknown"
           root.forecast = j.daily
+          root.hourly = j.hourly || []
           if (j.daily.length) { root.sunriseIso = j.daily[0].sunrise || ""; root.sunsetIso = j.daily[0].sunset || "" }
         } catch (e) {}
       }

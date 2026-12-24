@@ -425,6 +425,18 @@ QtObject {
             property real blur: 0.4
           }
         }
+        property JsonObject desktopWidgets: JsonObject {
+          property bool enabled: false
+          property string position: "top-right"
+          property int columns: 2
+          property bool hideWithWindows: true
+          property string surfaceStyle: "glass"
+          property real opacity: 0.7
+          property bool blur: true
+          property real scale: 1.0
+          // Always replaced whole (services/DeskWidgets.qml).
+          property var entries: [{ id: "weather", enabled: true }, { id: "pomodoro", enabled: true }, { id: "calendar", enabled: true }]
+        }
         property JsonObject visualiser: JsonObject {
           property bool enabled: false
           property bool autoHide: true

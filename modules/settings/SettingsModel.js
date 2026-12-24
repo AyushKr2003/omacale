@@ -722,7 +722,7 @@ var subpages = {
   desktop: {
     title: "Desktop",
     rows: [
-      { type: "nav", icon: "monitor", label: "Screens", subtext: "Which screens show the clock and visualiser: in Display › Shell on each screen", page: "displayShell" },
+      { type: "nav", icon: "monitor", label: "Screens", subtext: "Which screens show the clock, widgets and visualiser: in Display › Shell on each screen", page: "displayShell" },
       { type: "section", text: "Desktop clock" },
       { type: "toggle", key: "background.desktopClock.enabled", label: "Desktop clock", subtext: "A large clock and date drawn on the wallpaper" },
       { type: "select", key: "background.desktopClock.position", when: { key: "background.desktopClock.enabled", value: true }, label: "Position", subtext: "Where on the screen the clock sits", options: [
@@ -744,6 +744,25 @@ var subpages = {
       { type: "toggle", key: "background.desktopClock.shadow.enabled", when: { key: "background.desktopClock.enabled", value: true }, label: "Shadow", subtext: "A soft drop shadow under the clock" },
       { type: "slider", key: "background.desktopClock.shadow.opacity", when: { key: "background.desktopClock.shadow.enabled", value: true }, label: "Shadow opacity", icon: "opacity", from: 0, to: 1, step: 0.01, unit: "%" },
       { type: "slider", key: "background.desktopClock.shadow.blur", when: { key: "background.desktopClock.shadow.enabled", value: true }, label: "Shadow blur", icon: "blur_on", from: 0, to: 1, step: 0.01, unit: "%" },
+      { type: "section", text: "Desktop widgets" },
+      { type: "toggle", key: "background.desktopWidgets.enabled", label: "Desktop widgets", subtext: "Cards on the wallpaper, such as the weather and a calendar" },
+      { type: "custom", comp: "widgetList", when: { key: "background.desktopWidgets.enabled", value: true } },
+      { type: "toggle", key: "background.desktopWidgets.hideWithWindows", when: { key: "background.desktopWidgets.enabled", value: true }, label: "Hide behind windows", subtext: "Only show them while no tiled window covers the desktop" },
+      { type: "select", key: "background.desktopWidgets.position", when: { key: "background.desktopWidgets.enabled", value: true }, label: "Corner", subtext: "Where widgets that were never moved line up from", options: [
+        { value: "top-left", label: "Top left", icon: "north_west" },
+        { value: "top-right", label: "Top right", icon: "north_east" },
+        { value: "bottom-left", label: "Bottom left", icon: "south_west" },
+        { value: "bottom-right", label: "Bottom right", icon: "south_east" }
+      ] },
+      { type: "stepper", key: "background.desktopWidgets.columns", when: { key: "background.desktopWidgets.enabled", value: true }, label: "Columns", subtext: "How many cells wide they line up", from: 1, to: 6, step: 1 },
+      { type: "slider", key: "background.desktopWidgets.scale", when: { key: "background.desktopWidgets.enabled", value: true }, label: "Scale", icon: "aspect_ratio", from: 0.7, to: 1.5, step: 0.05, unit: "x", commit: "release" },
+      { type: "select", key: "background.desktopWidgets.surfaceStyle", when: { key: "background.desktopWidgets.enabled", value: true }, label: "Card style", subtext: "What the cards are made of; each can have its own", options: [
+        { value: "glass", label: "Glass", icon: "blur_on" },
+        { value: "blur", label: "Blur", icon: "blur_linear" },
+        { value: "material", label: "Solid", icon: "rectangle" }
+      ] },
+      { type: "slider", key: "background.desktopWidgets.opacity", when: { key: "background.desktopWidgets.enabled", value: true }, label: "Card opacity", icon: "opacity", from: 0, to: 1, step: 0.01, unit: "%" },
+      { type: "toggle", key: "background.desktopWidgets.blur", when: { key: "background.desktopWidgets.enabled", value: true }, label: "Blur", subtext: "Blur the wallpaper behind glass and blur cards" },
       { type: "section", text: "Audio visualiser" },
       { type: "toggle", key: "background.visualiser.enabled", label: "Audio visualiser", subtext: "Bars rising from the bottom of the wallpaper (needs cava)" },
       { type: "toggle", key: "background.visualiser.autoHide", when: { key: "background.visualiser.enabled", value: true }, label: "Auto-hide", subtext: "Only show it while no tiled window covers the desktop" },

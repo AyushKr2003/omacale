@@ -2,6 +2,12 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.64.0 - 2026-12-24
+
+### Added
+- **desktop**: widgets on the wallpaper: weather, focus timer, calendar, battery, countdown, resources and media. Each comes in several sizes, and small ones in many shapes. Right-click one to arrange them: drag to move, drag the corner to resize, click for its options. They hide while tiled windows cover the desktop. Off by default: turn them on in Settings › Panels › Desktop
+- **ipc**: `omarchy-shell omacale widgets edit|done|toggle` to arrange them from a key
+
 ## 0.63.0 - 2026-12-24
 
 ### Added

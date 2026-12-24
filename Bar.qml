@@ -48,7 +48,7 @@ Item {
   readonly property bool capsLock: Sys.capsLock
   readonly property bool numLock: Sys.numLock
 
-  readonly property string version: manifest && manifest.version ? manifest.version : "0.63.0"
+  readonly property string version: manifest && manifest.version ? manifest.version : "0.64.0"
 
   signal toggleRequested(string name, string screenName, string arg)
 
@@ -650,6 +650,14 @@ Item {
       else if (action === "timer" || action === "stopwatch") FocusTimer.setMode(action)
       return FocusTimer.status()
     }
+    // The desktop widgets: edit | done | toggle. Answers whether they are
+    // being arranged.
+    function widgets(action: string): string {
+      if (action === "edit") DeskWidgets.arrange(true)
+      else if (action === "done") DeskWidgets.arrange(false)
+      else if (action === "toggle") DeskWidgets.arrange(!DeskWidgets.editing)
+      return JSON.stringify({ enabled: DeskWidgets.on, editing: DeskWidgets.editing, shown: DeskWidgets.ids })
+    }
     // Any bar popout by Omacale's own name (network, bluetooth, audio,
     // battery, kblayout, lockstatus, update, activewindow), opened with the
     // keyboard on the focused monitor; again closes it.
@@ -786,10 +794,13 @@ Item {
   readonly property bool clockBlur: clockCfg.background.enabled && clockCfg.background.blur
   readonly property real clockIgnoreAlpha: Math.max(0, clockCfg.background.opacity - 0.05)
   readonly property bool visBlur: Config.o.background.visualiser.blur
+  readonly property bool widgetBlur: DeskWidgets.on && DeskWidgets.cfg.blur
   function applyDesktopBlur() {
     Quickshell.execDetached(["hyprctl", "eval",
       'hl.layer_rule({ match = { namespace = "^omacale-clock$" }, blur = ' + (clockBlur ? "true" : "false") +
       ', ignore_alpha = ' + clockIgnoreAlpha.toFixed(2) + ' }); ' +
+      // Above the cards' shadow, under their thinnest plate (DeskCard).
+      'hl.layer_rule({ match = { namespace = "^omacale-widgets$" }, blur = ' + (widgetBlur ? "true" : "false") + ', ignore_alpha = 0.25 }); ' +
       'hl.layer_rule({ match = { namespace = "^omacale-visualiser$" }, blur = ' + (visBlur ? "true" : "false") +
       ', ignore_alpha = 0.5 })'])
   }
@@ -805,11 +816,12 @@ Item {
   onClockBlurChanged: applyDesktopBlur()
   onClockIgnoreAlphaChanged: if (clockBlur) applyDesktopBlur()
   onVisBlurChanged: applyDesktopBlur()
+  onWidgetBlurChanged: applyDesktopBlur()
 
   Component.onCompleted: {
     thirdPartyPlugins = collectedPlugins
     if (blur || toastBlur) applyBlur()
-    if (clockBlur || visBlur) applyDesktopBlur()
+    if (clockBlur || visBlur || widgetBlur) applyDesktopBlur()
     applyLockRule()
     // The OSD handover's clone only takes Omarchy's OSDs while this bar is
     // running in this shell (services/OsdService.qml claim()).
@@ -827,7 +839,7 @@ Item {
       if (e.name === "monitoraddedv2" && Config.o.display.quickOnConnect) connectedAsk.restart()
       if (e.name !== "configreloaded") return
       if (root.blur || root.toastBlur) root.applyBlur()
-      if (root.clockBlur || root.visBlur) root.applyDesktopBlur()
+      if (root.clockBlur || root.visBlur || root.widgetBlur) root.applyDesktopBlur()
       root.applyLockRule()
     }
   }

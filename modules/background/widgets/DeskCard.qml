@@ -1,0 +1,190 @@
+import QtQuick
+import QtQuick.Effects
+import "../../.."
+import "../../../core/WidgetGrid.js" as G
+
+// One desktop widget: its plate (the fork's WidgetCardShell/WidgetSurface)
+// and, while arranging, dragging and resizing (its WidgetWrapper).
+//
+// The fork blurs its own wallpaper item behind the plate. Omarchy draws the
+// wallpaper in another window, so the blur is Hyprland's (Bar.applyDesktopBlur)
+// and its "frosted" style, a shader over those pixels, isn't here.
+Item {
+  id: root
+
+  required property string modelData
+  property var host
+  readonly property var cfg: DeskWidgets.cfg
+  readonly property var entry: DeskWidgets.byId[modelData] || ({ id: modelData, options: {} })
+  readonly property string type: G.typeOf(entry)
+  readonly property string size: G.sizeOf(entry)
+  readonly property string shape: G.shapeOf(entry)
+  readonly property bool shaped: shape !== "rounded"
+  readonly property string style: ["glass", "blur", "material"].includes(entry.style) ? entry.style : cfg.surfaceStyle
+  readonly property bool material: style === "material"
+  readonly property bool locked: !DeskWidgets.editing
+  readonly property bool selected: DeskWidgets.selected === modelData
+
+  // ------------------------------------------------------------ for the content
+  property real liveScale: 0          // while its corner is dragged
+  readonly property real s: DeskWidgets.scale * (liveScale || G.scaleOf(entry))
+  readonly property real pad: px(shaped ? 21 : size === "2x2" ? 16 : 14)
+  function px(n) { return Math.round(Tk.px(n) * s) }
+  function pt(n) { return Math.max(6, n * s) }
+  function tone(c, strong) { return material ? c : Qt.alpha(c, strong ? (Colours.light ? 0.85 : 0.8) : Colours.light ? 0.7 : 0.6) }
+  readonly property color inner: material ? Colours.palette.m3surfaceContainerHigh : Qt.alpha(Colours.palette.m3surfaceContainerHighest, 0.5)
+  readonly property color innerStrong: material ? Colours.palette.m3surfaceContainerHighest : Qt.alpha(Colours.palette.m3surfaceContainerHighest, 0.8)
+  readonly property color track: Qt.alpha(Colours.m3onSurface, material ? 0.16 : 0.2)
+
+  // ------------------------------------------------------------ place
+  readonly property var area: host.area
+  readonly property var home: host.places[modelData] || ({ x: area.left, y: area.top })
+  property bool dragging: false
+  property bool resizing: false
+  property real dragX: 0
+  property real dragY: 0
+  width: px(G.span(G.cols(size)))
+  height: px(G.span(G.rows(size)))
+  x: dragging ? dragX : Math.round(G.clamp(home.x, area.left, area.right - width))
+  y: dragging ? dragY : Math.round(G.clamp(home.y, area.top, area.bottom - height))
+  z: dragging || resizing ? 3 : selected ? 2 : hover.hovered ? 1 : 0
+  scale: dragging ? 1.015 : 1
+  Behavior on scale { Anim { type: "fastSpatial" } }
+  Behavior on x { enabled: root.host.settled && !root.dragging; Anim {} }
+  Behavior on y { enabled: root.host.settled && !root.dragging; Anim {} }
+
+  // ------------------------------------------------------------ plate
+  Item {
+    anchors.fill: parent
+    layer.enabled: !GameMode.enabled
+    // Fainter than the alpha Hyprland starts blurring at, or the blur would
+    // reach out under the shadow.
+    layer.effect: MultiEffect { shadowEnabled: true; shadowColor: Colours.m3shadow; shadowOpacity: 0.2; shadowBlur: 0.6; shadowVerticalOffset: 4 }
+    readonly property color plate: {
+      if (root.material) return Colours.palette.m3surfaceContainer
+      const o = root.cfg.opacity
+      return Qt.alpha(Colours.palette.m3surface, root.style === "blur" ? G.clamp(o * 0.85, 0.32, 0.85) : G.clamp(o * 0.68, 0.32, 0.72))
+    }
+    readonly property color rim: Qt.alpha(root.material ? Colours.m3outlineVariant : Qt.tint(Colours.m3outlineVariant, Qt.alpha(Colours.m3onSurface, 0.24)), 0.55)
+    id: plateItem
+    Rectangle {
+      visible: !root.shaped
+      anchors.fill: parent
+      radius: Tk.rounding.extraLarge * G.clamp(root.s, 0.8, 1.25)
+      color: plateItem.plate
+      border.width: 1
+      border.color: plateItem.rim
+      Rectangle {
+        visible: root.style === "glass"
+        anchors.fill: parent
+        radius: parent.radius
+        gradient: Gradient {
+          GradientStop { position: 0; color: Qt.rgba(1, 1, 1, Colours.light ? 0.3 : 0.13) }
+          GradientStop { position: 0.4; color: Qt.rgba(1, 1, 1, Colours.light ? 0.06 : 0.03) }
+          GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.06) }
+        }
+      }
+    }
+    MShape {
+      visible: root.shaped
+      anchors.fill: parent
+      shape: root.shaped ? root.shape : "circle"
+      color: root.style === "glass" ? Qt.tint(plateItem.plate, Qt.rgba(1, 1, 1, 0.06)) : plateItem.plate
+      strokeColor: plateItem.rim
+      strokeWidth: 1
+    }
+  }
+
+  Loader {
+    anchors.fill: parent
+    source: ({ weather: "WeatherWidget.qml", timers: "TimerWidget.qml", calendar: "CalendarWidget.qml",
+      battery: "BatteryWidget.qml", countdown: "CountdownWidget.qml", resources: "ResourcesWidget.qml", media: "MediaWidget.qml" })[root.type] || ""
+    onLoaded: item.card = root
+  }
+  // Right click: arrange. The buttons under it keep the left one.
+  MouseArea {
+    anchors.fill: parent
+    enabled: root.locked
+    acceptedButtons: Qt.RightButton
+    onClicked: DeskWidgets.arrange(true)
+  }
+
+  // ------------------------------------------------------------ arranging
+  HoverHandler { id: hover; enabled: !root.locked }
+  readonly property bool marked: !locked && (hover.hovered || dragging || resizing || selected)
+  readonly property bool held: dragging || resizing || selected
+  Rectangle {
+    visible: root.marked && !root.shaped
+    anchors.fill: parent
+    radius: Tk.rounding.extraLarge * G.clamp(root.s, 0.8, 1.25)
+    color: "transparent"
+    border.width: 2
+    border.color: Qt.alpha(Colours.m3primary, root.held ? 1 : 0.55)
+  }
+  MShape {
+    visible: root.marked && root.shaped
+    anchors.fill: parent
+    shape: root.shaped ? root.shape : "circle"
+    color: "transparent"
+    strokeWidth: 2
+    strokeColor: Qt.alpha(Colours.m3primary, root.held ? 1 : 0.55)
+  }
+  MouseArea {
+    id: grip
+    property point from
+    property point start
+    anchors.fill: parent
+    visible: !root.locked
+    acceptedButtons: Qt.LeftButton | Qt.RightButton
+    preventStealing: true
+    cursorShape: root.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+    onPressed: m => { from = mapToItem(root.parent, m.x, m.y); start = Qt.point(root.x, root.y) }
+    onPositionChanged: m => {
+      if (!(m.buttons & Qt.LeftButton)) return
+      const p = mapToItem(root.parent, m.x, m.y), dx = p.x - from.x, dy = p.y - from.y
+      if (!root.dragging && Math.hypot(dx, dy) < 4) return
+      const to = root.host.magnet(root, start.x + dx, start.y + dy, !(m.modifiers & Qt.ShiftModifier))
+      root.dragX = to.x
+      root.dragY = to.y
+      root.dragging = true
+    }
+    onReleased: {
+      if (root.dragging) DeskWidgets.patch(root.modelData, { x: root.dragX, y: root.dragY })
+      else DeskWidgets.selected = root.selected ? "" : root.modelData
+      done()
+    }
+    onCanceled: done()
+    function done() { root.dragging = false; root.host.lines = ({}) }
+  }
+  Rectangle {
+    visible: !root.locked
+    opacity: root.marked ? 1 : 0
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    anchors.margins: Tk.px(6)
+    width: Tk.px(28)
+    height: width
+    radius: width / 2
+    color: root.resizing || corner.containsMouse ? Colours.m3primary : Colours.m3secondaryContainer
+    Behavior on opacity { Anim { type: "fastEffects" } }
+    MIcon { anchors.centerIn: parent; text: "open_in_full"; color: root.resizing || corner.containsMouse ? Colours.m3onPrimary : Colours.m3onSecondaryContainer }
+    MouseArea {
+      id: corner
+      property real from
+      property real base
+      anchors.fill: parent
+      hoverEnabled: true
+      preventStealing: true
+      cursorShape: Qt.SizeFDiagCursor
+      onPressed: m => { const p = mapToItem(root.parent, m.x, m.y); from = p.x + p.y; base = G.scaleOf(root.entry); root.liveScale = base; root.resizing = true }
+      onPositionChanged: m => {
+        if (!root.resizing) return
+        const p = mapToItem(root.parent, m.x, m.y)
+        root.liveScale = G.itemScale(base + (p.x + p.y - from) / ((G.span(G.cols(root.size)) + G.span(G.rows(root.size))) * root.host.unit))
+      }
+      onReleased: { DeskWidgets.patch(root.modelData, { options: { scale: root.liveScale === 1 ? null : root.liveScale } }); done() }
+      onCanceled: done()
+      function done() { root.resizing = false; root.liveScale = 0 }
+    }
+  }
+}

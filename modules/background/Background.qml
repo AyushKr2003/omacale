@@ -5,8 +5,8 @@ import Quickshell.Hyprland
 import "../.."
 
 // Caelestia modules/background/Background.qml, minus the wallpaper (Omarchy's
-// background plugin draws that): the desktop clock and the audio visualiser,
-// drawn on Hyprland's `bottom` layer, above the wallpaper and below windows.
+// background plugin draws that): the desktop clock, the
+// widgets and the audio visualiser, drawn on Hyprland's `bottom` layer, above the wallpaper and below windows.
 //
 // Caelestia puts both in one full-screen window, which costs a few full-screen
 // buffers for its whole life. Here each is a window of its own, sized to what
@@ -46,7 +46,7 @@ Scope {
 
   property bool restacking: false
   function restackClock() {
-    if (!clockLoader.item) return
+    if (!clockLoader.item && !DeskWidgets.on) return
     restacking = true
     Qt.callLater(() => restacking = false)
   }
@@ -93,12 +93,28 @@ Scope {
     }
   }
 
+  // --------------------------------------------------------- widgets
+  // Created after the visualiser, as the clock is.
+  LazyLoader {
+    active: DeskWidgets.on && !root.restacking && (!root.cfg.visualiser.enabled || visLoader.item !== null)
+    WidgetLayer {
+      screen: root.screen
+      zoneLeft: root.zoneLeft
+      zoneRight: root.zoneRight
+      zoneTop: root.zoneTop
+      zoneBottom: root.zoneBottom
+      covered: !root.allFloating
+    }
+  }
+
   // ------------------------------------------------------- visualiser
   // Caelestia Visualiser.shouldBeActive: with auto-hide, only while every
   // window on the monitor's workspace floats (an empty one included).
   readonly property bool visWanted: {
     if (!cfg.visualiser.enabled) return false
-    if (!cfg.visualiser.autoHide) return true
+    return !cfg.visualiser.autoHide || allFloating
+  }
+  readonly property bool allFloating: {
     const ws = monitor ? monitor.activeWorkspace : null
     const tl = ws && ws.toplevels ? ws.toplevels.values : []
     return tl.every(t => t.lastIpcObject && t.lastIpcObject.floating)
@@ -109,7 +125,7 @@ Scope {
   readonly property bool visParked: !visWanted && !visLinger.running
 
   // `floating` lives in lastIpcObject, which Quickshell only refreshes on request.
-  readonly property bool tracksFloating: cfg.visualiser.enabled && cfg.visualiser.autoHide
+  readonly property bool tracksFloating: (cfg.visualiser.enabled && cfg.visualiser.autoHide) || (DeskWidgets.on && cfg.desktopWidgets.hideWithWindows)
   onTracksFloatingChanged: if (tracksFloating) Hyprland.refreshToplevels()
   Component.onCompleted: if (tracksFloating) Hyprland.refreshToplevels()
   Connections {
