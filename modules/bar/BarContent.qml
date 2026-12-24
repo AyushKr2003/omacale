@@ -446,6 +446,10 @@ Item {
   // Open while the pointer is on the group; ScreenScope drives this.
   readonly property bool groupsExpanded: (!!trayE && trayE.expanded) || (!!pluginsE && pluginsE.expanded) || drawerOpen
 
+  // What needs to hear of the pointer leaving the bar, which Qt never says
+  // (ScreenScope polls the cursor meanwhile).
+  readonly property bool pointerWatched: groupsExpanded || entries().some(e => e.entryId === "logo" && e.hovered)
+
   function hoverAt(a, onBar) {
     for (const e of entries())
       if (typeof e.hoverAt === "function") e.hoverAt(a, onBar)

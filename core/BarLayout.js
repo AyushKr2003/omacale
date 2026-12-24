@@ -9,7 +9,7 @@
 var SECTIONS = ["start", "center", "end"]
 
 // Status icons, in Caelestia's order. Neighbours in one section share a pill.
-var STATUS = ["keepAwake", "update", "recording", "notifications", "lockStatus",
+var STATUS = ["keepAwake", "update", "recording", "notifications", "peripheralBattery", "lockStatus",
   "audio", "microphone", "kbLayout", "network", "bluetooth", "battery"]
 
 // key: the existing switch that shows or hides the item ("" = always shown).
@@ -26,6 +26,7 @@ var ITEMS = {
   update:        { section: "end",    label: "Omarchy update",  icon: "system_update_alt", key: "bar.status.update",        sub: "Status icon" },
   recording:     { section: "end",    label: "Recording",       icon: "fiber_manual_record", key: "",                       sub: "Shown while recording" },
   notifications: { section: "end",    label: "Notifications",   icon: "notifications",    key: "bar.status.notifications",  sub: "Status icon" },
+  peripheralBattery: { section: "end", label: "Peripheral batteries", icon: "battery_charging_full", key: "bar.status.peripheralBattery", sub: "Status icon" },
   lockStatus:    { section: "end",    label: "Caps / num lock", icon: "keyboard_capslock_badge", key: "bar.status.lockStatus", sub: "Status icon" },
   audio:         { section: "end",    label: "Volume",          icon: "volume_up",        key: "bar.status.audio",          sub: "Status icon" },
   microphone:    { section: "end",    label: "Microphone",      icon: "mic",              key: "bar.status.microphone",     sub: "Status icon" },
@@ -39,7 +40,7 @@ var ITEMS = {
 // The Settings page each built-in's gear opens ("" = none: its eye is all).
 var PAGES = {
   apps: "taskbarApps", logo: "barButtons", workspaces: "workspaces", activeWindow: "activeWindow", tray: "tray", clock: "clock",
-  keepAwake: "status", update: "status", recording: "", notifications: "status", lockStatus: "status",
+  keepAwake: "status", update: "status", recording: "", notifications: "status", peripheralBattery: "status", lockStatus: "status",
   audio: "status", microphone: "status", kbLayout: "status", network: "status", bluetooth: "status",
   battery: "status", plugins: "", power: "barButtons", overflow: ""
 }

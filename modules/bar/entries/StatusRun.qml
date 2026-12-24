@@ -99,6 +99,7 @@ Rectangle {
   property Component c_update: Component {
       MIcon {
         readonly property string popout: "update"
+        readonly property bool clickFirst: true   // Enter clicks it rather than opening the popout
         readonly property bool want: run.on("update")
         visible: want
         Layout.alignment: Qt.AlignCenter
@@ -141,6 +142,8 @@ Rectangle {
     // has a target; filled with unread notifications, outlined when empty.
   property Component c_notifications: Component {
       MIcon {
+        readonly property string popout: "notifications"
+        readonly property bool clickFirst: true
         readonly property bool want: run.on("notifications")
         visible: want
         Layout.alignment: Qt.AlignCenter
@@ -151,7 +154,38 @@ Rectangle {
         MouseArea {
           anchors.fill: parent
           cursorShape: Qt.PointingHandCursor
-          onClicked: bar.host.toggle("sidebar")
+          acceptedButtons: Qt.LeftButton | Qt.RightButton
+          onClicked: mouse => {
+            if (mouse && mouse.button === Qt.RightButton) NotifService.toggleDnd()
+            else bar.host.toggle("sidebar")
+          }
+        }
+      }
+  }
+
+    // Peripheral batteries (fork status/PeripheralBatteryStatus.qml): one icon
+    // per present non-excluded device along the bar.
+  property Component c_peripheralBattery: Component {
+      GridLayout {
+        readonly property string popout: "peripheralbattery"
+        readonly property bool want: run.on("peripheralBattery")
+        visible: want
+        Layout.alignment: Qt.AlignCenter
+        columns: bar.vertical ? 1 : -1
+        rows: bar.vertical ? -1 : 1
+        flow: bar.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
+        rowSpacing: statusCol.gapPx
+        columnSpacing: statusCol.gapPx
+        Repeater {
+          model: Peripherals.devices
+          MIcon {
+            required property var modelData
+            Layout.alignment: Qt.AlignCenter
+            animate: true
+            text: Peripherals.batteryIcon(modelData)
+            color: Peripherals.isLow(modelData) ? Colours.m3error : Colours.m3secondary
+            fill: 1
+          }
         }
       }
   }
@@ -351,7 +385,7 @@ Rectangle {
     const out = []
     for (const c of cells()) {
       const it = c.icon
-      if (it.popout && it.popout !== "update") out.push({ item: it, act: () => bar.scope.openPopoutKeys(it.popout) })
+      if (it.popout && it.clickFirst !== true) out.push({ item: it, act: () => bar.scope.openPopoutKeys(it.popout) })
       else {
         const area = [...it.children].find(k => k instanceof MouseArea)
         if (area) out.push({ item: it, act: () => { bar.scope.barFocus = false; area.clicked(null) } })

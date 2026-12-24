@@ -1,4 +1,4 @@
-// omacale:lock-view v7
+// omacale:lock-view v8
 //
 // Written into the clone of Omarchy's lock plugin by
 // scripts/lock-screen. Omarchy's own view is kept beside it as
@@ -21,8 +21,13 @@ Item {
   property string backgroundPath: ""
   property string videoPosterPath: ""
   property int backgroundVersion: 0
+  property string backgroundVersionPrefix: "v"
+  property size wallpaperDecodeSize: Qt.size(0, 0)
   property bool fingerprintConfigured: false
   property bool fingerprintUnavailable: false
+  property bool fingerprintScanning: false
+  property bool fingerprintRejected: false
+  property int fingerprintRejectCount: 0
   property bool authenticatingPassword: false
   property string failureMessage: ""
   property int failedAttempts: 0
@@ -84,12 +89,14 @@ Item {
 
   // What Omarchy's view gained after v4.0.x: the blanking pair on
   // 2026-09-09, the video poster with the OWE lock feed on 2026-09-20, the
-  // fingerprint-reader-unavailable notice by r6807.
+  // fingerprint-reader-unavailable notice by r6807, the fingerprint scan and
+  // rejection and the wallpaper cache it shares with the desktop by r9538.
   // Assigning one the installed view lacks is a load error, and a broken view
   // takes Service.qml -- and with it the lock IPC and the lock itself -- down,
   // so these are bound only where the view has them. Everything assigned
   // directly below is in every Omarchy 4 (lock-screen checks that too).
-  readonly property var stockOptional: ["displaysBlank", "fingerprintUnavailable", "powerSaverActive", "videoPosterPath"]
+  readonly property var stockOptional: ["displaysBlank", "fingerprintUnavailable", "powerSaverActive", "videoPosterPath",
+    "backgroundVersionPrefix", "wallpaperDecodeSize", "fingerprintScanning", "fingerprintRejected", "fingerprintRejectCount"]
 
   Component {
     id: stock

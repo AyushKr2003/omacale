@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.SystemTray
 import "../../.."
+import "../../../core/TitleMath.js" as TitleMath
 
 // The active window (Caelestia bar/components/ActiveWindow.qml). The entry is
 // the free space of its section; the icon and title are centred in it. With
@@ -72,7 +73,11 @@ Item {
       color: Colours.m3primary
     }
     // Caelestia ActiveWindow: two titles cross-fade when the text changes.
+    // A minor change (<= 2 edits on the full title: counter, spinner) swaps
+    // in place instead of cross-fading (the fork's ActiveWindow.qml).
     property Item current: title1
+    property bool animateTitleChange: true
+    property string lastTitle: ""
     // A step above Caelestia's body.small, which read small beside the
     // status icons. Measured with the drawn title's own font: its variable
     // axes make it wider than the family's default.
@@ -88,10 +93,17 @@ Item {
       font: title1.font
       elide: Qt.ElideRight
       elideWidth: Math.max(0, activeWin.maxLen)
-      // Cross-fade only when the title itself changes; a change in the
-      // room it has re-elides in place (Caelestia onElideWidthChanged).
+      // Cross-fade only when the full title changes by more than 2 edits;
+      // a smaller edit or a change in elideWidth updates in place.
       onTextChanged: {
         if (!title1 || !title2) return
+        const animate = TitleMath.levenshteinGreaterThan(activeWin.lastTitle, text, 2)
+        activeWin.animateTitleChange = animate
+        activeWin.lastTitle = text
+        if (!animate) {
+          activeWin.current.text = elidedText
+          return
+        }
         const next = activeWin.current === title1 ? title2 : title1
         next.text = elidedText
         activeWin.current = next
@@ -109,10 +121,16 @@ Item {
       font.letterSpacing: 1.4
       color: Colours.m3primary
       opacity: activeWin.current === t ? 1 : 0
-      Behavior on opacity { Anim { type: "effects" } }
+      Behavior on opacity { enabled: activeWin.animateTitleChange; Anim { type: "effects" } }
       transform: Rotation { angle: bar.vertical ? 90 : 0; origin.x: t.implicitHeight / 2; origin.y: t.implicitHeight / 2 }
     }
-    Title { id: title1; Component.onCompleted: text = metrics.elidedText }
+    Title {
+      id: title1
+      Component.onCompleted: {
+        text = metrics.elidedText
+        activeWin.lastTitle = metrics.text
+      }
+    }
     Title { id: title2 }
   }
 

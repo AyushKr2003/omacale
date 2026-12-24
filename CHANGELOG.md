@@ -2,6 +2,23 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.70.0 - 2026-12-24
+
+### Added
+- **bar**: a notifications popout with do not disturb, the unread count and Clear all; right-click the icon to toggle do not disturb
+- **bar**: a battery icon and popout for mice, keyboards, headsets and controllers, with a switch per device. Off by default: turn it on in Settings › Taskbar › Status icons › Peripheral batteries
+- **lock**: the password field shows when the fingerprint reader is checking a finger or didn't recognise one
+
+### Changed
+- **bar**: the audio popout has a tall volume slider beside the devices and a volume row per app; devices go by their short names
+- **bar**: tray menus and the caps / num lock popout are drawn on cards
+- **bar**: the logo reacts to hover and press, and a small change in a window title no longer fades the whole title
+
+### Fixed
+- **osd, lock**: both work again on Omarchy dev 4.6.0.r9538, which had changed the files they hook into
+- **lock**: the screen-off delay applies on that Omarchy too, and a new handover no longer needs a shell restart to show
+- **osd**: after being handed back to Omarchy, it is tried again once per Omacale version without `omacale upgrade`
+
 ## 0.69.0 - 2026-12-24
 
 ### Added

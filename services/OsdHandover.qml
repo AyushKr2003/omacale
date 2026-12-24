@@ -39,6 +39,25 @@ Handover {
   // running, so Omarchy's draws none of them.
   readonly property bool active: installed && cloneEnabled && !needsRestart
 
+  // A new Omacale version tries once more after a fallback, as the notice
+  // says (`omacale upgrade` does too, but a linked checkout never runs it).
+  // Refused again, the mark goes back, under this version.
+  property bool retrying: false
+  function maybeRetry() {
+    if (!ready || version === "" || clone !== "" || busy || retrying || fellBack
+        || !Config.o.osd.enabled || !Config.get("osd.autoFellBack"))
+      return
+    retrying = true
+    install()
+  }
+  onReadyChanged: maybeRetry()
+  onVersionChanged: maybeRetry()
+  onChanged: {
+    if (!retrying || error === "") return
+    Config.set("osd.autoFellBack", true)
+    Config.set("osd.fellBackVersion", version)
+  }
+
   // Detached and a moment late, so the restart outlives the shell it stops
   // (as scripts/lock-screen's --heal does).
   function restartShell() {

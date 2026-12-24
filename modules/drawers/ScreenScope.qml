@@ -1668,7 +1668,7 @@ Scope {
         id: pointerPoll
         interval: 350
         repeat: true
-        running: bar.groupsExpanded || notch.expanded
+        running: bar.pointerWatched || notch.expanded
         onTriggered: if (!cursorProc.running) cursorProc.running = true
       }
       Process {
@@ -1681,7 +1681,7 @@ Scope {
             const gx = Number(p[0]), gy = Number(p[1])
             if (!isFinite(gx) || !isFinite(gy)) return
             const lx = gx - scope.screen.x, ly = gy - scope.screen.y
-            if (bar.groupsExpanded) interactions.updatePointer(lx, ly)
+            if (bar.pointerWatched) interactions.updatePointer(lx, ly)
             interactions.updateNotch(lx, ly)
           }
         }

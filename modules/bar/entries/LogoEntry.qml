@@ -27,13 +27,24 @@ Item {
     value: bar.cfg.logoIcon
     size: width
     colour: Colours.m3tertiary
+    scale: area.pressed ? 0.9 : entry.hovered ? 1.12 : 1
+    Behavior on scale { Anim { type: "fastSpatial" } }
   }
   MouseArea {
+    id: area
     anchors.fill: logo
     anchors.margins: -Tk.px(4)
     cursorShape: Qt.PointingHandCursor
     acceptedButtons: Qt.LeftButton | Qt.RightButton
     onClicked: e => bar.host.toggle(e.button === Qt.RightButton ? "settings" : "launcher")
+  }
+
+  // Through hoverAt, not containsMouse: Qt never sees the pointer leave the
+  // bar, and the logo would stay grown (BarContent.pointerWatched polls it).
+  property bool hovered: false
+  function hoverAt(a, onBar) {
+    const p = shown ? bar.pointAlong(bar.pointOn(logo, a)) : -1
+    hovered = onBar && p >= -Tk.px(4) && p <= bar.alen(logo) + Tk.px(4)
   }
 
   function navStops() {

@@ -138,7 +138,7 @@ omarchy-shell omacale <wallpapers|themes|menu|clipboard|windowInfo|barFocus>
 omarchy-shell omacale dashboardTab <dashboard|media|performance|weather|focus|notes>
 omarchy-shell omacale settingsPage <page>
 omarchy-shell omacale widgets edit|done|toggle
-omarchy-shell omacale popout <network|bluetooth|audio|battery|kblayout|lockstatus|update|activewindow>
+omarchy-shell omacale popout <network|bluetooth|audio|battery|kblayout|lockstatus|update|activewindow|notifications|peripheralbattery>
 omarchy-shell omacale taskbarAppsStatus  # enabled state, app/pin counts and screen readiness
 omarchy-shell omacale scale <omarchy|0.5-2|50%-200%>
 omarchy-shell omacale toast <info|success|warning|error> <title> <message> <icon>

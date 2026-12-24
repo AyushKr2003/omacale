@@ -44,6 +44,10 @@ Item {
   readonly property bool authenticating: (view ? view.authenticatingPassword : false) || passwordSent
   readonly property bool inputEnabled: view ? view.inputEnabled : false
   readonly property bool fingerprint: view ? view.fingerprintConfigured : false
+  // The reader is matching a finger, or has just refused one (Omarchy's
+  // Service.qml since r9538; a wrapper without them reads as neither).
+  readonly property bool fingerprintScanning: !!view && view.fingerprintScanning === true
+  readonly property bool fingerprintRejected: !!view && view.fingerprintRejected === true
   readonly property int failedAttempts: view ? view.failedAttempts : 0
   readonly property string failureMessage: view ? view.failureMessage : ""
 

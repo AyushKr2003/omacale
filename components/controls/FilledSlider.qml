@@ -12,6 +12,10 @@ T.Slider {
   required property string icon
   property real oldValue
   property bool initialized
+  // A click on the handle that didn't drag it (the audio popout mutes with
+  // it). Told apart here: a handler laid over the handle keeps the drag.
+  signal iconTapped()
+  property bool tapping
 
   orientation: Qt.Vertical
 
@@ -99,7 +103,12 @@ T.Slider {
     }
   }
 
-  onPressedChanged: handle.moving = pressed
+  onPressedChanged: {
+    handle.moving = pressed
+    if (pressed) tapping = handleInteraction.containsMouse
+    else if (tapping) { tapping = false; iconTapped() }
+  }
+  onMoved: tapping = false
 
   onValueChanged: {
     if (!initialized) {

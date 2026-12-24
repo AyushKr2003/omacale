@@ -7,13 +7,14 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import Quickshell.Services.UPower
 import Quickshell.Bluetooth
-import Quickshell.Services.Pipewire
 import Quickshell.Networking
 import "../.."
 
 // Contents of the bar popouts (network, Wi-Fi password, bluetooth, battery,
-// keyboard layouts, lock status, tray menus, active-window preview, and the
-// window info panel it detaches into). Sized by the current page.
+// audio, keyboard layouts, lock status, notifications, peripheral batteries,
+// tray menus, active-window preview, and the window info panel it detaches
+// into). The audio, lock status, notification, peripheral battery and tray
+// pages are in popouts/. Sized by the current page.
 Item {
   id: root
 
@@ -41,7 +42,8 @@ Item {
   // while the popout resizes around them.
   readonly property var pages: ({
     appgroup: appgroup, appmenu: appmenu, network: network, wirelesspassword: wirelesspassword, bluetooth: bluetooth, battery: battery, audio: audio,
-    kblayout: kblayout, lockstatus: lockstatus, update: update, traymenu: traymenu, activewindow: activewindow, winfo: winfo
+    kblayout: kblayout, lockstatus: lockstatus, update: update, traymenu: traymenu, activewindow: activewindow, winfo: winfo,
+    notifications: notifications, peripheralbattery: peripheralbattery
   })
   Component {
     id: appmenu
@@ -316,29 +318,6 @@ Item {
     Layout.topMargin: Tk.spacing.small
     color: Colours.m3onSurfaceVariant
   }
-  // Caelestia's popout footer: a full-width IconTextButton in primaryContainer
-  // with extraSmall vertical padding.
-  component WideButton: Rectangle {
-    id: wb
-    property string icon
-    property string label
-    signal clicked()
-    Layout.fillWidth: true
-    Layout.topMargin: Tk.spacing.medium
-    implicitHeight: wbRow.implicitHeight + Tk.padding.extraSmall * 2
-    radius: wbState.pressed ? Tk.rounding.small : height / 2
-    color: Colours.m3primaryContainer
-    Behavior on radius { Anim { type: "effects" } }
-    StateLayer { id: wbState; color: Colours.m3onPrimaryContainer; onClicked: wb.clicked() }
-    RowLayout {
-      id: wbRow
-      anchors.centerIn: parent
-      spacing: Tk.spacing.small
-      MIcon { text: wb.icon; size: Math.round(Tk.body.small * 1.2); color: Colours.m3onPrimaryContainer }
-      MText { Layout.topMargin: 1; text: wb.label; color: Colours.m3onPrimaryContainer }
-    }
-  }
-
   // ------------------------------------------------------------ network
   // Caelestia PR #2149 popouts/Network.qml: a header card (icon, status,
   // switch), the networks as joined rows in a list that scrolls past 5, and
@@ -695,58 +674,18 @@ Item {
   // -------------------------------------------------------------- audio
   Component {
     id: audio
-    ColumnLayout {
-      width: Tk.sizes.audioWidth
-      spacing: Tk.spacing.medium
-      readonly property var sink: Pipewire.defaultAudioSink
-      readonly property var nodes: Pipewire.nodes.values.filter(n => n.audio && !n.isStream)
-      function navText(t) { if (t === "m" && sink && sink.audio) sink.audio.muted = !sink.audio.muted }
-      PwObjectTracker { objects: [sink] }
-      component Radio: RowLayout {
-        id: rb
-        property string label
-        property bool checked
-        signal clicked()
-        Layout.fillWidth: true
-        spacing: Tk.spacing.medium
-        Rectangle {
-          width: Tk.px(20); height: Tk.px(20); radius: width / 2
-          color: "transparent"
-          border.width: 2
-          border.color: rb.checked ? Colours.m3primary : Colours.m3onSurfaceVariant
-          Behavior on border.color { CAnim {} }
-          Rectangle { anchors.centerIn: parent; width: Tk.px(8); height: Tk.px(8); radius: width / 2; color: Colours.m3primary; opacity: rb.checked ? 1 : 0; Behavior on opacity { Anim { type: "effects" } } }
-          Item { anchors.fill: parent; anchors.margins: -Tk.padding.small; property real radius: width / 2
-            StateLayer { color: rb.checked ? Colours.m3onSurface : Colours.m3primary; onClicked: rb.clicked() } }
-        }
-        // A RadioButton: the label selects too, not only the circle.
-        MText { Layout.fillWidth: true; text: rb.label; elide: Text.ElideRight; TapHandler { onTapped: rb.clicked() } }
-      }
-      Heading { text: "Output device" }
-      Repeater {
-        model: parent.nodes.filter(n => n.isSink)
-        Radio { required property var modelData; label: modelData.description || modelData.name; checked: Pipewire.defaultAudioSink === modelData; onClicked: Pipewire.preferredDefaultAudioSink = modelData }
-      }
-      Heading { text: "Input device" }
-      Repeater {
-        model: parent.nodes.filter(n => !n.isSink)
-        Radio { required property var modelData; label: modelData.description || modelData.name; checked: Pipewire.defaultAudioSource === modelData; onClicked: Pipewire.preferredDefaultAudioSource = modelData }
-      }
-      Heading { text: sink && sink.audio ? (sink.audio.muted ? "Volume (muted)" : "Volume (" + Math.round(sink.audio.volume * 100) + "%)") : "Volume" }
-      MSlider {
-        Layout.fillWidth: true
-        implicitHeight: Tk.padding.medium * 3
-        value: sink && sink.audio ? sink.audio.volume : 0
-        onMoved: v => { if (sink && sink.audio) { sink.audio.muted = false; sink.audio.volume = v } }
-        // Caelestia wraps the slider in a wheel area: a step per notch.
-        WheelHandler {
-          acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-          onWheel: e => Quickshell.execDetached(["omarchy-audio-output-volume", (e.angleDelta.y > 0 ? "+" : "-") + Config.o.services.volumeStep])
-        }
-      }
-      // Caelestia pads the audio popout by padding.medium below its layout.
-      WideButton { Layout.bottomMargin: Tk.padding.medium; icon: "settings"; label: "Open settings"; onClicked: { root.host.toggle("settings", "audio"); root.closeRequested() } }
-    }
+    AudioPopout { popouts: root }
+  }
+
+  // ------------------------------------------- notifications, peripherals
+  // The pages of the bar's notification and peripheral battery icons.
+  Component {
+    id: notifications
+    Notifications { popouts: root }
+  }
+  Component {
+    id: peripheralbattery
+    PeripheralBattery { popouts: root }
   }
 
   // ---------------------------------------------------------- bluetooth
@@ -1298,11 +1237,7 @@ Item {
   // -------------------------------------------------------- lock status
   Component {
     id: lockstatus
-    ColumnLayout {
-      spacing: Tk.spacing.small
-      MText { text: root.host.capsLock ? "Caps lock enabled" : "Caps lock disabled" }
-      MText { text: root.host.numLock ? "Num lock enabled" : "Num lock disabled" }
-    }
+    LockStatus { popouts: root }
   }
 
   // ------------------------------------------------------ system update
@@ -1317,7 +1252,7 @@ Item {
         model: UpdateService.lines
         Sub { required property string modelData; text: modelData }
       }
-      WideButton {
+      PopoutButton {
         icon: UpdateService.running ? "downloading" : "system_update_alt"
         label: UpdateService.running ? "Updating..." : "Update"
         onClicked: if (!UpdateService.running) UpdateService.update()
@@ -1326,173 +1261,11 @@ Item {
   }
 
   // ---------------------------------------------------------- tray menu
+  // The fork's grouped cards (popouts/TrayMenu.qml); the keyboard functions
+  // the key cursor calls are the page's own.
   Component {
     id: traymenu
-    Item {
-     implicitWidth: stack.currentItem ? stack.currentItem.implicitWidth : 0
-     implicitHeight: stack.currentItem ? stack.currentItem.implicitHeight : 0
-     // Keys (from the bar focus mode, Menu / Shift+F10 on a tray item):
-     // Right opens a submenu, Left goes back, a letter jumps to the next
-     // entry starting with it.
-     function navHorizontal(dx) {
-       const entry = root.nearest(root.cursor, "navLabelText")
-       if (dx > 0 && entry && entry.modelData.hasChildren) { root.cursor.navActivate(); return true }
-       if (dx < 0 && stack.depth > 1) { stack.pop(); return true }
-       return false
-     }
-     function navText(t) {
-       const ts = root.navTargets()
-       const from = Math.max(0, ts.indexOf(root.cursor))
-       const want = t.toLowerCase()
-       for (let k = 1; k <= ts.length; k++) {
-         const i = (from + k) % ts.length
-         const entry = root.nearest(ts[i], "navLabelText")
-         if (entry && entry.navLabelText().toLowerCase().startsWith(want)) { root.cursorIndex = i; root.setCursor(ts[i]); return }
-       }
-     }
-     StackView {
-      id: stack
-      anchors.fill: parent
-      // A new page: the cursor starts again on its first entry.
-      onDepthChanged: root.resetCursor()
-      initialItem: menuPage.createObject(null, { handle: root.trayItem ? root.trayItem.menu : null })
-      pushEnter: null; pushExit: null; popEnter: null; popExit: null
-      replaceEnter: null; replaceExit: null
-
-      // Hovering another tray icon keeps the page loaded (the name stays
-      // "traymenu"), and initialItem is read only once: start over on the
-      // new item's menu.
-      Connections {
-        target: root
-        function onTrayItemChanged() {
-          stack.replace(null, menuPage.createObject(null, { handle: root.trayItem ? root.trayItem.menu : null }))
-        }
-      }
-
-      Component {
-        id: menuPage
-        // Caelestia TrayMenu.qml SubMenu.
-        Item {
-          id: page
-          property var handle
-          property bool isSub: false
-          readonly property bool hasChildren: opener.children.values.some(e => !e.isSeparator)
-          property bool shown: false
-          readonly property real padding: Tk.padding.small
-          readonly property real spacing: Tk.spacing.small
-          // A menu with nothing in it collapses the popout, as Caelestia's
-          // (its size cancels the popout's padding).
-          implicitWidth: hasChildren ? Tk.sizes.trayMenuWidth + padding * 2 : -Tk.padding.large * 2
-          implicitHeight: hasChildren ? col.implicitHeight : -Tk.padding.large * 2
-          // Each page pops in: fade on DefaultEffects, scale 0.8 -> 1.
-          opacity: shown ? 1 : 0
-          scale: shown ? 1 : 0.8
-          Component.onCompleted: shown = true
-          StackView.onActivating: shown = true
-          StackView.onDeactivating: shown = false
-          Behavior on opacity { Anim { type: "effects" } }
-          Behavior on scale { Anim {} }
-          QsMenuOpener { id: opener; menu: page.handle }
-
-          Column {
-            id: col
-            padding: page.padding
-            spacing: page.spacing
-            Repeater {
-              model: opener.children
-              Item {
-                id: entry
-                required property var modelData
-                // Menu text without its mnemonic markers (_File, &File).
-                function navLabelText() { return String(modelData.text || "").replace(/[_&]/g, "") }
-                width: Tk.sizes.trayMenuWidth
-                height: modelData.isSeparator ? 1 : label.implicitHeight
-                Rectangle {
-                  visible: entry.modelData.isSeparator
-                  anchors.fill: parent
-                  color: Colours.m3outlineVariant
-                }
-                Item {
-                  visible: !entry.modelData.isSeparator
-                  anchors.fill: parent
-                  StateLayer {
-                    // The veil overhangs the row (Caelestia's negative margins).
-                    anchors.margins: -Tk.padding.extraSmall / 2
-                    anchors.leftMargin: -Tk.padding.small
-                    anchors.rightMargin: -Tk.padding.small
-                    radius: Tk.rounding.full
-                    disabled: !entry.modelData.enabled
-                    onClicked: {
-                      if (entry.modelData.hasChildren) stack.push(menuPage.createObject(null, { handle: entry.modelData, isSub: true }))
-                      else { entry.modelData.triggered(); root.closeRequested() }
-                    }
-                  }
-                  Image {
-                    id: eIcon
-                    anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: entry.modelData.icon ? label.implicitHeight : 0
-                    height: width
-                    source: entry.modelData.icon
-                    sourceSize.width: Tk.px(48); sourceSize.height: Tk.px(48)
-                    asynchronous: true
-                  }
-                  MText {
-                    id: label
-                    anchors.left: eIcon.right
-                    anchors.leftMargin: eIcon.width ? Tk.spacing.medium : 0
-                    anchors.right: chev.visible ? chev.left : parent.right
-                    anchors.rightMargin: chev.visible ? Tk.spacing.medium : 0
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: entry.modelData.text
-                    elide: Text.ElideRight
-                    color: entry.modelData.enabled ? Colours.m3onSurface : Colours.m3outline
-                  }
-                  // Caelestia draws only the submenu chevron; a checked entry
-                  // also gets its mark here, so the state isn't lost.
-                  MIcon {
-                    id: chev
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: entry.modelData.hasChildren || entry.modelData.checkState === Qt.Checked
-                    text: entry.modelData.hasChildren ? "chevron_right" : "check"
-                    color: entry.modelData.enabled ? Colours.m3onSurface : Colours.m3outline
-                  }
-                }
-              }
-            }
-            // Back, under the entries: a secondary pill that overhangs its
-            // text (more on the right), spacing.extraSmall below the last row.
-            Item {
-              visible: page.isSub
-              width: back.implicitWidth
-              height: visible ? back.implicitHeight + Tk.spacing.extraSmall : 0
-              Item {
-                anchors.bottom: parent.bottom
-                width: back.implicitWidth
-                height: back.implicitHeight
-                Rectangle {
-                  anchors.fill: parent
-                  anchors.margins: -Tk.padding.extraSmall / 2
-                  anchors.leftMargin: -Tk.padding.small
-                  anchors.rightMargin: -Tk.padding.large
-                  radius: Tk.rounding.full
-                  color: Colours.m3secondaryContainer
-                  StateLayer { color: Colours.m3onSecondaryContainer; onClicked: stack.pop() }
-                }
-                Row {
-                  id: back
-                  anchors.verticalCenter: parent.verticalCenter
-                  MIcon { anchors.verticalCenter: parent.verticalCenter; text: "chevron_left"; color: Colours.m3onSecondaryContainer }
-                  MText { anchors.verticalCenter: parent.verticalCenter; text: "Back"; color: Colours.m3onSecondaryContainer }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-    }
+    TrayMenu { popouts: root }
   }
 
   // ------------------------------------------------------ active window

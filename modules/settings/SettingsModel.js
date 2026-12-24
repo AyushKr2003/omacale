@@ -592,7 +592,9 @@ var subpages = {
       { type: "toggle", key: "bar.status.battery", label: "Battery / power profile" },
       { type: "toggle", key: "bar.status.keepAwake", label: "Keep awake", subtext: "Coffee icon while keep awake is on" },
       { type: "toggle", key: "bar.status.update", label: "Omarchy updates", subtext: "Shown while an Omarchy update is pending; click runs omarchy update" },
-      { type: "toggle", key: "bar.status.notifications", label: "Notifications", subtext: "Unread count and do-not-disturb state; click opens the sidebar" },
+      { type: "toggle", key: "bar.status.notifications", label: "Notifications", subtext: "Click opens the sidebar; right click toggles do not disturb" },
+      { type: "toggle", key: "bar.status.peripheralBattery", label: "Peripheral batteries", subtext: "Mice, keyboards, headsets and controllers" },
+      { type: "custom", comp: "peripheralList", when: { key: "bar.status.peripheralBattery", value: true } },
       { type: "section", text: "Behaviour" },
       { type: "toggle", key: "bar.popouts.statusIcons", label: "Popout on hover", subtext: "Show a details popout when hovering the status icons" }
     ]

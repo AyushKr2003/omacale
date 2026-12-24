@@ -105,7 +105,9 @@ Rectangle {
           return "lock"
         }
         fill: root.showPassword ? 1 : 0
-        color: Colours.m3onSurfaceVariant
+        color: root.showPassword ? Colours.m3onSurfaceVariant
+          : root.lock.fingerprintRejected ? Colours.m3error
+          : root.lock.fingerprintScanning ? Colours.m3primary : Colours.m3onSurfaceVariant
         size: Tk.iconSize.medium * root.centerScale
 
         StateLayer {
@@ -154,6 +156,10 @@ Rectangle {
         text: {
           if (root.authenticating)
             return "Loading..."
+          if (root.lock.fingerprintRejected)
+            return "Fingerprint not recognised"
+          if (root.lock.fingerprintScanning)
+            return "Checking fingerprint..."
           if (root.lock.fingerprint)
             return "Enter your password or touch the sensor"
           return "Enter your password"

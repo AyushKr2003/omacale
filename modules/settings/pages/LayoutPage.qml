@@ -103,6 +103,7 @@ Item {
       lockStatus: "shows only while Caps or Num Lock is on",
       microphone: "shows only while an app uses the microphone",
       bluetooth: "shows only while a device is connected",
+      peripheralBattery: "shows only when a peripheral battery is connected",
       tray: "shows only when an app is in the tray",
       plugins: "shows only when the pill has widgets"
     }

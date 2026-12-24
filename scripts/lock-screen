@@ -46,6 +46,7 @@ keep running a clone of the old one.
                          worse than one with the stock lock screen
 """
 
+import getpass
 import json
 import os
 import re
@@ -59,7 +60,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, HERE)
 import handover  # noqa: E402
 
-MARKER = "omacale:lock-view v7"
+MARKER = "omacale:lock-view v8"
 
 # The stock lock Service.qml files the wrapper has been verified against
 # (sha256). Anything else is refused and the lock stays Omarchy's own until an
@@ -79,6 +80,9 @@ VERIFIED_SERVICES = {
     # Omarchy dev, 2f5ef897e: PAM settles once, lockIdleMonitor blanks after
     # quiet input (bound keys never reach the lock surface)
     "51707693351f7d9b5204d2ed5b75a88c7a1cbc7ce79b9c20cbe3767132e02b57",
+    # Omarchy dev, 4.6.0.r9538 (88171d0): fingerprint scan / reject feedback,
+    # blanks only once input is idle, wallpaper cache shared with the desktop
+    "d9e2dc6362713fa54935a120fb35b5a166958112ed5407539c0340bba5975128",
 }
 
 HOME = os.path.expanduser("~")
@@ -282,13 +286,22 @@ def install(restart=False, heal=False):
 
     target = clone_dir()
     if target is None:
-        proc = run(["omarchy-plugin-clone", SOURCE_ID])
-        if proc.returncode != 0:
-            fail(proc.stderr.strip() or "omarchy plugin clone failed")
-        target = clone_dir()
-        if target is None:
-            fail("the cloned lock plugin was not found after cloning")
-        print(f"cloned {SOURCE_ID} to {target}")
+        # Placed already patched: `omarchy plugin clone` enables its copy at
+        # once, and the shell keeps that stock compilation until it restarts
+        # (handover.place_clone).
+        clone_id = f"{os.environ.get('USER') or getpass.getuser()}.lock"
+        try:
+            handover.place_clone(
+                PLUGINS_DIR, clone_id,
+                handover.clone_manifest(STOCK_DIR, SOURCE_ID, clone_id), desired_tree(template_qml),
+            )
+        except (OSError, ValueError) as e:
+            fail(f"could not write the clone: {e}")
+        error = handover.enable_clone(clone_id)
+        if error:
+            fail(f"{error}; the clone is in place but not enabled (lock-screen remove takes it out)")
+        target = os.path.join(PLUGINS_DIR, clone_id)
+        print(f"cloned {SOURCE_ID} to {target}, with Omacale's view")
 
     # Omarchy's plugin, verbatim: rebuilt every run so the clone follows
     # `omarchy update` instead of freezing at the version it was cloned from.
@@ -313,7 +326,7 @@ def install(restart=False, heal=False):
     return 0
 
 
-def plan(target, template_qml):
+def desired_tree(template_qml):
     """The clone as it should be: stock, with the view renamed and our
     wrapper in its place."""
     tree = handover.stock_tree(STOCK_DIR)
@@ -323,7 +336,11 @@ def plan(target, template_qml):
     if "Service.qml" in tree:
         tree["Service.qml"] = patch_blank(tree["Service.qml"])
     tree["LockView.qml"] = template_qml.encode()
-    return handover.Plan(STOCK_DIR, target, tree)
+    return tree
+
+
+def plan(target, template_qml):
+    return handover.Plan(STOCK_DIR, target, desired_tree(template_qml))
 
 
 # --------------------------------------------------- the screen-off setting
@@ -352,6 +369,8 @@ BLANK_SETTING = """
       } catch (e) {}
       if (ms === root.omacaleBlankMs) return
       root.omacaleBlankMs = ms
+      // Stopped first: newer services keep a longer countdown that is running.
+      idleBlankTimer.stop()
       if (root.lockRequested && !root.authenticatingPassword) root.armBlankTimer()
     }
     onLoadFailed: root.omacaleBlankMs = 5000
@@ -361,6 +380,23 @@ BLANK_SETTING = """
 
 # (anchor, replacement) per upstream shape of armBlankTimer, newest first.
 BLANK_PATCHES = [
+    # dev r9538: armBlankTimer(delayMs) keeps a longer countdown that is still
+    # running, and gives a slept-through one the resume run-up. Only the length
+    # it aims for changes; the rest of the function stays upstream's.
+    (
+        """  function armBlankTimer(delayMs) {
+    var now = Date.now()
+    var targetMs = delayMs || idleBlankTimer.idleMs
+""",
+        BLANK_SETTING.lstrip("\n") + """
+  function armBlankTimer(delayMs) {
+    // omacale:blank-after
+    var ms = root.omacaleBlankMs
+    if (ms <= 0) { idleBlankTimer.stop(); return }
+    var now = Date.now()
+    var targetMs = Math.max(ms, delayMs || 0)
+""",
+    ),
     # dev r7530+: armBlankTimer(delayMs), a 15s run-up after a resume
     # (idleBlankTimer.resumeMs). That run-up stays the floor, so a resume
     # never blanks sooner than upstream wants; 0 still never blanks.

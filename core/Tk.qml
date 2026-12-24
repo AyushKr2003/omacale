@@ -130,6 +130,9 @@ QtObject {
     readonly property int bluetoothWidth: tk.px(320)
     readonly property int trayMenuWidth: tk.px(300)
     readonly property int kbLayoutWidth: tk.px(320)
+    readonly property int lockStatusWidth: tk.px(300)
+    readonly property int notificationsWidth: tk.px(300)
+    readonly property int peripheralBatteryWidth: tk.px(300)
     readonly property int windowPreviewSize: tk.px(400)
     // Caelestia WInfoTokens (tokens.hpp): the detached window info panel.
     readonly property real winfoHeightMult: 0.7

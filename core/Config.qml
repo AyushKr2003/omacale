@@ -207,6 +207,7 @@ QtObject {
           property bool network: true
           property bool bluetooth: true
           property bool battery: true
+          property bool peripheralBattery: false
           property bool keepAwake: true
           property bool update: true
           property bool notifications: true
@@ -214,6 +215,7 @@ QtObject {
           property bool microphoneInUseOnly: false
           property bool kbLayout: false
         }
+        property list<string> peripheralBatteryExcluded: []
         property JsonObject popouts: JsonObject {
           property bool statusIcons: true
           property bool tray: true

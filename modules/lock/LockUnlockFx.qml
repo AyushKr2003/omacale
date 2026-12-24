@@ -65,6 +65,8 @@ PanelWindow {
     property bool authenticating: true
     property bool inputEnabled: false
     property bool fingerprint: false
+    property bool fingerprintScanning: false
+    property bool fingerprintRejected: false
     property int failedAttempts: 0
     property string failureMessage: ""
     function wake() {

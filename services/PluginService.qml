@@ -63,6 +63,7 @@ QtObject {
     case "lockStatus": return st.lockStatus && (Sys.capsLock || Sys.numLock)
     case "microphone": return st.microphone && (!st.microphoneInUseOnly || AudioService.capturing)
     case "bluetooth": return st.bluetooth && (!st.bluetoothConnectedOnly || Bluetooth.devices.values.some(d => d.connected))
+    case "peripheralBattery": return st.peripheralBattery && Peripherals.devices.length > 0
     default: return !!st[id]
     }
   }

@@ -13,7 +13,7 @@ function test(name, fn) {
 // Values made inside the vm context have its own Array prototype: compare plain copies.
 const plain = v => JSON.parse(JSON.stringify(v))
 const eq = (a, b) => assert.deepStrictEqual(plain(a), plain(b))
-const DEF_END = ["overflow", "plugins", "tray", "clock", "keepAwake", "update", "recording", "notifications", "lockStatus",
+const DEF_END = ["overflow", "plugins", "tray", "clock", "keepAwake", "update", "recording", "notifications", "peripheralBattery", "lockStatus",
   "audio", "microphone", "kbLayout", "network", "bluetooth", "battery", "power"]
 
 test("defaults are today's order", () => eq(B.defaults(), { start: ["logo", "workspaces", "apps"], center: ["activeWindow"], end: DEF_END, removed: [], drawer: [] }))
@@ -21,7 +21,7 @@ test("nothing saved resolves to defaults", () => eq(B.resolve(undefined, []), B.
 test("empty lists resolve to defaults", () => eq(B.resolve({ start: [], center: [], end: [] }, []), B.defaults()))
 test("a saved order is kept", () => {
   const saved = { start: ["logo", "workspaces", "apps", "network", "bluetooth"], center: ["clock"], end: ["overflow", "activeWindow", "plugins", "tray",
-    "keepAwake", "update", "recording", "notifications", "lockStatus", "audio", "microphone", "kbLayout", "battery", "power"], removed: [], drawer: [] }
+    "keepAwake", "update", "recording", "notifications", "peripheralBattery", "lockStatus", "audio", "microphone", "kbLayout", "battery", "power"], removed: [], drawer: [] }
   eq(B.resolve(saved, []), saved)
 })
 test("unknown ids and junk are dropped", () => {
@@ -36,6 +36,11 @@ test("duplicates keep the first place", () => {
 test("a missing built-in returns after its default predecessor", () => {
   const end = DEF_END.filter(i => i !== "network")
   const r = B.resolve({ start: ["logo", "workspaces", "apps"], center: ["activeWindow"], end }, [])
+  eq(r.end, DEF_END)
+})
+test("an older saved layout gains peripheralBattery right after notifications", () => {
+  const oldEnd = DEF_END.filter(i => i !== "peripheralBattery")
+  const r = B.resolve({ start: ["logo", "workspaces", "apps"], center: ["activeWindow"], end: oldEnd }, [])
   eq(r.end, DEF_END)
 })
 test("a missing built-in with no predecessor present goes first", () => {
@@ -205,7 +210,7 @@ test("render puts the drawer next to the chevron, before it in the end section",
 test("render folds shown icons past the limit, keeping the clock and power", () => {
   const r = B.render(B.defaults(), 3, id => id !== "recording")
   const folded = r.end.filter(x => x.drawer).map(x => x.id)
-  eq(folded, ["update", "notifications", "lockStatus", "audio", "microphone", "kbLayout", "network", "bluetooth", "battery"])
+  eq(folded, ["update", "notifications", "peripheralBattery", "lockStatus", "audio", "microphone", "kbLayout", "network", "bluetooth", "battery"])
   eq(r.end.filter(x => !x.drawer)[0].id, "overflow"); assert.ok(r.end.find(x => x.id === "clock" && !x.drawer)); assert.ok(r.end.find(x => x.id === "power" && !x.drawer))
 })
 test("without the chevron on the bar the drawer isn't drawn", () => {
