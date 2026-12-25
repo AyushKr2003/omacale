@@ -45,6 +45,27 @@ Item {
   // The bar's breadth in px, for the host (Omarchy's notification service sizes
   // itself around a visible bar with it).
   readonly property int barSize: barHidden ? 0 : Tk.barZone
+  // Each screen's thickness on the host's edge (`position`), by screen name:
+  // Omarchy 4.6 reads it through `screenBarSizes` (PluginBarStateApi.barSizes,
+  // for plugins that place their own windows) and `barSizeFor` (PopupCard,
+  // KeyboardPanel). A screen whose bar is on another edge, excluded or hidden
+  // still has the edge gap (border, or island gap in island mode) there.
+  readonly property var screenBarSizes: {
+    const sizes = ({})
+    const positions = Screens.positionsFrom(Config.o.bar.screenPositions)
+    const connected = Quickshell.screens.map(s => s.name)
+    for (let i = 0; i < connected.length; i++) {
+      const name = connected[i]
+      const own = !root.barHidden && Screens.barOn(name, Config.o.bar.excludedScreens, connected)
+        && Screens.edgeFor(name, positions, root.position) === root.position
+      sizes[name] = own ? Tk.barZone : Tk.edgeGap
+    }
+    return sizes
+  }
+  function barSizeFor(screenName) {
+    const size = Number(root.screenBarSizes[String(screenName || "")])
+    return size > 0 ? size : root.barSize
+  }
   // Polled by Sys, which the lock screen shares.
   readonly property bool capsLock: Sys.capsLock
   readonly property bool numLock: Sys.numLock

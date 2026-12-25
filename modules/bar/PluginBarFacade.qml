@@ -22,13 +22,15 @@ QtObject {
   property string position: host ? host.position : "left"
   property bool vertical: host ? host.vertical : true
   readonly property bool barHidden: host ? !!host.barHidden : false
-  // Omacale doesn't follow the lock's state; a widget only uses this to stop
-  // scrolling text nobody sees.
-  readonly property bool sessionLocked: false
+  // Omarchy 4.6's PluginShellApi publishes sessionLocked to bar plugins.
+  readonly property bool sessionLocked: host && host.shell ? host.shell.sessionLocked === true : false
   // WidgetButton uses barSize as the extent of its icon slot. Widgets are
   // laid out in Omarchy's units and scaled up to Omacale's icon size (see
   // Bar.pluginIconScale), so this is the 40px pill measured in those units.
   readonly property int barSize: host ? host.pluginBarSize : Tk.barInner
+  // The frame's thickness on this screen (Bar.barSizeFor), which PopupCard and
+  // KeyboardPanel clear; `barSize` stays the size widgets are drawn at.
+  function barSizeFor(screenName) { return host && typeof host.barSizeFor === "function" ? host.barSizeFor(screenName) : barSize }
   readonly property bool transparent: Config.o.appearance.transparency.enabled
   readonly property bool foregroundAnimationEnabled: true
   // Omacale never suppresses the hover reveal; the setter is accepted and ignored.

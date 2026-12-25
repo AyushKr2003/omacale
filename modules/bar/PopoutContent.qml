@@ -346,9 +346,15 @@ Item {
       // Caelestia Content.qml: an active ethernet link turns the whole
       // popout into the ethernet view (Network.qml `view`).
       readonly property bool ethView: Sys.ethernet
-      readonly property var wired: NetService.devices.filter(d => d.type === DeviceType.Wired)
+      // NetworkManager's own wired devices: unmanaged ones (container veths)
+      // can't be connected from here.
+      readonly property var wired: NetService.devices.filter(d => d.type === DeviceType.Wired && d.nmManaged)
         .sort((a, b) => (b.connected - a.connected) || String(a.name).localeCompare(String(b.name))).slice(0, 8)
       readonly property var activeWired: wired.find(d => d.connected) || null
+      // Plugged in but not connected (its link_off was clicked, say): listed in
+      // the wireless view too, since the ethernet view, the only place with its
+      // connect button, goes away with the connection.
+      readonly property var idleWired: wired.filter(d => !d.connected && d.hasLink)
 
       PopoutHeader {
         icon: {
@@ -410,10 +416,10 @@ Item {
       }
 
       ConnectionList {
-        visible: netCol.ethView
+        visible: netCol.ethView || netCol.idleWired.length > 0
         placeholderIcon: "lan"
         placeholderText: "No devices found"
-        model: ScriptModel { values: netCol.ethView ? netCol.wired : [] }
+        model: ScriptModel { values: netCol.ethView ? netCol.wired : netCol.idleWired }
         delegate: ConnectionRow {
           id: eth
           required property int index
