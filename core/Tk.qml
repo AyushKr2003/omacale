@@ -201,7 +201,9 @@ QtObject {
     readonly property int nexusMinWidth: tk.px(800)
     readonly property int nexusMinHeight: tk.px(500)
     readonly property int nexusMaxNavWidth: tk.px(600)
-    readonly property int nexusMaxContentWidth: tk.px(800)
+    // Grows with the scale but never shrinks: the panel doesn't, so a smaller
+    // cap only left wide empty margins beside the rows.
+    readonly property int nexusMaxContentWidth: Math.max(800, tk.px(800))
     readonly property int nexusMaxDialogWidth: tk.px(400)
     readonly property int nexusMaxDialogHeight: tk.px(600)
   }

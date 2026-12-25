@@ -2,6 +2,11 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.75.1 - 2026-12-25
+
+### Fixed
+- **settings**: the rows no longer get narrower, with wide margins beside them, when the UI scale is below 100%
+
 ## 0.75.0 - 2026-12-25
 
 ### Added
