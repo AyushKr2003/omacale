@@ -420,6 +420,7 @@ var subpages = {
       { type: "section", text: "Timing" },
       { type: "slider", key: "appearance.animScale", label: "Animation duration", from: 0.25, to: 2, step: 0.05, unit: "x" },
       { type: "slider", key: "appearance.deformScale", label: "Drawer stretch", from: 0, to: 3, step: 0.1, unit: "x" },
+      { type: "slider", key: "appearance.scrollSpeed", label: "Scroll speed", from: 0.5, to: 4, step: 0.25, unit: "x" },
       { type: "section", text: "Springs", when: LIQUID_ON, hide: true },
       { type: "custom", comp: "liquidPreset", when: LIQUID_ON, hide: true, label: "Preset", subtext: "How lively the springs are", options: [
         { value: "subtle", label: "Subtle" },

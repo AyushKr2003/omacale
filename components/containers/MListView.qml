@@ -19,4 +19,8 @@ ListView {
     Anim { properties: "x,y" }
   }
   Timer { running: root.doneFakeFlick; interval: 10; onTriggered: root.doneFakeFlick = false }
+
+  // Settings › Motion › Scroll speed; does nothing at 1. A property, not a
+  // child: a child would land in the content.
+  readonly property QtObject wheelSpeed: WheelSpeed { view: root }
 }
