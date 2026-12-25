@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -255,7 +257,7 @@ PanelWindow {
     dialOrigin: root.dialOrigin
     dialExpansion: motion.expansion
     handleMorph: motion.expansion
-    normalPowerFont: root.powerGlyph ? root.powerGlyph.font : Qt.font({ family: Tk.icon, pixelSize: 22 })
+    normalPowerFont: root.powerGlyph ? root.powerGlyph.font : Qt.font({ family: Tk.icon, pointSize: 16.5 })
     normalPowerColour: root.powerGlyph ? root.powerGlyph.color : Colours.m3error
     reveal: root.reveal
     backdropReveal: motion.backdropReveal

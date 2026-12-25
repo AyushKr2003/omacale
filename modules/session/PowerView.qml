@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import "../.."
 import "PowerDial.js" as Dial
@@ -34,7 +36,7 @@ Item {
   property real cornerReveal: 1
   property real dialExpansion: 1
   property real handleMorph: Math.max(0, Math.min(1, cornerReveal))
-  property font normalPowerFont: Qt.font({ family: Tk.icon, pixelSize: 22 })
+  property font normalPowerFont: Qt.font({ family: Tk.icon, pointSize: 16.5 })
   property color normalPowerColour: Colours.m3error
   property bool acceptingInput: true
   property bool trackingPointer: acceptingInput
@@ -253,7 +255,7 @@ Item {
           renderType: Text.CurveRendering
           text: root.hoursText
           color: Colours.m3primary
-          font.pixelSize: 224
+          font.pointSize: 168
           weight: 750
           axes: ({ "wdth": 30, "ROND": 100, "opsz": 224 })
         }
@@ -266,7 +268,7 @@ Item {
             renderType: Text.CurveRendering
             text: root.minutesText
             color: Colours.m3secondary
-            font.pixelSize: root.twelveHourClock ? 124 : 224
+            font.pointSize: root.twelveHourClock ? 93 : 168
             weight: 750
             axes: ({ "wdth": 30, "ROND": 100, "opsz": root.twelveHourClock ? 124 : 224 })
           }
@@ -284,7 +286,7 @@ Item {
               anchors.centerIn: parent
               text: root.amPmText
               color: Colours.m3onSurface
-              font.pixelSize: 42
+              font.pointSize: 31.5
               weight: 700
               axes: ({ "wdth": 30, "ROND": 100, "opsz": 42 })
             }
@@ -302,7 +304,7 @@ Item {
       renderType: Text.CurveRendering
       text: root.dateText
       color: Colours.m3onSurface
-      font.pixelSize: 24
+      font.pointSize: 18
       font.letterSpacing: 1.6
       weight: 650
       axes: ({ "ROND": 100, "opsz": 24 })
@@ -332,7 +334,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: "fiber_manual_record"
             fill: 1
-            font.pixelSize: 15
+            font.pointSize: 11.25
             axes: ({ "FILL": 1, "GRAD": Colours.light ? 0 : -25, "opsz": 20 })
             color: Colours.m3onErrorContainer
           }
@@ -342,7 +344,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: "Recording active"
             color: Colours.m3onErrorContainer
-            font.pixelSize: 13
+            font.pointSize: 9.75
             weight: 600
             axes: ({ "ROND": 100, "opsz": 13 })
           }
@@ -366,7 +368,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: "coffee"
             fill: 1
-            font.pixelSize: 15
+            font.pointSize: 11.25
             axes: ({ "FILL": 1, "GRAD": Colours.light ? 0 : -25, "opsz": 20 })
             color: Colours.m3onTertiaryContainer
           }
@@ -376,7 +378,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: "Keep awake on"
             color: Colours.m3onTertiaryContainer
-            font.pixelSize: 13
+            font.pointSize: 9.75
             weight: 600
             axes: ({ "ROND": 100, "opsz": 13 })
           }
@@ -582,13 +584,13 @@ Item {
 
     MIcon {
       id: materialGlyph
-      readonly property real opticalYOffset: root.action && root.action.id === "reboot" ? font.pixelSize * 2.5 / 29 : 0
+      readonly property real opticalYOffset: root.action && root.action.id === "reboot" ? 2.5 : 0
 
       x: (parent.width - glyphMetrics.tightBoundingRect.width) / 2 - glyphMetrics.tightBoundingRect.x
       y: (parent.height - glyphMetrics.tightBoundingRect.height) / 2 - glyphMetrics.tightBoundingRect.y - baselineOffset + opticalYOffset
       text: root.action ? root.action.icon : "power_settings_new"
       fill: root.action ? 1 : 0
-      font.pixelSize: 29
+      font.pointSize: 21.75
       axes: ({ "FILL": root.action ? 1 : 0, "GRAD": Colours.light ? 0 : -25, "opsz": 29 })
       color: root.displayForeground
       transform: Scale {

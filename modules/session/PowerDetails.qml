@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import "../.."
 
@@ -115,7 +117,7 @@ Item {
         y: (parent.height - heroIconMetrics.tightBoundingRect.height) / 2 - heroIconMetrics.tightBoundingRect.y - baselineOffset
         text: root.currentAction ? root.currentAction.icon : "power_settings_new"
         fill: root.currentAction ? 1 : 0
-        font.pixelSize: 48
+        font.pointSize: 36
         axes: ({ "FILL": root.currentAction ? 1 : 0, "GRAD": Colours.light ? 0 : -25, "opsz": 48 })
         color: root.isArmed
           ? root.accentForeground
@@ -149,7 +151,7 @@ Item {
       verticalAlignment: Text.AlignVCenter
       text: root.currentAction ? root.currentAction.title : "Session"
       color: root.isDanger ? Colours.m3error : Colours.m3onSurface
-      font.pixelSize: 38
+      font.pointSize: 28.5
       weight: 800
       axes: ({ "ROND": 100, "opsz": 38 })
 
@@ -204,7 +206,7 @@ Item {
           : (root.isDanger
             ? Colours.m3onErrorContainer
             : (root.currentAction ? Colours.m3onPrimaryContainer : Colours.m3onSurfaceVariant))
-        font.pixelSize: 14
+        font.pointSize: 10.5
         weight: 650
         axes: ({ "ROND": 100, "opsz": 14 })
 
@@ -235,7 +237,7 @@ Item {
             ? "Right-click or Esc to cancel"
             : ("Scroll / 1–" + Math.max(1, root.actions.length))
           color: Colours.m3onSurfaceVariant
-          font.pixelSize: 12
+          font.pointSize: 9
           weight: 550
           axes: ({ "ROND": 100, "opsz": 12 })
         }
@@ -254,7 +256,7 @@ Item {
           anchors.centerIn: parent
           text: "Right-click · Esc"
           color: Colours.m3onSurfaceVariant
-          font.pixelSize: 12
+          font.pointSize: 9
           weight: 550
           axes: ({ "ROND": 100, "opsz": 12 })
         }

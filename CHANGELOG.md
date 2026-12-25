@@ -2,6 +2,11 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.77.0 - 2026-12-25
+
+### Added
+- **session**: a full-screen power dial in place of the drawer, with Settings › Session › Style › Radial dial. It has the drawer's buttons, order, icons and commands; Shutdown and Reboot ask for a second press
+
 ## 0.76.1 - 2026-12-25
 
 ### Changed

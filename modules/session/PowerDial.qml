@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Shapes
 import "../.."
@@ -242,7 +244,7 @@ Item {
             y: (parent.height - iconMetrics.tightBoundingRect.height) / 2 - iconMetrics.tightBoundingRect.y - baselineOffset
             text: option.modelData.icon
             fill: option.current ? 1 : 0
-            font.pixelSize: 24
+            font.pointSize: 18
             axes: ({ "FILL": option.current ? 1 : 0, "GRAD": Colours.light ? 0 : -25, "opsz": 24 })
             color: option.current ? root.accentForeground : Colours.m3onSurfaceVariant
 
@@ -260,7 +262,7 @@ Item {
           anchors.verticalCenter: parent.verticalCenter
           text: option.modelData.title
           color: root.accentForeground
-          font.pixelSize: 18
+          font.pointSize: 13.5
           weight: 600
           axes: ({ "ROND": 100, "opsz": 18 })
           opacity: option.current ? Math.max(0, Math.min(1, (pill.width - 56) / 28)) : 0
@@ -318,7 +320,7 @@ Item {
       }
       text: Math.round(root.displayedAngle) + "°"
       color: root.accentForeground
-      font.pixelSize: 13
+      font.pointSize: 9.75
       weight: 750
       axes: ({ "ROND": 100, "opsz": 13 })
 
