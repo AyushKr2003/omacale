@@ -2,6 +2,20 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.76.0 - 2026-12-25
+
+### Added
+- **settings**: search results sit under the path of the page they are on, and each part of the path opens it, by mouse or keyboard (#51, @olandese)
+- **settings**: Scroll speed, in Motion, for Omacale's own scroll views (#46, @olandese)
+- **bar**: the focused workspace can show its Omarchy layout, and a click on it cycles the layout; off by default (#47, @olandese)
+- **bar**: the clock can show the month after the day; off by default (#49, @olandese)
+
+### Fixed
+- **drawers**: much smoother on integrated graphics at 4K: the background's empty pixels are no longer drawn (#52, @Roaster4ever)
+- **osd**: comes out when hovering anywhere beside it, not only at the exact middle of the edge (#46, @olandese)
+- **bar**: Omarchy's own widgets and panels get each screen's bar size, and know when the session is locked (#45, @olandese)
+- **network**: a wired connection that was disconnected from the popout can be connected again there (#45, @olandese)
+
 ## 0.75.4 - 2026-12-25
 
 ### Fixed

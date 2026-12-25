@@ -37,7 +37,7 @@ Rectangle {
   // workspace's Omarchy layout in the glyphs of Omarchy's own workspaces
   // widget -- a circle scrolls, a square tiles, a triangle floats -- and morphs
   // when Super+L cycles it. "random" is Caelestia's random shape.
-  readonly property bool layoutShape: cfg.focusedShape === "layout"
+  readonly property bool layoutShape: cfg.display === "shapes" && cfg.focusedShape === "layout"
   // ...and the click on it that cycles the layout (bar.workspaces.layoutClick:
   // "right", "left" or "off"); the other one toggles the scratchpad.
   readonly property int layoutButton: !layoutShape ? Qt.NoButton

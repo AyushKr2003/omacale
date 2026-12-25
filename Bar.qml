@@ -70,7 +70,7 @@ Item {
   readonly property bool capsLock: Sys.capsLock
   readonly property bool numLock: Sys.numLock
 
-  readonly property string version: manifest && manifest.version ? manifest.version : "0.75.4"
+  readonly property string version: manifest && manifest.version ? manifest.version : "0.76.0"
 
   signal toggleRequested(string name, string screenName, string arg)
 
