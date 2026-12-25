@@ -31,7 +31,11 @@ Item {
   // How far `frosted` is blurred (px): the lens's frost.
   property real frost: 12
 
-  readonly property var monitor: Hyprland.monitorFor(screen)
+  // Looked up again whenever Hyprland's monitors change. Quickshell deletes a
+  // removed monitor's object and makes a new one when it comes back (a
+  // DisplayPort screen dropping on wake), and monitorFor() notifies nothing,
+  // so bound to it alone this stayed null until the shell restarted.
+  readonly property var monitor: { Hyprland.monitors.values; return Hyprland.monitorFor(screen) }
   readonly property alias texture: source
   readonly property alias frosted: frostedSource
 

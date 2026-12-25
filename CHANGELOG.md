@@ -2,6 +2,15 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.75.4 - 2026-12-25
+
+### Fixed
+- **shell**: no crash when a monitor goes away, on wake or unplug (#48, @olandese)
+- **bar**: the workspaces follow a monitor that dropped and came back, instead of staying on 1 (#50, @olandese)
+- **lock screen**: another plugin's lock screen is never overwritten or removed (#42, @LwgyDev)
+- **lock screen**: the lock icon grows and shrinks with the card as it opens and closes
+- **dashboard**: the tab underline moves with the tab (#43, @LwgyDev)
+
 ## 0.75.3 - 2026-12-25
 
 ### Fixed
