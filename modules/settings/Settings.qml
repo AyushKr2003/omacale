@@ -83,8 +83,8 @@ Item {
   readonly property int navWidth: Math.min(Tk.sizes.nexusMaxNavWidth, Math.round(width / 3))
   readonly property int frameSide: Tk.padding.medium
   readonly property real holeX: navWidth + Tk.padding.large * 2
-  // Caelestia Nexus.qml: height is the screen's times heightMult (0.7), width
-  // that times the 16:9 ratio, at any UI scale. Kept clear of the bar on a
+  // Caelestia Nexus.qml: height is the screen's times heightMult, width
+  // that times the 16:9 ratio. Kept clear of the bar on a
   // screen too narrow for 16:9 (portrait).
   implicitHeight: Math.round(screenHeight * Tk.sizes.nexusHeightMult)
   implicitWidth: Math.min(Math.round(implicitHeight * Tk.sizes.nexusRatio), screenWidth - (Tk.barVertical ? Tk.barZone : Tk.edgeGap) - Tk.px(80))
@@ -331,7 +331,9 @@ Item {
     // Caelestia Pages: navPane margin + padding.extraLarge past the nav pane.
     x: root.holeX + Tk.padding.extraLarge
     y: Tk.padding.extraLarge
-    width: root.width - x - Tk.padding.extraLarge
+    // The fork measures the right margin from the window, not from the frame
+    // the page sits in, which left it narrower than the left one.
+    width: root.width - x - Tk.padding.extraLarge - root.frameSide
     height: root.height - Tk.padding.extraLarge * 2
 
     property string shownId: ""

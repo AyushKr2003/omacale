@@ -136,6 +136,12 @@ QtObject {
   readonly property int barZone: barWidth + islandGap
 
   // Sizes
+  // Settings, window info and the lock card are 70% of the screen's height
+  // (Caelestia's heightMult). Below 100% they shrink with what is in them, so
+  // a smaller UI is the same picture, smaller; at full size around smaller
+  // contents they only gained empty space. Above 100% they stay as they are:
+  // much larger wouldn't fit the screen.
+  readonly property real panelHeightMult: 0.7 * Math.min(1, uiScale)
   readonly property QtObject sizes: QtObject {
     readonly property int audioWidth: tk.px(320)
     readonly property int networkWidth: tk.px(320)
@@ -148,7 +154,7 @@ QtObject {
     readonly property int peripheralBatteryWidth: tk.px(300)
     readonly property int windowPreviewSize: tk.px(400)
     // Caelestia WInfoTokens (tokens.hpp): the detached window info panel.
-    readonly property real winfoHeightMult: 0.7
+    readonly property real winfoHeightMult: tk.panelHeightMult
     readonly property int winfoDetailsWidth: tk.px(500)
     readonly property int userWidth: tk.px(340)
     readonly property int logoSize: tk.px(30)
@@ -177,11 +183,9 @@ QtObject {
     readonly property int notifBadge: tk.px(20)
     readonly property int notifsWidth: tk.px((Config.o.notifs && Config.o.notifs.popups) ? Config.o.notifs.popups.width : 430)
     // Lock screen (Caelestia LockTokens in tokens.hpp). The card is a 16:9
-    // rect 70% of the screen height; the rest are the heights and widths its
-    // cards drop detail at, so a 1080p screen shows less than a 1440p one.
-    // It must not follow the UI scale: the cards inside it already do, and a
-    // smaller card would squeeze the side columns (the media player first).
-    readonly property real lockHeightMult: 0.7
+    // rect (panelHeightMult); the rest are the heights and widths its cards
+    // drop detail at, so a 1080p screen shows less than a 1440p one.
+    readonly property real lockHeightMult: tk.panelHeightMult
     readonly property real lockRatio: 16 / 9
     readonly property int lockCenterWidth: tk.px(600)
     readonly property int lockWeatherDetailsHeight: tk.px(550)
@@ -193,17 +197,13 @@ QtObject {
     readonly property int lockFetch3LinesHeight: tk.px(500)
     readonly property int lockColourRowHeight: tk.px(570)
     // Settings (Caelestia NexusTokens in tokens.hpp). The panel is a 16:9
-    // rect 70% of the screen's height whatever the scale, as Caelestia's
-    // (its sizes never follow appearance.scale); only what is inside it --
-    // the nav pane's and the page's caps, the rows -- does.
-    readonly property real nexusHeightMult: 0.7
+    // rect (panelHeightMult).
+    readonly property real nexusHeightMult: tk.panelHeightMult
     readonly property real nexusRatio: 16 / 9
     readonly property int nexusMinWidth: tk.px(800)
     readonly property int nexusMinHeight: tk.px(500)
     readonly property int nexusMaxNavWidth: tk.px(600)
-    // Grows with the scale but never shrinks: the panel doesn't, so a smaller
-    // cap only left wide empty margins beside the rows.
-    readonly property int nexusMaxContentWidth: Math.max(800, tk.px(800))
+    readonly property int nexusMaxContentWidth: tk.px(800)
     readonly property int nexusMaxDialogWidth: tk.px(400)
     readonly property int nexusMaxDialogHeight: tk.px(600)
   }

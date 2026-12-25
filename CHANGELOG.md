@@ -2,6 +2,14 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.75.2 - 2026-12-25
+
+### Changed
+- Settings, window info and the lock card shrink with the UI scale below 100%, like every other drawer, instead of keeping their size around smaller contents
+
+### Fixed
+- **settings**: the page has the same margin on the left and the right
+
 ## 0.75.1 - 2026-12-25
 
 ### Fixed
