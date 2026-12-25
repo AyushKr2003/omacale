@@ -9,6 +9,8 @@ var DEFAULTS = {
   panel: 0.5,
   tint: 0.25,
   soft: 0.3,
+  // How far transparent panels are taken back to opaque (Colours.trBase).
+  solid: 0,
   accent: "",
   second: "match"
 }
@@ -59,6 +61,7 @@ function normalise(tune) {
     panel: unitOr(src.panel, DEFAULTS.panel),
     tint: unitOr(src.tint, DEFAULTS.tint),
     soft: unitOr(src.soft, DEFAULTS.soft),
+    solid: unitOr(src.solid, DEFAULTS.solid),
     accent: acc,
     second: sec
   }
@@ -249,6 +252,8 @@ function auto(input, wallLuminance) {
   var panel = clamp01(0.65 + 0.32 * wl)
   // More softness for more saturated accents.
   var soft = clamp01((accLch.c - 18) / 55)
+  // See-through panels over a bright wallpaper wash out whatever their colour.
+  var solid = inp.light ? 0 : clamp((wl - 0.22) * 2.2, 0, 0.8)
   // Low tint following the background's chroma when it has any.
   var tint = bgLch.c >= 2 ? clamp(0.18 + Math.min(bgLch.c, 12) * 0.015, 0.18, 0.36) : 0.15
   // Keep the theme's magenta as second accent when it is distinct from accent.
@@ -258,7 +263,8 @@ function auto(input, wallLuminance) {
     if (mLch.c >= 8 && hueDiff(mLch.h, accLch.h) >= 12) second = "theme"
   }
 
-  return normalise({ panel: panel, tint: tint, soft: soft, accent: "", second: second })
+  function r2(v) { return Math.round(v * 100) / 100 }
+  return normalise({ panel: r2(panel), tint: r2(tint), soft: r2(soft), solid: r2(solid), accent: "", second: second })
 }
 
 function roles(input, tune) {

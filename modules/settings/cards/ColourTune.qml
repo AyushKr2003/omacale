@@ -55,6 +55,14 @@ ColumnLayout {
     value: root.tune ? root.tune.soft : 0.3
   }
 
+  TuneSlider {
+    Layout.fillWidth: true
+    visible: root.active && Colours.transparent && !Colours.glass
+    label: "Panel solidity"
+    tuneKey: "solid"
+    value: root.tune ? root.tune.solid : 0
+  }
+
   // Accent colour: Theme, theme swatches, or custom hex (as SeedPicker.qml).
   ConnectedRect {
     Layout.fillWidth: true
@@ -210,7 +218,10 @@ ColumnLayout {
         implicitHeight: Tk.padding.medium * 2
         radius: Tk.rounding.small
         value: ts.value
+        // The release may still count as dragging when it reports its value,
+        // so the end of the drag is what saves.
         onMoved: v => ts.send(v, !slider.dragging)
+        onDraggingChanged: if (!dragging) Colours.commitTune()
         WheelHandler { onWheel: e => ts.send(ts.value + (e.angleDelta.y > 0 ? 0.05 : -0.05), true) }
       }
     }

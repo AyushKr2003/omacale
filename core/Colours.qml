@@ -39,7 +39,9 @@ QtObject {
   // Glass (core/Glass.qml) is translucent too, its body as opaque as it says.
   readonly property bool glass: Config.o.glass.enabled
   readonly property bool transparent: Config.o.appearance.transparency.enabled || glass
-  readonly property real trBase: Math.max(0, Math.min(1, glass ? Config.o.glass.opacity : Config.o.appearance.transparency.base - (light ? 0.1 : 0)))
+  readonly property real trBaseSet: Math.max(0, Math.min(1, glass ? Config.o.glass.opacity : Config.o.appearance.transparency.base - (light ? 0.1 : 0)))
+  // A theme's tune can make its panels more solid than the setting.
+  readonly property real trBase: omarchy && tune && !glass ? trBaseSet + (1 - trBaseSet) * tune.solid : trBaseSet
   // Under glass the cards are veils over it, as Vitreus's are, not plates.
   readonly property real trLayers: glass ? 0.25 : Math.max(0, Math.min(1, Config.o.appearance.transparency.layers))
   readonly property real baseAlpha: transparent ? trBase : 1
@@ -295,6 +297,8 @@ QtObject {
     tuneDraft = null
     Config.set("appearance.tunes", out)
   }
+  // A drag has ended: save what it left.
+  function commitTune() { if (tuneDraft) setTune({}, true) }
   function resetTune() {
     tuneDraft = null
     if (!themeName) return

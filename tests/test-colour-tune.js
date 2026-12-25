@@ -91,11 +91,11 @@ test("normalise clamps values, replaces junk with defaults, and drops unknown ke
     panel: -3, tint: 9, soft: NaN,
     accent: "not-a-hex", second: "bogus", extra: 123, __proto__: { bad: true }
   })
-  assert.deepStrictEqual(plain(n), { panel: 0, tint: 1, soft: T.DEFAULTS.soft, accent: "", second: T.DEFAULTS.second })
+  assert.deepStrictEqual(plain(n), { panel: 0, tint: 1, soft: T.DEFAULTS.soft, solid: 0, accent: "", second: T.DEFAULTS.second })
   assert.strictEqual(Object.prototype.hasOwnProperty.call(n, "extra"), false)
 
   const ok = T.normalise({ panel: 0.4, tint: Infinity, soft: 0.8, accent: "#ABCDEF", second: "contrast" })
-  assert.deepStrictEqual(plain(ok), { panel: 0.4, tint: T.DEFAULTS.tint, soft: 0.8, accent: "#abcdef", second: "contrast" })
+  assert.deepStrictEqual(plain(ok), { panel: 0.4, tint: T.DEFAULTS.tint, soft: 0.8, solid: 0, accent: "#abcdef", second: "contrast" })
   assert.strictEqual(T.normalise({ accent: "#123" }).accent, "")
 })
 
@@ -219,5 +219,12 @@ test("auto picks darker panels for brighter wallpapers and softer colours for sa
   assert.ok(vivid.soft > muted.soft, "more saturated accent -> higher soft")
 })
 
+test("auto makes panels solid over a bright wallpaper only", () => {
+  const inp = { bg: "#121212", fg: "#ffffff", accent: "#56a1c3", light: false }
+  assert.strictEqual(T.auto(inp, 0.03).solid, 0)
+  assert.strictEqual(T.auto(inp, 0.2).solid, 0)
+  assert.ok(T.auto(inp, 0.55).solid >= 0.6)
+  assert.ok(T.auto(inp, 1).solid <= 0.8)
+})
 console.log(failed ? `${failed} failed` : "all passed")
 process.exit(failed ? 1 : 0)
