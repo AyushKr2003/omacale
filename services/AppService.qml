@@ -14,8 +14,9 @@ import ".."
 // -only entries that were showing up in the launcher.
 //
 // Per the engine rule, none of that is reimplemented here: this runs Omarchy's
-// own `shell/services/hidden-entries.sh` and reads its own `launcher.hides`,
-// so the two lists cannot drift when Omarchy changes the rules.
+// own `shell/services/desktop-entries.sh` (or `hidden-entries.sh` on older
+// Omarchy) and reads its own `launcher.hides`, so the two lists cannot drift
+// when Omarchy changes the rules.
 QtObject {
   id: root
 
@@ -23,7 +24,7 @@ QtObject {
 
   // Desktop ids Omarchy hides. Kept as maps so lookup stays O(1) over a list
   // that is rebuilt on every keystroke in the launcher.
-  property var desktopHidden: ({})     // from hidden-entries.sh
+  property var desktopHidden: ({})     // from desktop-entries.sh (or hidden-entries.sh)
   property var configuredHidden: ({})  // from default/omarchy/launcher.hides
 
   function normalizeId(id) {
@@ -84,20 +85,45 @@ QtObject {
 
   property string _scanOut: ""
 
+  function hiddenIdFromLine(line) {
+    const raw = String(line || "")
+    const tab = raw.indexOf("\t")
+    if (tab < 0) return root.normalizeId(raw)
+    if (raw.slice(0, tab) === "hidden") return root.normalizeId(raw.slice(tab + 1))
+    return ""
+  }
+
+  // desktop-entries.sh prints `hidden\t<id>` and `dock-click\t<mode>\t<id>`;
+  // older hidden-entries.sh prints one bare id per line.
+  function loadScanIds(rawText) {
+    const next = ({})
+    const lines = String(rawText || "").split(/\n/)
+    for (let i = 0; i < lines.length; i++) {
+      const id = root.hiddenIdFromLine(lines[i])
+      if (id.length > 0) next[id] = true
+    }
+    return next
+  }
+
   // Omarchy's warning, which applies verbatim here: this must run in a
   // non-login shell. A login shell sources the user's profile, and tools like
   // mise touch ~/.local/share on activation -- a directory the desktop-entry
   // watcher monitors -- so every scan would trigger the next one and pin a
   // core at idle. The argv form below never reads a profile.
   property Process scan: Process {
-    command: ["bash", root.omarchyPath + "/shell/services/hidden-entries.sh",
+    // Pass both script paths and desktop names as argv (never interpolated).
+    command: ["bash", "-c",
+      'if [[ -f $1 ]]; then exec bash "$1" "$3"; elif [[ -f $2 ]]; then exec bash "$2" "$3"; fi',
+      "bash",
+      root.omarchyPath + "/shell/services/desktop-entries.sh",
+      root.omarchyPath + "/shell/services/hidden-entries.sh",
       [Quickshell.env("XDG_CURRENT_DESKTOP"), Quickshell.env("XDG_SESSION_DESKTOP"), Quickshell.env("DESKTOP_SESSION")]
         .filter(v => String(v || "").length > 0).join(":")]
     stdout: SplitParser { onRead: line => root._scanOut += line + "\n" }
     onStarted: root._scanOut = ""
     // A missing or failed Omarchy leaves the map empty, which degrades to the
     // old noDisplay-only list rather than to an empty launcher.
-    onExited: root.desktopHidden = root.loadIds(root._scanOut)
+    onExited: root.desktopHidden = root.loadScanIds(root._scanOut)
   }
 
   property FileView hides: FileView {

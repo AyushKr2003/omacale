@@ -21,6 +21,10 @@ QtObject {
   // The edge of the bar this widget sits in (each screen can have its own).
   property string position: host ? host.position : "left"
   property bool vertical: host ? host.vertical : true
+  readonly property bool barHidden: host ? !!host.barHidden : false
+  // Omacale doesn't follow the lock's state; a widget only uses this to stop
+  // scrolling text nobody sees.
+  readonly property bool sessionLocked: false
   // WidgetButton uses barSize as the extent of its icon slot. Widgets are
   // laid out in Omarchy's units and scaled up to Omacale's icon size (see
   // Bar.pluginIconScale), so this is the 40px pill measured in those units.
@@ -72,6 +76,7 @@ QtObject {
   // section can open from there; Omacale draws its own popouts.
   function notePopoutCard(card) {}
   function popoutCardFor(owner) { return null }
+  function popoutAlignOf(owner) { return "" }
   function run(command) { if (command) Sys.run(String(command)) }
   function setCenterHoverRevealSuppressed(value) {}
   function shellQuote(value) { return "'" + String(value === undefined || value === null ? "" : value).replace(/'/g, "'\\''") + "'" }

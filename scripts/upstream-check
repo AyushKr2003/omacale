@@ -46,6 +46,7 @@ DEPENDS = [
     ("shell/plugins/clipboard/ClipboardHistory.js", "clipboard in the launcher (`>clipboard`): ClipboardService engine, history format"),
     ("shell/plugins/clipboard/Clipboard.qml", "clipboard in the launcher: history path/limit, paste/copy/open calls, keys (ClipboardService, Launcher)"),
     ("bin/omarchy-clipboard-*", "clipboard in the launcher: paste/copy/open by --history-index (ClipboardService)"),
+    ("shell/services/desktop-entries.sh", "launcher hidden apps: AppService"),
     ("shell/services/hidden-entries.sh", "launcher hidden apps: AppService"),
     ("default/omarchy/launcher.hides", "launcher hidden apps: AppService"),
     ("shell/Ui/PluginBarApi.qml", "hosted bar widgets: BarWidgetSlot, PluginBarFacade"),
@@ -53,7 +54,7 @@ DEPENDS = [
     ("shell/Ui/KeyboardPanel.qml", "hosted widget panels: BarWidgetSlot's gap fix, keyboard focus"),
     ("bin/omarchy-capture-screenrecording", "recording state: RecordService marker location (markerProbe)"),
     ("shell/Commons/Style.qml", "UI scale: Tk.omarchyFont / omarchySpacing (fontScale, spacingScale), Bar.pluginIconScale"),
-    ("default/omarchy/omarchy-menu.jsonc", "menu ids Omacale acts on: style.theme / style.background (Launcher.pickerRows) and the system.* entries the session drawer copies"),
+    ("default/omarchy/omarchy-menu.jsonc", "menu ids Omacale acts on: appearance.theme / appearance.background (and older style.*; Launcher.pickerRows) and the system.* entries the session drawer copies"),
     ("default/hypr/bindings/utilities.lua", "session: SUPER+ESCAPE / XF86PowerOff lines keybinds.lua rebinds and Settings › Keybinds restores on undo"),
 ]
 
@@ -102,9 +103,20 @@ def omarchy_version():
             ["pacman", "-Qo", os.path.join(OMARCHY, "shell", "shell.qml")],
             text=True, capture_output=True,
         ).stdout.strip()
-        return out.rsplit(" ", 2)[-2] + " " + out.rsplit(" ", 1)[-1] if out else "unknown"
+        if out:
+            return out.rsplit(" ", 2)[-2] + " " + out.rsplit(" ", 1)[-1]
     except OSError:
-        return "unknown"
+        pass
+    try:
+        rev = subprocess.run(
+            ["git", "-C", OMARCHY, "describe", "--always"],
+            text=True, capture_output=True,
+        )
+        if rev.returncode == 0 and rev.stdout.strip():
+            return rev.stdout.strip()
+    except OSError:
+        pass
+    return "unknown"
 
 
 def main(argv):

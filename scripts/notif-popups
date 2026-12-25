@@ -78,6 +78,9 @@ VERIFIED_AGAINST = {
     "0270dae590b71b941204e40fa7b45f9c8891c23becb0970bbdc893beb598ce40",
     # dev, 4.0.0.r7438 (717175d): the deck with instant closes, Delivery.js
     "eaa7b0af56dc238ac9d04dd10bfeacfd6bf8bed01533e9476bf8f2a2a25b6325",
+    # dev, 4.6.0.r9538 (88171d0): cards sized to their text, identical ones
+    # merged, quiet under a fullscreen window
+    "ad62ac4369cdbe5c404ab7d205bc789baf142c3d44da5c61675a0afcdc14d185",
 }
 
 HOME = os.path.expanduser("~")

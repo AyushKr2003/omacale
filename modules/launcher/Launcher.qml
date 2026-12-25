@@ -293,11 +293,17 @@ Item {
 
   // Omarchy's Menu.qml activateIndex(): a submenu or link is walked into, an
   // app row is launched, anything else runs its action.
-  // Omarchy's Style › Theme and Style › Background run its own image picker;
-  // here they open the launcher's carousel instead, unless Settings ›
-  // Keybinds › Picker says "Omarchy default". The ids are Omarchy's
-  // (default/omarchy/omarchy-menu.jsonc); nothing is written to its menu file.
-  readonly property var pickerRows: ({ "style.theme": "theme", "style.background": "wallpaper" })
+  // Omarchy's Appearance › Theme and Appearance › Background (formerly Style › *)
+  // run its own image picker; here they open the launcher's carousel instead,
+  // unless Settings › Keybinds › Picker says "Omarchy default". The ids are
+  // Omarchy's (default/omarchy/omarchy-menu.jsonc); nothing is written to its
+  // menu file.
+  readonly property var pickerRows: ({
+    "appearance.theme": "theme",
+    "appearance.background": "wallpaper",
+    "style.theme": "theme",
+    "style.background": "wallpaper"
+  })
   function activateMenuRow(row) {
     if (row.disabled) return
     if (row.kind === "menu" || row.kind === "link") { menuGo(row.target || row.itemId, true); return }

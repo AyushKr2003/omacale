@@ -2,6 +2,13 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.73.4 - 2026-12-25
+
+### Fixed
+- **launcher**: hides the apps Omarchy hides again after the latest Omarchy update
+- **launcher**: Theme and Background in the Omarchy menu open Omacale's pickers again
+- **launcher**: the Snapshots menu is filled again
+
 ## 0.73.3 - 2026-12-25
 
 ### Changed

@@ -66,6 +66,7 @@ QtObject {
     // nothing is ever disabled, as in that Omarchy's own menu.
     const src = 'import QtQuick\nimport "MenuModel.js" as M\nQtObject {\n'
       + '  readonly property bool hasDisabled: typeof M.isDisabled === "function"\n'
+      + '  readonly property bool hasSnapshotTitleParts: typeof M.snapshotTitleParts === "function"\n'
       + '  function parse(raw) { return M.parseMenuJsonc(raw) }\n'
       + '  function merge(a, b) { return M.mergeMenuSources(a, b) }\n'
       + '  function mergeApps(i, o, rows) { return M.mergeAppRows(i, o, rows) }\n'
@@ -81,6 +82,7 @@ QtObject {
       + '  function isDescendantOf(i, id, a) { return M.isDescendantOf(i, id, a) }\n'
       + '  function resolveRoute(i, o, q) { return M.resolveRoute(i, o, q) }\n'
       + '  function slugify(v) { return M.slugify(v) }\n'
+      + '  function snapshotTitleParts(t) { return hasSnapshotTitleParts ? M.snapshotTitleParts(t) : [t, ""] }\n'
       + '}'
     try {
       // The URL never has to exist: it is only the document URL the relative
@@ -192,6 +194,14 @@ QtObject {
       volatile: true,
       actionFor: value => "omarchy-kernel set " + root.quote(value)
     },
+    // systemd-boot's snapshot entries, newest first. On Limine,
+    // omarchy-snapshot list asks sudo for snapper's table.
+    "snapshots": {
+      script: "[[ $(omarchy-boot-backend) == systemd-boot ]] || exit 0; omarchy-snapshot list 2>/dev/null | while IFS=$'\\t' read -r n title; do [[ -z $n ]] && continue; printf '%s\\t%s\\t\\n' \"$title\" \"$n\"; done",
+      icon: "\udb80\udc6f",
+      volatile: true,
+      actionFor: value => "omarchy-launch-floating-terminal-with-presentation omarchy-snapshot boot " + root.quote(value)
+    },
     // Rows carry a fourth field (the English name), kept as a search term so
     // "danish" finds the row labeled with its native name.
     "languages": {
@@ -270,19 +280,24 @@ QtObject {
       const line = lines[i].trim()
       if (!line) continue
       const parts = line.split("\t")
-      const label = parts[0] || ""
+      const rawLabel = parts[0] || ""
+      const titleParts = providerKey === "snapshots" ? engine.snapshotTitleParts(rawLabel) : [rawLabel, ""]
+      const label = titleParts[0] || ""
       if (!label) continue
       const value = parts[1] || parts[0] || ""
       const current = parts[2] || ""
       let rowId = menuId + "." + engine.slugify(value)
       while (taken[rowId]) rowId += "-"
       taken[rowId] = true
+      const searchTerms = parts[3] ? [parts[3]] : []
+      // Keep the raw snapshot title searchable after splitting out its detail.
+      if (label !== rawLabel) searchTerms.push(rawLabel)
       rows.push({
         id: rowId, parent: menuId, kind: "action",
         icon: value === current ? "✓" : (spec.icon || ""), iconFont: "",
-        label: label, title: "", target: "", description: "",
+        label: label, title: "", target: "", description: titleParts[1] || "",
         action: spec.actionFor(value), provider: "", aliases: [],
-        searchTerms: parts[3] ? [parts[3]] : [],
+        searchTerms: searchTerms,
         when: "", checked: "", disabled: "", order: 0
       })
     }

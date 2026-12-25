@@ -189,6 +189,9 @@ Item {
   // Set once per widget (onActiveItemChanged): as a binding it loops through
   // the reveal it turns on.
   property bool indicatorHost: false
+  // Set alongside indicatorHost so the inTraySection Binding never reads the
+  // item it changes from its own target expression.
+  property var revealTarget: null
   // Not measured: the widget only has a size once the stack holds it revealed.
   readonly property bool idleStack: indicatorHost && !!activeItem.activeIndicatorIds
     && activeItem.activeIndicatorIds.length === 0
@@ -538,7 +541,7 @@ Item {
   // Newer Omarchy Indicators reveals inactive indicators on BarWidget.inTraySection
   // instead of bar.centerSectionRevealHeld.
   Binding {
-    target: root.indicatorHost && root.activeItem && "inTraySection" in root.activeItem ? root.activeItem : null
+    target: root.revealTarget
     property: "inTraySection"
     value: root.revealWanted
     restoreMode: Binding.RestoreNone
@@ -738,6 +741,7 @@ Item {
   onActiveItemChanged: {
     primaryButton = null
     indicatorHost = !!activeItem && "activeIndicatorIds" in activeItem && "revealInactiveIndicators" in activeItem
+    revealTarget = indicatorHost && "inTraySection" in activeItem ? activeItem : null
     settleLater()
   }
 
