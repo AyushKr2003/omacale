@@ -2,6 +2,11 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.77.2 - 2026-12-25
+
+### Fixed
+- **session**: the power dial no longer flashes a red power icon as it opens and closes when the bar has no power button there
+
 ## 0.77.1 - 2026-12-25
 
 ### Fixed

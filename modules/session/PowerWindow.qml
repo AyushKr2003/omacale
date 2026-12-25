@@ -257,6 +257,7 @@ PanelWindow {
     dialOrigin: root.dialOrigin
     dialExpansion: motion.expansion
     handleMorph: motion.expansion
+    powerAnchored: root.powerAnchored
     normalPowerFont: root.powerGlyph ? root.powerGlyph.font : Qt.font({ family: Tk.icon, pointSize: 16.5 })
     normalPowerColour: root.powerGlyph ? root.powerGlyph.color : Colours.m3error
     reveal: root.reveal

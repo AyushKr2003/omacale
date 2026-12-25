@@ -38,6 +38,8 @@ Item {
   property real handleMorph: Math.max(0, Math.min(1, cornerReveal))
   property font normalPowerFont: Qt.font({ family: Tk.icon, pointSize: 16.5 })
   property color normalPowerColour: Colours.m3error
+  // The handle turns into the bar's power button only when it sits on one.
+  property bool powerAnchored: false
   property bool acceptingInput: true
   property bool trackingPointer: acceptingInput
   property bool confirmDangerous: true
@@ -573,6 +575,7 @@ Item {
       renderType: Text.NativeRendering
       scale: 1 / root.handleScale
       transformOrigin: Item.Center
+      visible: root.powerAnchored
       opacity: Math.max(0, 1 - root.handleMorph * 2.5)
     }
 
