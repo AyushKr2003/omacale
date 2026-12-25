@@ -2,6 +2,11 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.77.1 - 2026-12-25
+
+### Fixed
+- **bar**: a widget whose mark is a single icon keeps it at small UI scales, instead of the generic stand-in
+
 ## 0.77.0 - 2026-12-25
 
 ### Added

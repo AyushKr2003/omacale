@@ -80,6 +80,8 @@ Item {
   readonly property bool labelOverflows: {
     var b = primaryButton
     if (!vertical || !b || "iconComponent" in b || !b.text) return false
+    // A lone icon-font glyph takes an icon slot, not a label's margins.
+    if (b.iconLabel === true) return false
     var margin = Number(b.scaledHorizontalMargin) || 0
     return labelProbe.implicitWidth + margin * 2 > logicalBreadth + 1
   }
