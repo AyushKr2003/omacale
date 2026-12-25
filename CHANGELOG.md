@@ -2,6 +2,11 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.73.2 - 2026-12-25
+
+### Fixed
+- **bar**: with no indicator active, the indicators widget shows its stack again after the latest Omarchy update, instead of nothing
+
 ## 0.73.1 - 2026-12-25
 
 ### Fixed

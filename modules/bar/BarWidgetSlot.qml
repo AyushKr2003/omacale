@@ -222,6 +222,9 @@ Item {
   property bool collapsed: false
   // The pointer is on it (SinglePluginEntry.revealHeld).
   property bool revealHeld: false
+  // Held while stacked (the stack is drawn from the revealed indicators) and
+  // while closing (the slot clips them away before they go).
+  readonly property bool revealWanted: revealHeld || idleStack || closing
 
   readonly property real takenLen: shown && !collapsed ? Math.round(visualLen) : 0
   implicitWidth: vertical ? Tk.barInner : takenLen
@@ -525,9 +528,17 @@ Item {
     moduleName: root.moduleName
     position: root.edge
     vertical: root.vertical
-    // Held while stacked too: the stack is drawn from the revealed indicators.
-    // And while closing: the slot clips them away before they go.
-    centerSectionRevealHeld: root.revealHeld || root.idleStack || root.closing
+    // Older Omarchy Indicators reads this; newer ones use inTraySection below.
+    centerSectionRevealHeld: root.revealWanted
+  }
+
+  // Newer Omarchy Indicators reveals inactive indicators on BarWidget.inTraySection
+  // instead of bar.centerSectionRevealHeld.
+  Binding {
+    target: root.indicatorHost && root.activeItem && "inTraySection" in root.activeItem ? root.activeItem : null
+    property: "inTraySection"
+    value: root.revealWanted
+    restoreMode: Binding.RestoreNone
   }
 
   // The idle stack: the last few cells of the revealed widget, read off the
