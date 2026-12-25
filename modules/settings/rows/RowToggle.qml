@@ -9,7 +9,7 @@ ConnectedRect {
   property var row: ({})
   property var settings
   property string text: row.label || ""
-  property string subtext: row.where ? row.where + (row.subtext ? " · " + row.subtext : "") : (row.subtext || "")
+  property string subtext: row.subtext || ""
   // `row.invert` shows a key the other way round (12-hour clock on = clock24 off).
   property bool checked: row.key ? !!Config.get(row.key) !== !!row.invert : false
   property bool disabled: false

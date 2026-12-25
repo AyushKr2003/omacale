@@ -32,7 +32,7 @@ ConnectedRect {
       id: lbl
       Layout.fillWidth: true
       text: root.row.label
-      subtext: root.row.where ? root.row.where + (root.row.subtext ? " · " + root.row.subtext : "") : (root.row.subtext || "")
+      subtext: root.row.subtext || ""
       resetKey: root.row.key || ""
       onRestored: root.alsoReset()
     }

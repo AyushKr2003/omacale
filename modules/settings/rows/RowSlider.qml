@@ -55,7 +55,7 @@ ConnectedRect {
         spacing: Tk.spacing.small
         RowLabel {
           Layout.fillWidth: true
-          text: root.row.where ? root.row.where + " · " + root.row.label : root.row.label
+          text: root.row.label
           resetKey: root.row.key || ""
         }
         MText { text: root.fmt(root.shown); color: Colours.m3outline }

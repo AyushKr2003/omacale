@@ -26,7 +26,7 @@ ConnectedRect {
     anchors.leftMargin: Tk.padding.largeIncreased
     anchors.rightMargin: Tk.padding.largeIncreased
     spacing: Tk.spacing.medium
-    RowLabel { id: lbl; Layout.fillWidth: true; text: root.row.label; subtext: root.row.where ? root.row.where + (root.row.subtext ? " · " + root.row.subtext : "") : (root.row.subtext || ""); resetKey: root.row.key || "" }
+    RowLabel { id: lbl; Layout.fillWidth: true; text: root.row.label; subtext: root.row.subtext || ""; resetKey: root.row.key || "" }
     Row {
       id: spin
       spacing: Tk.spacing.extraSmall / 2

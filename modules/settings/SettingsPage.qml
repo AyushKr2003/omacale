@@ -14,9 +14,66 @@ ColumnLayout {
   spacing: Tk.spacing.extraLargeIncreased
   // A new page starts at its top; the old position would leave a short
   // sub-page opened from the bottom of a long one scrolled out of view.
-  onPageChanged: flick.contentY = -flick.topMargin
   // What a dialog opens over (common/DialogRowButton.qml).
   readonly property alias flick: flick
+  onPageChanged: {
+    revealed = null
+    flick.contentY = -flick.topMargin
+    if (settings && (settings.revealSection || settings.revealKeys)) Qt.callLater(reveal)
+  }
+  // Scrolls the section a search header pointed at (Settings.openAt) to the
+  // top, once the new page's rows are laid out; opened from the keyboard, the
+  // cursor goes to the first setting there.
+  function reveal() {
+    const name = settings.revealSection, keys = settings.revealKeys
+    settings.revealSection = ""
+    settings.revealKeys = false
+    // A Layout places its rows on polish, which hasn't run yet.
+    col.ensurePolished()
+    let sec = null
+    for (let i = 0; name && i < rep.count; i++) {
+      const it = rep.itemAt(i)
+      if (it && it.visible && it.modelData.type === "section" && it.modelData.text === name) { sec = it; break }
+    }
+    const nav = settings.navCursor
+    if (keys && nav) {
+      // Walked from the column, not with nav.stops(): the page is still
+      // fading in, and stops() leaves out anything under an item at opacity 0.
+      const from = sec ? sec.y : -Infinity
+      const ts = stopsIn(col, []).filter(t => t.mapToItem(col, 0, 0).y >= from)
+      if (ts.length) nav.setCursor(nav.readingOrder(ts)[0])
+    }
+    // After the cursor, which scrolls its stop into view on its own.
+    if (!sec) return
+    scrollTo(sec)
+    revealed = sec
+    settle.restart()
+  }
+  function scrollTo(it) {
+    const end = flick.contentHeight + flick.bottomMargin - flick.height
+    flick.contentY = Math.max(-flick.topMargin, Math.min(it.y - flick.topMargin, end))
+  }
+  // The section revealed last, kept at the top while the page settles: a
+  // custom page above it (Taskbar's Bar list) still grows after the rows are
+  // laid out, and would push it out of view.
+  property Item revealed: null
+  Timer { id: settle; interval: 1200; onTriggered: root.revealed = null }
+  Connections {
+    target: root.revealed
+    function onYChanged() { root.scrollTo(root.revealed) }
+  }
+  // Near the end of a page the section can't reach the top, and the end it
+  // stops at moves as the page grows.
+  Connections {
+    target: root.revealed ? flick : null
+    function onContentHeightChanged() { root.scrollTo(root.revealed) }
+  }
+  function stopsIn(item, out) {
+    if (!item.visible || !item.enabled) return out
+    if (item.navTarget === true && item.width > 0 && item.height > 0) out.push(item)
+    for (let i = 0; i < item.children.length; i++) stopsIn(item.children[i], out)
+    return out
+  }
 
   // The cards that join the rows beside them into one rounded group.
   readonly property var joined: ["seeds", "logoPicker", "shapePicker", "launcherUsage", "screenSelect", "liquidPreset", "motionStyle", "asset", "arrange", "dashboardTabs", "quickToggleList", "widgetList"]
@@ -26,13 +83,26 @@ ColumnLayout {
   function beside(i, by) {
     for (let j = i + by; j >= 0 && j < rows.length; j += by) {
       const r = rows[j]
-      if (r && (!r.hide || holds(r))) return r
+      if (r && shows(r)) return r
     }
     return null
   }
   function isFirst(i) { return !groupable(beside(i, -1)) }
   function isLast(i) { return !groupable(beside(i, 1)) }
   function holds(r) { return Model.whenHolds(r.when, k => Config.get(k)) }
+  function shows(r) { return !r.hide || holds(r) }
+  // A header with every row under it left out (`hide`) is left out too: in
+  // search results, a header names the place of rows that matched but are
+  // hidden while their feature is off.
+  function headerShows(i) {
+    for (let j = i + 1; j < rows.length && rows[j].type !== "section"; j++) if (shows(rows[j])) return true
+    return false
+  }
+  // The first header shown drops its top gap, even with hidden ones above it.
+  function firstShown(i) {
+    for (let j = 0; j < i; j++) if (rows[j].type !== "section" && shows(rows[j])) return false
+    return true
+  }
   readonly property var files: ({
     toggle: "rows/RowToggle.qml", stepper: "rows/RowStepper.qml", slider: "rows/RowSlider.qml", select: "rows/RowSelect.qml",
     text: "rows/RowText.qml", nav: "rows/RowNav.qml", section: "../../components/SectionHeader.qml",
@@ -91,6 +161,7 @@ ColumnLayout {
       spacing: Tk.spacing.extraSmall / 2
 
       Repeater {
+        id: rep
         model: root.rows
         Loader {
           required property var modelData
@@ -98,19 +169,22 @@ ColumnLayout {
           readonly property bool live: root.holds(modelData)
           Layout.fillWidth: true
           // `hide: true` leaves the row out while its `when` doesn't hold.
-          visible: live || !modelData.hide
+          visible: (live || !modelData.hide) && (modelData.type !== "section" || root.headerShows(index))
           enabled: live
           opacity: live ? 1 : 0.38
           Behavior on opacity { Anim { type: "effects" } }
           Component.onCompleted: {
-            const f = root.files[modelData.type === "custom" ? modelData.comp : modelData.type]
+            const f = modelData.trail ? "rows/RowCrumb.qml" : root.files[modelData.type === "custom" ? modelData.comp : modelData.type]
             // Only a page's first header drops its top gap (Caelestia pages
             // set `first` on that one alone); a header after a card keeps it.
-            if (f) setSource(Qt.resolvedUrl(f), { row: modelData, settings: root.settings, first: modelData.type === "section" ? index === 0 : root.isFirst(index), last: root.isLast(index) })
+            if (f) setSource(Qt.resolvedUrl(f), { row: modelData, settings: root.settings, first: modelData.type === "section" ? root.firstShown(index) : root.isFirst(index), last: root.isLast(index) })
           }
-          onLoaded: if (modelData.type !== "section") {
-            item.first = Qt.binding(() => root.isFirst(index))
-            item.last = Qt.binding(() => root.isLast(index))
+          onLoaded: {
+            if (modelData.type === "section") item.first = Qt.binding(() => root.firstShown(index))
+            else {
+              item.first = Qt.binding(() => root.isFirst(index))
+              item.last = Qt.binding(() => root.isLast(index))
+            }
           }
         }
       }

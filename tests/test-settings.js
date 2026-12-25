@@ -4,7 +4,7 @@
 const fs = require("fs"), vm = require("vm"), path = require("path"), assert = require("assert")
 const src = fs.readFileSync(path.join(__dirname, "../modules/settings/SettingsModel.js"), "utf8").replace(/^\.pragma.*$/m, "")
 const ctx = {}
-vm.runInNewContext(src + "\nthis.M = { pages, subpages, pageById, searchRows, whenHolds, pathTo }", ctx)
+vm.runInNewContext(src + "\nthis.M = { pages, subpages, pageById, searchRows, whenHolds, pathTo, crumbs, chain, PARENTS }", ctx)
 const M = ctx.M
 let failed = 0
 function test(name, fn) {
@@ -31,9 +31,72 @@ test("the per-screen bar and desktop pickers are only on Shell on each screen", 
 test("every nav row leads to a page that exists", () => {
   for (const x of all) if (x.r.type === "nav") assert.ok(M.pageById(x.r.page), x.page + " -> " + x.r.page)
 })
+// The header above each search result: [header, label] per result row.
+const found = q => { let h = ""; const out = []; for (const r of M.searchRows(q)) r.type === "section" ? h = r.text : out.push([h, r.label]); return out }
 test("search finds the moved rows on their new pages", () => {
-  assert.deepStrictEqual([...M.searchRows("brightness step").map(r => r.where)], ["Brightness"])
-  assert.deepStrictEqual([...M.searchRows("cursor size").map(r => r.where)], ["Text and cursor"])
+  assert.deepStrictEqual(found("brightness step"), [["Display › Brightness › Scrolling on the bar", "Brightness step"]])
+  assert.deepStrictEqual(found("cursor size").map(x => x[0].split(" › ").slice(0, 2).join(" › ")), ["Display › Text and cursor"])
+})
+test("search results sit under their full path", () => {
+  assert.deepStrictEqual(found("active trail"), [["Panels › Taskbar › Workspaces", "Active trail"]])
+  assert.deepStrictEqual(found("animation duration"), [["Shell Tokens › Motion › Timing", "Animation duration"]])
+  for (const r of M.searchRows("e")) assert.ok(r.type !== "section" || !/ › .* › .* › .* › /.test(r.text), r.text)
+})
+test("each part of a search header opens its page", () => {
+  const head = q => M.searchRows(q).find(r => r.type === "section")
+  const parts = h => [...h.trail].map(t => [t.label, [...t.pages].join("/"), t.section || ""])
+  assert.deepStrictEqual(parts(head("active trail")), [["Panels", "panels", ""], ["Taskbar", "panels/taskbar", ""], ["Workspaces", "panels/taskbar/workspaces", ""]])
+  assert.deepStrictEqual(parts(head("animation duration")), [["Shell Tokens", "tokens", ""], ["Motion", "tokens/liquid", ""], ["Timing", "tokens/liquid", "Timing"]])
+  // Every header's last page is the page that holds the rows under it (or their custom r.search).
+  let page = null, pool = []
+  for (const r of M.searchRows("e")) {
+    if (r.type === "section") {
+      const t = [...r.trail]
+      page = M.pageById(t[t.length - 1].pages.slice(-1)[0])
+      pool = page ? [].concat(...page.rows.map(x => x.type === "custom" && x.search ? x.search : [x])) : []
+      continue
+    }
+    assert.ok(page && pool.includes(r), r.label + " is not on " + (page && page.id))
+  }
+})
+test("search still returns every row the old search found", () => {
+  const old = q => {
+    q = q.toLowerCase()
+    const out = []
+    const add = (where, rows) => {
+      for (const r of rows) {
+        if (r.type === "custom" && r.search) { add(where, r.search); continue }
+        if (r.type === "section" || r.type === "custom" || r.type === "nav") continue
+        if ((r.label + " " + (r.subtext || "") + " " + where).toLowerCase().includes(q)) out.push(where + ":" + (r.key || r.label))
+      }
+    }
+    for (const p of M.pages) add(p.label, p.rows)
+    for (const id in M.subpages) add(M.subpages[id].title, M.subpages[id].rows)
+    return out.sort()
+  }
+  for (const q of ["e", "scale", "clock", "lyrics"]) {
+    let page = ""
+    const got = []
+    for (const r of M.searchRows(q)) {
+      if (r.type === "section") { page = r.trail[r.trail.length - 1].pages.slice(-1)[0]; continue }
+      got.push(M.pageById(page).label + ":" + (r.key || r.label))
+    }
+    assert.deepStrictEqual(got.sort(), old(q), q)
+  }
+})
+test("every sub-page with settings reaches a top-level page", () => {
+  const top = new Set(M.pages.map(p => p.label))
+  for (const id in M.subpages) {
+    if (!M.subpages[id].rows.some(r => !["section", "custom", "nav"].includes(r.type))) continue
+    const c = [...M.crumbs(id)]
+    assert.ok(c.length > 1 && top.has(c[0]), id + ": " + c.join(" › "))
+  }
+  for (const id in M.PARENTS) assert.ok(M.subpages[id] && M.pageById(M.PARENTS[id]), "PARENTS." + id)
+})
+test("the bar items' pages belong to Taskbar", () => {
+  const bl = fs.readFileSync(path.join(__dirname, "../core/BarLayout.js"), "utf8")
+  const pages = new Set([...bl.match(/var PAGES = \{([^}]*)\}/)[1].matchAll(/: "(\w+)"/g)].map(m => m[1]))
+  for (const id of pages) assert.strictEqual(M.PARENTS[id], "taskbar", id)
 })
 test("custom times are every half hour", () => {
   const o = M.pageById("displayNight").rows.find(r => r.key === "display.nightFrom").options
@@ -119,8 +182,9 @@ test("dashboard settings rows match Defaults.js and Config.qml, and search finds
   }
   assert.ok(dashRows.some(r => r.comp === "dashboardTabs"))
   assert.ok(dashRows.some(r => r.comp === "shapePicker" && r.key === "dashboard.profileShape"))
-  assert.ok(M.searchRows("notes").some(r => r.where === "Dashboard" && r.key === "dashboard.tabs.notes"))
-  assert.ok(M.searchRows("focus").some(r => r.where === "Dashboard" && r.key === "dashboard.tabs.focus"))
+  const keyed = q => { let h = ""; const out = []; for (const r of M.searchRows(q)) r.type === "section" ? h = r.text : out.push([h, r.key]); return out }
+  assert.deepStrictEqual(keyed("notes"), [["Panels › Dashboard › Tabs", "dashboard.tabs.notes"]])
+  assert.ok(keyed("focus").some(([h, k]) => h === "Panels › Dashboard › Tabs" && k === "dashboard.tabs.focus"))
 })
 test("a sub-page opens under its page, old ids still work", () => {
   const at = id => JSON.stringify(M.pathTo(id))

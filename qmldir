@@ -117,6 +117,7 @@ MonitorTarget 1.0 modules/settings/common/MonitorTarget.qml
 ListEditor 1.0 modules/settings/common/ListEditor.qml
 DialogRowButton 1.0 modules/settings/common/DialogRowButton.qml
 DialogSelectButton 1.0 modules/settings/common/DialogSelectButton.qml
+RowCrumb 1.0 modules/settings/rows/RowCrumb.qml
 RowNav 1.0 modules/settings/rows/RowNav.qml
 RowSelect 1.0 modules/settings/rows/RowSelect.qml
 RowSlider 1.0 modules/settings/rows/RowSlider.qml
