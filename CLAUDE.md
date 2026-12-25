@@ -194,6 +194,7 @@ shell/omacale/
         cards/              StylePreview SeedPicker LogoPicker Keybinds/Lock/LookNFeel/About
         pages/              Network Bluetooth Audio Apps Plugins Wallpaper Tray ...
     shaders/blob.frag   SDF frame/drawer background; blob.frag.qsb is the compiled output.
+    shaders/blob.vert   culls the grid cells blob.frag would leave empty (it is too slow for every pixel at 4K).
                         Stays at the root: three modules at three depths load it
     scripts/            our own helper scripts (last resort)
     scripts/lock-screen   hands Omarchy's lock plugin its Caelestia view (Settings runs it)
@@ -229,6 +230,7 @@ shell/omacale/
 - **`components/Logos.js` is generated.** To add or change a bar logo, edit `OPTIONS` in `scripts/gen-logos.py` and rerun it (`pip install fonttools` in a venv). It stores trimmed outlines that `LogoIcon` rasterises as SVG at whole-pixel sizes; don't draw logos as font glyphs or scaled Shapes, which pad, fringe and blur at bar size.
 - Shader change: edit the `.frag` (`blob.frag`, `glasscard.frag`, `visualiser_*.frag`; the last also with `300 es`), then rebuild its `.qsb` and commit both:
   `/usr/lib/qt6/bin/qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 -o shaders/blob.frag.qsb shaders/blob.frag`
+  `blob.vert` is built the same way plus `-b`. Its uniform block must stay the same as `blob.frag`'s, its `GRID` the same as `BlobSurface`'s mesh, and its margins must cover anything new that `blob.frag` draws outside a rect.
 
 ## Dev loop (verifying UI changes)
 
