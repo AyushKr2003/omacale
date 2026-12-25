@@ -2,6 +2,11 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.79.0 - 2026-12-26
+
+### Added
+- **colours**: Tune colours (Settings › Wallpaper & style › Colours, with the Omarchy palette): panel darkness, tint and solidity, accent softness, accent and second accent, saved per theme. Auto-tune picks a start from the theme and wallpaper; Reset brings the theme's own colours back
+
 ## 0.78.0 - 2026-12-26
 
 ### Added
