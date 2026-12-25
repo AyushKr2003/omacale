@@ -28,6 +28,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "components", "Logos.js")
 CAELESTIA_LOGO = os.path.join(HERE, "..", "..", "caelestia_shell", "components", "Logo.qml")
 
+FORK_LOGO = os.path.join(HERE, "..", "..", "caelestia_fork_vacuited", "assets", "logo.svg")
+
 OMARCHY_FONT = "/usr/share/fonts/omarchy/omarchy.ttf"
 NERD_FONT = "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf"
 MATERIAL_FONT = "/usr/share/fonts/TTF/MaterialSymbolsRounded[FILL,GRAD,opsz,wght].ttf"
@@ -38,6 +40,7 @@ BOX = 1000
 OPTIONS = [
     ("omarchy", "Omarchy", "omarchy", 0xE900),
     ("caelestia", "Caelestia", "caelestia", None),
+    ("crescent", "Crescent", "crescent", None),
     ("arch", "Arch", "nerd", 0xF303),
     ("hyprland", "Hyprland", "nerd", 0xF359),
     ("tux", "Linux", "nerd", 0xF31A),
@@ -68,6 +71,7 @@ OPTIONS = [
 # stops before small holes (Tux's eyes, Caelestia's stars) close up.
 BOLD = {
     "caelestia": 35,  # thin crescent arc and stars
+    "crescent": 25,   # its stars are under 2px at bar size
     "hyprland": 50,   # hairline droplet outline
     "tux": 45,        # outline penguin; more closes the eyes
     "arch": 25,       # solid already; firms up the thin spikes
@@ -97,6 +101,20 @@ def caelestia_paths():
         pen = RecordingPen()
         parse_path(d, pen)
         out.append(("top" if colour == "topColour" else "bottom", pen))
+    return out
+
+
+def crescent_paths():
+    """The fork's moon (assets/logo.svg): its crescent, highlight and stars.
+    The dark layers under and over them are mud at bar size."""
+    src = open(FORK_LOGO).read()
+    out = []
+    for gid, d in re.findall(r'<g id="([\w-]+)">\s*<path[^>]*? d="([^"]+)"', src):
+        if gid in ("void", "horizon-veins"):
+            continue
+        pen = RecordingPen()
+        parse_path(d, pen)
+        out.append(("top" if gid == "horizon" else "bottom", pen))
     return out
 
 
@@ -164,6 +182,8 @@ def main():
         bold = BOLD.get(oid, 0)
         if source == "caelestia":
             paths, aspect = normalise(caelestia_paths(), y_up=False, bold=bold)
+        elif source == "crescent":
+            paths, aspect = normalise(crescent_paths(), y_up=False, bold=bold)
         elif source == "nerd":
             paths, aspect = normalise([("fg", font_glyph(nerd, key))], y_up=True, bold=bold)
         else:

@@ -55,3 +55,15 @@ glass paths of `shaders/blob.frag`.
 
 The spring (`components/Spring.qml`) and the glass body (`core/Glass.qml`,
 the glass path of `shaders/blob.frag`, from pleamar's `src/shape.wgsl`).
+
+## Chromium — BSD-3-Clause
+
+The pictures in `assets/dino/` are those of Chromium's offline dinosaur game,
+taken as the vacuited/shell fork ships them:
+[LICENSES/BSD-3-Clause-Chromium.txt](LICENSES/BSD-3-Clause-Chromium.txt).
+The game's code is ported from the fork, not from Chromium.
+
+## Titan One — SIL Open Font License 1.1
+
+`assets/fonts/TitanOne.ttf`, the cookie clock's digits, by Rodrigo Fuenzalida:
+[assets/fonts/TitanOne-OFL.txt](assets/fonts/TitanOne-OFL.txt).

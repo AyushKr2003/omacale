@@ -2,6 +2,18 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.72.0 - 2026-12-25
+
+### Added
+- **visualiser**: five desktop styles (aurora, bars, wave, dots, glow), with position, layout, colours, gradient, glow, beat reaction and a choice of what it does in silence
+- **sidebar**: a click on the dinosaur in the empty sidebar starts a small game
+- **bar**: a crescent logo
+- **transparency**: Omacale sets Hyprland's blur while the shell is transparent, with its size and passes in Settings. Your own blur is put back when it goes off
+
+### Changed
+- **desktop**: the cookie clock and the widget cards are drawn closer to the fork's
+- **settings**: the screen behind Settings is no longer dimmed while the shell is transparent
+
 ## 0.71.0 - 2026-12-24
 
 ### Added

@@ -24,7 +24,7 @@ var values = {
     // The fork's islands: no frame, the bar, notch and drawers float as
     // rounded islands. Mode: unified | sections | widgets; sizes in px.
     islands: false, islandMode: "sections", islandGap: 8, islandBarPadding: 4, islandWidgetGap: 6,
-    transparency: { enabled: false, base: 0.85, layers: 0.4 }
+    transparency: { enabled: false, base: 0.85, layers: 0.4, tuneBlur: true, blurSize: 8, blurPasses: 2 }
   },
   border: { thickness: 10, rounding: 25, smoothing: 20 },
   bar: {
@@ -143,7 +143,7 @@ var values = {
   background: {
     excludedScreens: [],
     desktopClock: {
-      enabled: false, scale: 1.0, position: "bottom-right", x: -1, y: -1, style: "classic", invertColors: false,
+      enabled: false, scale: 1.0, position: "bottom-right", x: -1, y: -1, style: "classic", surfaceStyle: "glass", invertColors: false,
       background: { enabled: false, opacity: 0.7, blur: true },
       shadow: { enabled: true, opacity: 0.7, blur: 0.4 },
       // Per-style options under the fork's names (clocks/*, DesktopClockPage.qml).
@@ -195,7 +195,12 @@ var values = {
       surfaceStyle: "glass", opacity: 0.7, blur: true, scale: 1.0,
       entries: [{ id: "weather", enabled: true }, { id: "pomodoro", enabled: true }, { id: "calendar", enabled: true }]
     },
-    visualiser: { enabled: false, autoHide: true, blur: false, rounding: 1, spacing: 1 }
+    visualiser: {
+      enabled: false, autoHide: true, blur: false, rounding: 1, spacing: 1,
+      style: "aurora", position: "bottom", layout: "split", mirrored: false, heightScale: 0.4, opacity: 0.75, centerGap: 0.2, gradientMode: "tritone", primaryColorRole: "primary",
+      secondaryColorRole: "inversePrimary", accentColorRole: "tertiary", glow: 0.35, sensitivity: 1, attackMs: 45, decayMs: 220, beatReactivity: 0.5, monstercat: true, idleMode: "ambient", idleTimeout: 3,
+      options: { peakCaps: true, auroraLayers: 3, auroraSpeed: 0.85, auroraShimmer: 0.65, waveLayers: 2, waveFill: 0.45, waveCrest: 2.5, dotSize: 1, dotTrails: true, glowSpread: 0.8, glowAllEdges: false }
+    }
   },
   general: { clock24: true, weatherLocation: "", units: "metric" },
   // popups.enabled only takes effect once the notification daemon has handed

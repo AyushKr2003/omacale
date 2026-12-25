@@ -1,13 +1,14 @@
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Shapes
 import Quickshell
 import "../../.."
 import "../../../core/ClockModel.js" as CM
 
 // Port of the fork's modules/background/clocks/CookieClock.qml.
-// Differences: uses Omacale's MShape (subset of M3 shapes), Tk.clock instead
-// of Titan One, no wallpaper blur/frosted surface shader (solid plate using
-// background.opacity), and stops ambient spin when covered or in Game Mode.
+// Differences: uses Omacale's MShape (subset of M3 shapes), the blur behind the
+// glass dial is Hyprland's (Bar.applyDesktopBlur) and there is no frosted one,
+// and the ambient spin stops when covered or in Game Mode.
 Item {
   id: root
 
@@ -37,17 +38,23 @@ Item {
   function dp(n) { return n * dialFactor }
   function pt(pxSize) { return Math.max(1, Tk.font(Math.round(pxSize * 0.75)) * clockScale * spinFit) }
 
-  readonly property real plateAlpha: cfg.background.enabled ? cfg.background.opacity : 0.95
-  readonly property color colBg: Qt.alpha(invert ? Colours.m3primary : Colours.m3primaryContainer, plateAlpha)
-  readonly property color colOnBg: invert ? Colours.m3onPrimary : Colours.m3onPrimaryContainer
+  // The fork's WidgetSurface: glass and blur are the surface seen through,
+  // material a solid container.
+  readonly property bool material: cfg.surfaceStyle === "material"
+  readonly property bool glass: !material && cfg.surfaceStyle !== "blur"
+  readonly property real plateAlpha: material ? (cfg.background.enabled ? cfg.background.opacity : 0.95) : CM.dialAlpha(cfg.surfaceStyle, cfg.background.opacity, cfg.background.blur)
+  readonly property color colBg: Qt.alpha(!material ? Colours.palette.m3surface : invert ? Colours.m3primary : Colours.m3primaryContainer, plateAlpha)
+  readonly property color colOnBg: !material ? Colours.m3onSurface : invert ? Colours.m3onPrimary : Colours.m3onPrimaryContainer
   readonly property color colHour: invert ? Colours.m3primaryContainer : Colours.m3primary
   readonly property color colMin: invert ? Colours.m3tertiaryContainer : Colours.m3tertiary
   readonly property color colSec: invert ? Colours.m3secondaryContainer : Colours.m3secondary
-  readonly property color colDayBg: Qt.alpha(invert ? Colours.m3tertiary : Colours.m3tertiaryContainer, plateAlpha)
-  readonly property color colOnDay: invert ? Colours.m3onTertiary : Colours.m3onTertiaryContainer
-  readonly property color colMonthBg: Qt.alpha(invert ? Colours.m3secondary : Colours.m3secondaryContainer, plateAlpha)
-  readonly property color colOnMonth: invert ? Colours.m3onSecondary : Colours.m3onSecondaryContainer
-  readonly property color colRim: Qt.alpha(Colours.m3outlineVariant, 0.55)
+  // The date's tiles: the fork's 20% white while the dial is see-through.
+  readonly property color colDate: cfg.background.blur ? Qt.rgba(1, 1, 1, 0.2) : Colours.palette.m3surfaceContainerHigh
+  readonly property color colDayBg: !material ? colDate : Qt.alpha(invert ? Colours.m3tertiary : Colours.m3tertiaryContainer, plateAlpha)
+  readonly property color colOnDay: !material ? Colours.m3onSurface : invert ? Colours.m3onTertiary : Colours.m3onTertiaryContainer
+  readonly property color colMonthBg: !material ? colDate : Qt.alpha(invert ? Colours.m3secondary : Colours.m3secondaryContainer, plateAlpha)
+  readonly property color colOnMonth: !material ? Colours.m3onSurface : invert ? Colours.m3onSecondary : Colours.m3onSecondaryContainer
+  readonly property color colRim: material ? Qt.alpha(Colours.m3outlineVariant, 0.44) : Qt.alpha(Qt.tint(Colours.m3outlineVariant, Qt.rgba(1, 1, 1, Colours.light ? 0.35 : 0.24)), 0.85)
 
   readonly property string hourStr: Sys.hour(clock.date)
   readonly property string minStr: Qt.formatTime(clock.date, "mm")
@@ -115,11 +122,25 @@ Item {
       width: Math.round(parent.width * root.spinFit)
       height: Math.round(parent.height * root.spinFit)
       implicitSize: width
+      samples: 288
       shape: root.shapeKey
       color: root.colBg
       strokeColor: root.colRim
       strokeWidth: 1
       rotation: rotator.ambient
+      sheen: root.glass ? glassSheen : null
+      // Lit from above however the dial is turned.
+      LinearGradient {
+        id: glassSheen
+        readonly property real a: rotator.ambient * Math.PI / 180
+        readonly property real half: root.height / 2
+        readonly property real mid: Math.round(root.width * root.spinFit) / 2
+        x1: mid - Math.sin(a) * half; y1: mid - Math.cos(a) * half
+        x2: mid + Math.sin(a) * half; y2: mid + Math.cos(a) * half
+        GradientStop { position: 0; color: Qt.rgba(1, 1, 1, Colours.light ? 0.3 : 0.15) }
+        GradientStop { position: 0.4; color: Qt.rgba(1, 1, 1, Colours.light ? 0.06 : 0.03) }
+        GradientStop { position: 1; color: Qt.rgba(0, 0, 0, Colours.light ? 0.02 : 0.07) }
+      }
     }
   }
 
@@ -147,9 +168,9 @@ Item {
             rotation: -numSlot.rotation
             text: String((numSlot.index + 1) * 3)
             color: Qt.alpha(root.colOnBg, 0.22)
-            font.family: Tk.clock
+            font.family: Tk.dial
             font.pointSize: root.pt(52)
-            weight: Font.Bold
+            weight: Font.Normal
             axes: ({})
             renderType: Text.QtRendering
           }
@@ -226,10 +247,10 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         text: root.hourStr
         color: Qt.alpha(root.colOnBg, 0.4)
-        font.family: Tk.clock
+        font.family: Tk.dial
         font.pointSize: root.pt(70)
-        weight: Font.Medium
-        font.letterSpacing: 4
+        weight: Font.Normal
+        font.letterSpacing: root.dp(4)
         axes: ({})
         renderType: Text.QtRendering
       }
@@ -237,10 +258,10 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         text: root.minStr
         color: Qt.alpha(root.colOnBg, 0.4)
-        font.family: Tk.clock
+        font.family: Tk.dial
         font.pointSize: root.pt(70)
-        weight: Font.Medium
-        font.letterSpacing: 4
+        weight: Font.Normal
+        font.letterSpacing: root.dp(4)
         axes: ({})
         renderType: Text.QtRendering
       }
@@ -374,9 +395,9 @@ Item {
           anchors.centerIn: parent
           text: root.dayStr
           color: root.colOnDay
-          font.family: Tk.clock
+          font.family: Tk.dial
           font.pointSize: root.pt(22)
-          weight: Font.Bold
+          weight: Font.Normal
           axes: ({})
           renderType: Text.QtRendering
         }
@@ -400,9 +421,9 @@ Item {
           anchors.centerIn: parent
           text: root.monthStr
           color: root.colOnMonth
-          font.family: Tk.clock
+          font.family: Tk.dial
           font.pointSize: root.pt(20)
-          weight: Font.Bold
+          weight: Font.Normal
           axes: ({})
           renderType: Text.QtRendering
         }
@@ -429,9 +450,9 @@ Item {
           anchors.centerIn: parent
           text: root.dayStr
           color: root.dateMode === "border" ? root.colOnBg : root.colOnMonth
-          font.family: Tk.clock
+          font.family: Tk.dial
           font.pointSize: root.pt(14)
-          weight: Font.Bold
+          weight: Font.Normal
           axes: ({})
           renderType: Text.QtRendering
         }

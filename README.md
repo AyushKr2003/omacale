@@ -196,7 +196,7 @@ scripts/upstream-check                # Omarchy changes since last verified
 - UI and shaders: [caelestia-dots/shell](https://github.com/caelestia-dots/shell) (GPL-3.0)
 - Liquid motion: [Vitreus](https://github.com/natepayn3/Vitreus) (MIT), [pleamar](https://github.com/k4ditano/pleamar)
 - Overview: [omarchy-overview](https://github.com/AyushKr2003/omarchy-overview), [quickshell-overview](https://github.com/Shanu-Kumawat/quickshell-overview)
-- Fonts: Google Sans Flex, Rubik (OFL)
+- Fonts: Google Sans Flex, Rubik, Titan One (OFL)
 
 ## License
 

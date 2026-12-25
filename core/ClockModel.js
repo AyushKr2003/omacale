@@ -285,3 +285,10 @@ function clockPos(cfgX, cfgY, position, screenW, screenH, clockW, clockH, margin
   var p = presetPos(position, screenW, screenH, clockW, clockH, margin, barPos, barExtra)
   return clampPos(p.x, p.y, clockW, clockH, bounds)
 }
+
+// The see-through dial's opacity: the fork's WidgetSurface plate, with
+// (blurred) or without the wallpaper blurred behind it.
+function dialAlpha(style, opacity, blurred) {
+  if (style === "blur") return blurred ? Math.max(0.28, Math.min(0.76, opacity > 0 ? opacity * 0.78 : 0.48)) : Math.max(0.85, opacity)
+  return blurred ? Math.max(0.16, Math.min(0.58, opacity * 0.56)) : Math.max(0.22, Math.min(0.72, opacity * 0.68))
+}

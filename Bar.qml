@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.Commons
 import "core/Screens.js" as Screens
+import "core/ClockModel.js" as CM
 
 // Omacale — entry point of the `omacale.bar` bar plugin. The Omarchy shell
 // host injects the properties below, exactly as it does for the stock bar.
@@ -48,7 +49,7 @@ Item {
   readonly property bool capsLock: Sys.capsLock
   readonly property bool numLock: Sys.numLock
 
-  readonly property string version: manifest && manifest.version ? manifest.version : "0.71.0"
+  readonly property string version: manifest && manifest.version ? manifest.version : "0.72.0"
 
   signal toggleRequested(string name, string screenName, string arg)
 
@@ -554,6 +555,7 @@ Item {
   // Bundled fonts (Caelestia's Google Sans Flex and Rubik).
   FontLoader { source: Qt.resolvedUrl("assets/fonts/GoogleSansFlex.ttf") }
   FontLoader { source: Qt.resolvedUrl("assets/fonts/Rubik.ttf") }
+  FontLoader { source: Qt.resolvedUrl("assets/fonts/TitanOne.ttf") }
   // The icon font is a system package; say so when it is missing (#38).
   IconFontCheck {}
 
@@ -791,17 +793,18 @@ Item {
   // wallpaper in its own window, so the blur is Hyprland's, set the same way
   // as the frame's; the alpha floor keeps it to the plate and the bars.
   readonly property var clockCfg: Config.o.background.desktopClock
-  readonly property bool clockBlur: clockCfg.background.enabled && clockCfg.background.blur
-  readonly property real clockIgnoreAlpha: Math.max(0, clockCfg.background.opacity - 0.05)
+  readonly property bool clockDial: clockCfg.style === "cookie" && clockCfg.surfaceStyle !== "material"
+  readonly property bool clockBlur: (clockCfg.background.enabled || (clockCfg.enabled && clockDial)) && clockCfg.background.blur
+  readonly property real clockIgnoreAlpha: Math.max(0, (clockDial ? CM.dialAlpha(clockCfg.surfaceStyle, clockCfg.background.opacity, true) : clockCfg.background.opacity) - 0.05)
   readonly property bool visBlur: Config.o.background.visualiser.blur
   readonly property bool widgetBlur: DeskWidgets.on && DeskWidgets.cfg.blur
   function applyDesktopBlur() {
     Quickshell.execDetached(["hyprctl", "eval",
-      'hl.layer_rule({ match = { namespace = "^omacale-clock$" }, blur = ' + (clockBlur ? "true" : "false") +
+      'hl.layer_rule({ name = "omacale-blur-clock", match = { namespace = "^omacale-clock$" }, blur = ' + (clockBlur ? "true" : "false") +
       ', ignore_alpha = ' + clockIgnoreAlpha.toFixed(2) + ' }); ' +
       // Above the cards' shadow, under their thinnest plate (DeskCard).
-      'hl.layer_rule({ match = { namespace = "^omacale-widgets$" }, blur = ' + (widgetBlur ? "true" : "false") + ', ignore_alpha = 0.25 }); ' +
-      'hl.layer_rule({ match = { namespace = "^omacale-visualiser$" }, blur = ' + (visBlur ? "true" : "false") +
+      'hl.layer_rule({ name = "omacale-blur-widgets", match = { namespace = "^omacale-widgets$" }, blur = ' + (widgetBlur ? "true" : "false") + ', ignore_alpha = 0.25 }); ' +
+      'hl.layer_rule({ name = "omacale-blur-visualiser", match = { namespace = "^omacale-visualiser$" }, blur = ' + (visBlur ? "true" : "false") +
       ', ignore_alpha = 0.5 })'])
   }
   // The lock card is drawn by an overlay Hyprland puts above the session

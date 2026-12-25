@@ -14,11 +14,14 @@ Item {
   // An outline, off at 0.
   property color strokeColor: "transparent"
   property real strokeWidth: 0
+  // Laid over the colour: a ShapeGradient, or none.
+  property var sheen: null
   property real implicitSize: Tk.px(32)
   property int morphDuration: Tk.durations.defaultSpatial
   property var morphCurve: Tk.curves.defaultSpatial
 
-  readonly property int samples: 96
+  // Points round the outline; a large shape with many lobes needs more.
+  property int samples: 96
   property var fromR: []
   property var toR: []
   property real t: 1
@@ -106,6 +109,12 @@ Item {
       strokeColor: root.strokeColor
       fillColor: root.color
       PathPolyline { path: root.points }
+    }
+    ShapePath {
+      strokeWidth: -1
+      fillColor: "transparent"
+      fillGradient: root.sheen
+      PathPolyline { path: root.sheen ? root.points : [] }
     }
   }
 }

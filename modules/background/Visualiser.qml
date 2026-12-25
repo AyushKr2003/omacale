@@ -1,7 +1,7 @@
 import QtQuick
 import "../.."
 
-// Caelestia modules/background/Visualiser.qml: the bars slide up and fade in
+// The fork's modules/background/Visualiser.qml: the bars slide up and fade in
 // while shown, and hold cava only while they are.
 //
 // Caelestia's optional blur masks its own wallpaper item with the bars. Here
@@ -36,24 +36,20 @@ Item {
     return z
   }
 
-  VisualiserBars {
+  VisualiserView {
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.bottom: parent.bottom
     anchors.bottomMargin: root.zoneBottom - root.offset
     anchors.rightMargin: root.zoneRight
-    anchors.leftMargin: root.zoneLeft + Tk.spacing.small * root.cfg.spacing
-    // The full inner height of Caelestia's bars item; the window is only its
-    // bottom 40%, which is all the bars ever reach.
+    anchors.leftMargin: root.zoneLeft
+    // The whole of the frame's inside, which is what the styles measure
+    // against; the window may be only the bottom of it (Background).
     height: root.innerHeight
 
     visible: root.opacity > 0
+    running: root.opacity > 0
     values: Sys.visValues.length ? Sys.visValues : root.zeros
-    primaryColor: Qt.alpha(Colours.m3primary, 0.7)
-    secondaryColor: Qt.alpha(Colours.m3inversePrimary, 0.7)
-    rounding: Tk.rounding.medium * root.cfg.rounding
-    spacing: Tk.spacing.extraSmall * root.cfg.spacing
-    animationDuration: Tk.durations.normal
 
     Behavior on anchors.leftMargin { Anim {} }
   }

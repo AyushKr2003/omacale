@@ -78,6 +78,8 @@ QtObject {
   // Families (bundled fonts are loaded by Bar.qml).
   readonly property string sans: "Google Sans Flex"
   readonly property string clock: "Rubik"
+  // The cookie clock's digits, the fork's.
+  readonly property string dial: "Titan One"
   readonly property string icon: "Material Symbols Rounded"
   readonly property string mono: "JetBrainsMono Nerd Font"
 

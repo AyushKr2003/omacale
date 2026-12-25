@@ -101,6 +101,9 @@ QtObject {
           property bool enabled: false
           property real base: 0.85
           property real layers: 0.4
+          property bool tuneBlur: true
+          property int blurSize: 8
+          property int blurPasses: 2
         }
       }
       property JsonObject border: JsonObject {
@@ -435,6 +438,7 @@ QtObject {
           property int x: -1
           property int y: -1
           property string style: "classic"
+          property string surfaceStyle: "glass"
           property bool invertColors: false
           property JsonObject background: JsonObject {
             property bool enabled: false
@@ -520,6 +524,39 @@ QtObject {
           property bool blur: false
           property real rounding: 1
           property real spacing: 1
+          // The fork's backgroundconfig.hpp BackgroundVisualiser, less `renderer`.
+          property string style: "aurora"
+          property string position: "bottom"
+          property string layout: "split"
+          property bool mirrored: false
+          property real heightScale: 0.4
+          property real opacity: 0.75
+          property real centerGap: 0.2
+          property string gradientMode: "tritone"
+          property string primaryColorRole: "primary"
+          property string secondaryColorRole: "inversePrimary"
+          property string accentColorRole: "tertiary"
+          property real glow: 0.35
+          property real sensitivity: 1
+          property int attackMs: 45
+          property int decayMs: 220
+          property real beatReactivity: 0.5
+          property bool monstercat: true
+          property string idleMode: "ambient"
+          property real idleTimeout: 3
+          property JsonObject options: JsonObject {
+            property bool peakCaps: true
+            property int auroraLayers: 3
+            property real auroraSpeed: 0.85
+            property real auroraShimmer: 0.65
+            property int waveLayers: 2
+            property real waveFill: 0.45
+            property real waveCrest: 2.5
+            property real dotSize: 1
+            property bool dotTrails: true
+            property real glowSpread: 0.8
+            property bool glowAllEdges: false
+          }
         }
       }
       property JsonObject general: JsonObject {

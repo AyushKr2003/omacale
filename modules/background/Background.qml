@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import "../.."
 import "../../core/ClockModel.js" as CM
 import "../../core/LyricsModel.js" as LM
+import "../../core/VisualiserModel.js" as VM
 
 // Caelestia modules/background/Background.qml, minus the wallpaper (Omarchy's
 // background plugin draws that): the desktop clock, the
@@ -12,8 +13,8 @@ import "../../core/LyricsModel.js" as LM
 //
 // Caelestia puts both in one full-screen window, which costs a few full-screen
 // buffers for its whole life. Here each is a window of its own, sized to what
-// it draws: the clock is a card, and the visualiser is the bottom 40% of the
-// screen while it shows and a 1px strip while it is auto-hidden. With both off
+// it draws: the clock is a card, and the visualiser is as much of the screen
+// as its style reaches while it shows and a 1px strip while it is auto-hidden. With both off
 // (the default, as in Caelestia) nothing is created at all.
 //
 // Surfaces on one layer stack in the order they were created, and the clock
@@ -277,10 +278,11 @@ Scope {
       WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
       mask: Region {}
 
-      // Caelestia's bars fill the screen inside the border and rise at most
-      // 40% of that, so only the bottom of the screen is ever drawn on.
+      // On the bottom edge most styles only reach part of the way up.
+      readonly property real inner: root.screen.height - root.zoneTop - root.zoneBottom
+      readonly property real reach: VM.reach(root.cfg.visualiser.style, root.cfg.visualiser.position, root.cfg.visualiser.heightScale, inner)
       anchors { bottom: true; left: true; right: true }
-      implicitHeight: root.visParked ? 1 : Math.ceil((root.screen.height - root.zoneTop - root.zoneBottom) * 0.4 + root.zoneBottom)
+      implicitHeight: root.visParked ? 1 : reach >= inner ? root.screen.height : Math.ceil(reach + root.zoneBottom)
 
       // Created hidden, so it slides in like Caelestia's does.
       property bool entered: false
@@ -293,7 +295,7 @@ Scope {
         visible: !root.visParked
         anchors.fill: parent
         screenHeight: root.screen.height
-        innerHeight: root.screen.height - root.zoneTop - root.zoneBottom
+        innerHeight: visWin.inner
         zoneLeft: root.zoneLeft
         zoneRight: root.zoneRight
         zoneBottom: root.zoneBottom

@@ -224,7 +224,10 @@ Scope {
       if (h) h.navText(t)
     }
   }
+  // The sidebar's dinosaur game has every key while it is up.
+  readonly property var dinoGame: sidebar && !settings && sidebarPanel ? sidebarPanel.game : null
   function drawerKey(e) {
+    if (dinoGame) { dinoGame.key(e); return }
     if (e.text === "X") {
       if (sidebar && sidebarPanel) sidebarPanel.navClearAll()
       e.accepted = true
@@ -1215,13 +1218,17 @@ Scope {
     Item {
       id: drawerKeyItem
       Keys.onPressed: e => scope.drawerKey(e)
+      Keys.onReleased: e => { if (scope.dinoGame) scope.dinoGame.keyUp(e) }
     }
 
     // ---------------------------------------------------- scrim
     Rectangle {
       anchors.fill: parent
       color: Colours.m3scrim
-      opacity: 0.5 * Math.max(1 - win.nOff, 1 - win.oOff, Math.min(1, win.pDet))
+      // None behind see-through Settings: Hyprland blurs whatever this
+      // surface paints over its alpha floor, so a scrim frosted the whole
+      // screen. The fork's Settings is a window over a clear desktop.
+      opacity: 0.5 * Math.max(Colours.transparent && !Colours.glass ? 0 : 1 - win.nOff, 1 - win.oOff, Math.min(1, win.pDet))
       visible: opacity > 0
     }
 

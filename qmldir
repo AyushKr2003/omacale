@@ -93,6 +93,7 @@ TodoRow 1.0 modules/dashboard/notes/TodoRow.qml
 singleton NotesStore 1.0 services/NotesStore.qml
 NotifGroup 1.0 modules/sidebar/NotifGroup.qml
 NotifItem 1.0 modules/sidebar/NotifItem.qml
+DinoGame 1.0 modules/sidebar/DinoGame.qml
 NotifPopups 1.0 modules/notifications/NotifPopups.qml
 singleton NotifService 1.0 services/NotifService.qml
 NotifToast 1.0 modules/notifications/NotifToast.qml
@@ -226,7 +227,7 @@ WidgetLayer 1.0 modules/background/widgets/WidgetLayer.qml
 WidgetEditor 1.0 modules/background/widgets/WidgetEditor.qml
 singleton DeskWidgets 1.0 services/DeskWidgets.qml
 Visualiser 1.0 modules/background/Visualiser.qml
-VisualiserBars 1.0 modules/background/VisualiserBars.qml
+VisualiserView 1.0 modules/background/VisualiserView.qml
 ClipboardItem 1.0 modules/launcher/ClipboardItem.qml
 ClipboardPreview 1.0 modules/launcher/ClipboardPreview.qml
 PillTabs 1.0 modules/launcher/PillTabs.qml

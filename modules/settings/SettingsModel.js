@@ -35,6 +35,13 @@ var ISLANDS_OFF = { key: "appearance.islands", value: false }
 var ISLANDS_WIDGETS = [ISLANDS_ON, { key: "appearance.islandMode", value: "widgets" }]
 var GLASS_ON = { key: "glass.enabled", value: true }
 var CLOCK_ON = { key: "background.desktopClock.enabled", value: true }
+var VIS_ON = { key: "background.visualiser.enabled", value: true }
+function visStyle(s) { return [VIS_ON, { key: "background.visualiser.style", value: s }] }
+var VIS_ROLES = [
+  { value: "primary", label: "Primary" }, { value: "inversePrimary", label: "Inverse primary" }, { value: "secondary", label: "Secondary" },
+  { value: "tertiary", label: "Tertiary" }, { value: "onSurface", label: "On surface" }, { value: "primaryContainer", label: "Primary container" },
+  { value: "secondaryContainer", label: "Secondary container" }, { value: "tertiaryContainer", label: "Tertiary container" }, { value: "inverseSurface", label: "Inverse surface" }
+]
 var LYRICS_ON = { key: "background.desktopLyrics.enabled", value: true }
 var LYRICS_BG = [LYRICS_ON, { key: "background.desktopLyrics.background.enabled", value: true }]
 var LYRICS_SHADOW = [LYRICS_ON, { key: "background.desktopLyrics.shadow.enabled", value: true }]
@@ -148,8 +155,11 @@ var pages = [
       { type: "toggle", key: "appearance.pureBlack", label: "Pure black panels", subtext: "Dark mode only: the frame and drawers are true black (cards a shade lighter) to blend into a black monitor bezel" },
       { type: "section", text: "Transparency" },
       { type: "toggle", key: "appearance.transparency.enabled", label: "Transparency", subtext: "Translucent frame and drawers with background blur" },
-      { type: "slider", key: "appearance.transparency.base", label: "Surface opacity", icon: "opacity", from: 0.3, to: 1, step: 0.01, unit: "%" },
+      { type: "slider", key: "appearance.transparency.base", label: "Surface opacity", icon: "opacity", from: 0.2, to: 1, step: 0.01, unit: "%" },
       { type: "slider", key: "appearance.transparency.layers", label: "Card opacity", icon: "layers", from: 0.1, to: 1, step: 0.01, unit: "%" },
+      { type: "toggle", key: "appearance.transparency.tuneBlur", when: { key: "appearance.transparency.enabled", value: true }, label: "Set Hyprland's blur", subtext: "Off, the blur is your own or Omarchy's. Yours is put back when this or transparency goes off" },
+      { type: "slider", key: "appearance.transparency.blurSize", when: { key: "appearance.transparency.tuneBlur", value: true }, label: "Blur size", icon: "blur_on", from: 1, to: 20, step: 1 },
+      { type: "slider", key: "appearance.transparency.blurPasses", when: { key: "appearance.transparency.tuneBlur", value: true }, label: "Blur passes", icon: "blur_linear", from: 1, to: 5, step: 1 },
       { type: "section", text: "Scale" },
       { type: "select", key: "appearance.scale.source", label: "Interface scale", subtext: "Default follows Omarchy's font size", options: [
         { value: "omarchy", label: "Default", icon: "sync" },
@@ -850,6 +860,11 @@ var subpages = {
       { type: "toggle", key: "background.desktopClock.options.showDate", when: CLOCK_DATE, hide: true, label: "Show date" },
       { type: "select", key: "background.desktopClock.options.colorRole", when: CLOCK_CLASSIC, hide: true, label: "Accent colour", options: CLOCK_CLASSIC_ROLES },
       { type: "select", key: "background.desktopClock.options.shape", when: CLOCK_COOKIE, hide: true, label: "Shape", options: COOKIE_SHAPES },
+      { type: "select", key: "background.desktopClock.surfaceStyle", when: CLOCK_COOKIE, hide: true, label: "Dial", subtext: "What the dial is made of; Background opacity sets how clear it is", options: [
+        { value: "glass", label: "Glass" },
+        { value: "blur", label: "Blur" },
+        { value: "material", label: "Solid colour" }
+      ] },
       { type: "toggle", key: "background.desktopClock.options.constantlyRotate", when: CLOCK_COOKIE, hide: true, label: "Rotate shape", subtext: "Slowly turn the dial shape (stops in Game Mode or under tiled windows)" },
       { type: "toggle", key: "background.desktopClock.options.timeIndicators", when: CLOCK_COOKIE, hide: true, label: "Digital backdrop", subtext: "Large faint hours and minutes behind the hands" },
       { type: "select", key: "background.desktopClock.options.dialNumberStyle", when: CLOCK_COOKIE, hide: true, label: "Dial markings", options: [
@@ -983,11 +998,55 @@ var subpages = {
       { type: "slider", key: "background.desktopWidgets.opacity", when: { key: "background.desktopWidgets.enabled", value: true }, label: "Card opacity", icon: "opacity", from: 0, to: 1, step: 0.01, unit: "%" },
       { type: "toggle", key: "background.desktopWidgets.blur", when: { key: "background.desktopWidgets.enabled", value: true }, label: "Blur", subtext: "Blur the wallpaper behind glass and blur cards" },
       { type: "section", text: "Audio visualiser" },
-      { type: "toggle", key: "background.visualiser.enabled", label: "Audio visualiser", subtext: "Bars rising from the bottom of the wallpaper (needs cava)" },
-      { type: "toggle", key: "background.visualiser.autoHide", when: { key: "background.visualiser.enabled", value: true }, label: "Auto-hide", subtext: "Only show it while no tiled window covers the desktop" },
-      { type: "toggle", key: "background.visualiser.blur", when: { key: "background.visualiser.enabled", value: true }, label: "Blur", subtext: "Blur the wallpaper behind the bars" },
-      { type: "slider", key: "background.visualiser.rounding", when: { key: "background.visualiser.enabled", value: true }, label: "Bar rounding", icon: "rounded_corner", from: 0, to: 2, step: 0.05, unit: "x" },
-      { type: "slider", key: "background.visualiser.spacing", when: { key: "background.visualiser.enabled", value: true }, label: "Bar spacing", icon: "space_bar", from: 0, to: 3, step: 0.05, unit: "x" }
+      { type: "toggle", key: "background.visualiser.enabled", label: "Audio visualiser", subtext: "Moves with the sound on the wallpaper (needs cava)" },
+      { type: "toggle", key: "background.visualiser.autoHide", when: VIS_ON, label: "Auto-hide", subtext: "Only show it while no tiled window covers the desktop" },
+      { type: "toggle", key: "background.visualiser.blur", when: VIS_ON, label: "Blur", subtext: "Blur the wallpaper behind it" },
+      { type: "select", key: "background.visualiser.style", when: VIS_ON, label: "Style", options: [
+        { value: "aurora", label: "Aurora waves" },
+        { value: "bars", label: "Bars" },
+        { value: "wave", label: "Smooth wave" },
+        { value: "dots", label: "Floating dots" },
+        { value: "glow", label: "Ambient edge glow" }
+      ] },
+      { type: "stepper", key: "background.visualiser.options.auroraLayers", when: visStyle("aurora"), hide: true, label: "Ribbon layers", from: 2, to: 4, step: 1 },
+      { type: "slider", key: "background.visualiser.options.auroraSpeed", when: visStyle("aurora"), hide: true, label: "Flow speed", icon: "speed", from: 0.2, to: 2.5, step: 0.05, unit: "x" },
+      { type: "slider", key: "background.visualiser.options.auroraShimmer", when: visStyle("aurora"), hide: true, label: "Curtain shimmer", icon: "flare", from: 0, to: 1, step: 0.01, unit: "%" },
+      { type: "slider", key: "background.visualiser.rounding", when: visStyle("bars"), hide: true, label: "Bar rounding", icon: "rounded_corner", from: 0, to: 2, step: 0.05, unit: "x" },
+      { type: "slider", key: "background.visualiser.spacing", when: visStyle("bars"), hide: true, label: "Bar spacing", icon: "space_bar", from: 0, to: 3, step: 0.05, unit: "x" },
+      { type: "toggle", key: "background.visualiser.options.peakCaps", when: visStyle("bars"), hide: true, label: "Peak-hold caps", subtext: "Floating caps that ease down after a peak" },
+      { type: "stepper", key: "background.visualiser.options.waveLayers", when: visStyle("wave"), hide: true, label: "Wave layers", from: 1, to: 3, step: 1 },
+      { type: "slider", key: "background.visualiser.options.waveFill", when: visStyle("wave"), hide: true, label: "Fill opacity", icon: "opacity", from: 0.1, to: 0.95, step: 0.01, unit: "%" },
+      { type: "slider", key: "background.visualiser.options.waveCrest", when: visStyle("wave"), hide: true, label: "Crest thickness", icon: "line_weight", from: 0.5, to: 6, step: 0.5, unit: "px" },
+      { type: "slider", key: "background.visualiser.options.dotSize", when: visStyle("dots"), hide: true, label: "Dot size", icon: "circle", from: 0.4, to: 2.5, step: 0.1, unit: "x" },
+      { type: "toggle", key: "background.visualiser.options.dotTrails", when: visStyle("dots"), hide: true, label: "Vertical trails", subtext: "Soft light trails below each dot" },
+      { type: "slider", key: "background.visualiser.options.glowSpread", when: visStyle("glow"), hide: true, label: "Glow spread", icon: "blur_on", from: 0.25, to: 1.5, step: 0.05, unit: "x" },
+      { type: "toggle", key: "background.visualiser.options.glowAllEdges", when: visStyle("glow"), hide: true, label: "All-edges frame", subtext: "Wrap the glow around all four screen edges" },
+      { type: "select", key: "background.visualiser.position", when: VIS_ON, label: "Position", options: [
+        { value: "bottom", label: "Bottom" }, { value: "top", label: "Top" }, { value: "left", label: "Left" }, { value: "right", label: "Right" }, { value: "center", label: "Centre" }
+      ] },
+      { type: "select", key: "background.visualiser.layout", when: VIS_ON, label: "Arrangement", options: [
+        { value: "split", label: "Split (centre gap)" }, { value: "symmetric", label: "Symmetric (no gap)" }, { value: "full", label: "Full width" }
+      ] },
+      { type: "slider", key: "background.visualiser.centerGap", when: [VIS_ON, { key: "background.visualiser.layout", value: "split" }], hide: true, label: "Centre gap", icon: "width", from: 0, to: 0.8, step: 0.01, unit: "%" },
+      { type: "toggle", key: "background.visualiser.mirrored", when: VIS_ON, label: "Mirrored", subtext: "Mirror it across its baseline" },
+      { type: "slider", key: "background.visualiser.heightScale", when: VIS_ON, label: "Height", icon: "height", from: 0.1, to: 0.7, step: 0.01, unit: "%" },
+      { type: "slider", key: "background.visualiser.opacity", when: VIS_ON, label: "Opacity", icon: "opacity", from: 0.1, to: 1, step: 0.01, unit: "%" },
+      { type: "select", key: "background.visualiser.gradientMode", when: VIS_ON, label: "Gradient", options: [
+        { value: "tritone", label: "Three tones" }, { value: "vertical", label: "Vertical" }, { value: "horizontal", label: "Horizontal" }, { value: "amplitude", label: "Loudness" }
+      ] },
+      { type: "select", key: "background.visualiser.primaryColorRole", when: VIS_ON, label: "First colour", options: VIS_ROLES },
+      { type: "select", key: "background.visualiser.secondaryColorRole", when: VIS_ON, label: "Second colour", options: VIS_ROLES },
+      { type: "select", key: "background.visualiser.accentColorRole", when: VIS_ON, label: "Accent colour", options: VIS_ROLES },
+      { type: "slider", key: "background.visualiser.glow", when: VIS_ON, label: "Glow", icon: "flare", from: 0, to: 1, step: 0.01, unit: "%" },
+      { type: "slider", key: "background.visualiser.sensitivity", when: VIS_ON, label: "Sensitivity", icon: "graphic_eq", from: 0.2, to: 3, step: 0.05, unit: "x" },
+      { type: "stepper", key: "background.visualiser.attackMs", when: VIS_ON, label: "Rise time", subtext: "Milliseconds", from: 5, to: 200, step: 5 },
+      { type: "stepper", key: "background.visualiser.decayMs", when: VIS_ON, label: "Fall time", subtext: "Milliseconds", from: 20, to: 800, step: 20 },
+      { type: "slider", key: "background.visualiser.beatReactivity", when: VIS_ON, label: "Beat reaction", icon: "favorite", from: 0, to: 1, step: 0.01, unit: "%" },
+      { type: "toggle", key: "background.visualiser.monstercat", when: VIS_ON, label: "Smooth neighbouring bars" },
+      { type: "select", key: "background.visualiser.idleMode", when: VIS_ON, label: "When nothing plays", options: [
+        { value: "ambient", label: "Drift slowly" }, { value: "fade", label: "Fade out" }, { value: "flat", label: "Rest flat" }
+      ] },
+      { type: "stepper", key: "background.visualiser.idleTimeout", when: VIS_ON, label: "Silence delay", subtext: "Seconds of silence before that", from: 1, to: 15, step: 1 }
     ]
   },
   sidebar: {

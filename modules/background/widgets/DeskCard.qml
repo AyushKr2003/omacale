@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Shapes
 import "../../.."
 import "../../../core/WidgetGrid.js" as G
 
@@ -83,9 +84,9 @@ Item {
     readonly property color plate: {
       if (root.material) return Colours.palette.m3surfaceContainer
       const o = root.cfg.opacity
-      return Qt.alpha(Colours.palette.m3surface, root.style === "blur" ? G.clamp(o * 0.85, 0.32, 0.85) : G.clamp(o * 0.68, 0.32, 0.72))
+      return Qt.alpha(Colours.palette.m3surface, root.style === "blur" ? G.clamp(o * 0.85, 0.32, 0.85) : root.cfg.blur ? G.clamp(o * 0.56, 0.32, 0.58) : G.clamp(o * 0.68, 0.32, 0.72))
     }
-    readonly property color rim: Qt.alpha(root.material ? Colours.m3outlineVariant : Qt.tint(Colours.m3outlineVariant, Qt.alpha(Colours.m3onSurface, 0.24)), 0.55)
+    readonly property color rim: root.material ? Qt.alpha(Colours.m3outlineVariant, 0.44) : Qt.alpha(Qt.tint(Colours.m3outlineVariant, Qt.rgba(1, 1, 1, Colours.light ? 0.35 : 0.24)), 0.58)
     id: plateItem
     Rectangle {
       visible: !root.shaped
@@ -109,7 +110,15 @@ Item {
       visible: root.shaped
       anchors.fill: parent
       shape: root.shaped ? root.shape : "circle"
-      color: root.style === "glass" ? Qt.tint(plateItem.plate, Qt.rgba(1, 1, 1, 0.06)) : plateItem.plate
+      color: plateItem.plate
+      sheen: root.style === "glass" ? glassSheen : null
+      LinearGradient {
+        id: glassSheen
+        y2: plateItem.height
+        GradientStop { position: 0; color: Qt.rgba(1, 1, 1, Colours.light ? 0.3 : 0.15) }
+        GradientStop { position: 0.4; color: Qt.rgba(1, 1, 1, Colours.light ? 0.06 : 0.03) }
+        GradientStop { position: 1; color: Qt.rgba(0, 0, 0, Colours.light ? 0.02 : 0.07) }
+      }
       strokeColor: plateItem.rim
       strokeWidth: 1
     }

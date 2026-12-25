@@ -30,6 +30,11 @@ Item {
   function navText(t) { if (t === "d") NotifService.toggleDnd() }
   function navClearAll() { if (NotifService.count > 0) clearTimer.start() }
 
+  // The dinosaur game takes every key while it is up (ScreenScope.drawerKey).
+  property bool gameActive: false
+  property var game: null
+  onActiveChanged: if (!active) gameActive = false
+
   Item {
     id: content
     anchors.top: parent.top
@@ -180,27 +185,48 @@ Item {
 
       // Empty state
       Loader {
+        z: 1
         anchors.centerIn: parent
         active: opacity > 0
-        opacity: dock.notifCount > 0 ? 0 : 1
+        enabled: dock.notifCount === 0 && !root.gameActive
+        opacity: dock.notifCount > 0 || root.gameActive ? 0 : 1
         Behavior on opacity { Anim { type: "standardExtraLarge" } }
 
         sourceComponent: ColumnLayout {
           spacing: Tk.spacing.extraLarge
 
-          Image {
-            Layout.alignment: Qt.AlignHCenter
-            source: Qt.resolvedUrl("../../assets/dino.png")
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-            sourceSize.width: clipRect.width * 0.8 * Screen.devicePixelRatio
+          Item {
+            id: picture
+            // A stop for the drawer cursor: Enter starts the game too.
+            readonly property bool navTarget: true
+            property bool focused: false
+            function navActivate() { root.gameActive = true }
 
-            layer.enabled: true
-            layer.effect: MultiEffect {
-              colorization: 1
-              brightness: 1
-              colorizationColor: Colours.m3outlineVariant
+            Layout.alignment: Qt.AlignHCenter
+            implicitWidth: dino.implicitWidth
+            implicitHeight: dino.implicitHeight
+
+            Image {
+              id: dino
+              anchors.fill: parent
+              source: Qt.resolvedUrl("../../assets/dino.png")
+              fillMode: Image.PreserveAspectFit
+              asynchronous: true
+              sourceSize.width: clipRect.width * 0.8 * Screen.devicePixelRatio
+
+              layer.enabled: true
+              layer.effect: MultiEffect {
+                colorization: 1
+                brightness: 1
+                colorizationColor: Colours.m3outlineVariant
+              }
             }
+            MouseArea {
+              anchors.fill: parent
+              cursorShape: Qt.PointingHandCursor
+              onClicked: picture.navActivate()
+            }
+            FocusRing { target: picture; innerRadius: Tk.rounding.medium; shown: picture.focused }
           }
 
           MText {
@@ -215,9 +241,23 @@ Item {
         }
       }
 
+      // The fork's DinoGame, from a click on the picture.
+      Loader {
+        z: 2
+        anchors.fill: parent
+        active: root.gameActive
+        onLoaded: root.game = item
+        onActiveChanged: if (!active) root.game = null
+        sourceComponent: DinoGame {
+          active: root.active
+          onExit: root.gameActive = false
+        }
+      }
+
       MFlickable {
         id: view
         anchors.fill: parent
+        visible: !root.gameActive
         flickableDirection: Flickable.VerticalFlick
         contentWidth: width
         contentHeight: Math.max(0, listCol.height - Tk.spacing.small)
