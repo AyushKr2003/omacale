@@ -90,7 +90,9 @@ function defaults() {
   return { start: ORDER.start.slice(), center: ORDER.center.slice(), end: ORDER.end.slice(), removed: [], drawer: [] }
 }
 function clone(l) {
-  return { start: l.start.slice(), center: l.center.slice(), end: l.end.slice(), removed: (l.removed || []).slice(), drawer: (l.drawer || []).slice() }
+  var out = { start: l.start.slice(), center: l.center.slice(), end: l.end.slice(), removed: (l.removed || []).slice(), drawer: (l.drawer || []).slice() }
+  if (l && Object.prototype.hasOwnProperty.call(l, "chevronOnHover")) out.chevronOnHover = !!l.chevronOnHover
+  return out
 }
 function find(l, id) {
   for (var s = 0; s < SECTIONS.length; s++) {
@@ -117,6 +119,7 @@ function resolve(saved, widgetIds) {
   var known = widgetIds !== null && widgetIds !== undefined
   var widgets = listOf(widgetIds)
   var out = { start: [], center: [], end: [], removed: [], drawer: [] }
+  if (saved && Object.prototype.hasOwnProperty.call(saved, "chevronOnHover")) out.chevronOnHover = !!saved.chevronOnHover
   var seen = {}
   for (var s = 0; s < SECTIONS.length; s++) {
     var list = listOf(saved ? saved[SECTIONS[s]] : null)
@@ -340,6 +343,57 @@ function flexSection(layout, titleShown) {
   for (var s = 0; s < SECTIONS.length; s++)
     if (layout[SECTIONS[s]].indexOf("activeWindow") >= 0) return SECTIONS[s]
   return ""
+}
+
+// Popout names opened by each bar item (for keeping chevronOnHover revealed).
+var ITEM_POPOUTS = {
+  update: ["update"],
+  notifications: ["notifications"],
+  peripheralBattery: ["peripheralbattery"],
+  lockStatus: ["lockstatus"],
+  audio: ["audio"],
+  microphone: ["audio"],
+  kbLayout: ["kblayout"],
+  network: ["network", "wirelesspassword"],
+  bluetooth: ["bluetooth"],
+  battery: ["battery"],
+  tray: ["traymenu"],
+  activeWindow: ["activewindow", "winfo"],
+  apps: ["appgroup", "appmenu"]
+}
+function drawerHasPopout(rendered, popout) {
+  if (!popout || !rendered) return false
+  for (var s = 0; s < SECTIONS.length; s++) {
+    var list = rendered[SECTIONS[s]] || []
+    for (var i = 0; i < list.length; i++) {
+      var x = list[i]
+      if (!x || !x.drawer) continue
+      var names = ITEM_POPOUTS[x.id]
+      if (names && names.indexOf(popout) >= 0) return true
+    }
+  }
+  return false
+}
+
+// Whether the chevron should be revealed (before its 400 ms hide delay).
+// With onHover off it always shows whenever it has items behind it.
+function chevronShown(opts) {
+  if (!opts || !opts.hasItems) return false
+  if (!opts.onHover) return true
+  return !!(opts.hovered || opts.drawerOpen || opts.barFocus || opts.trayMenu || opts.itemPopout)
+}
+
+// Stable hit span along the bar for a section holding the chevron, extended
+// by `extra` (the chevron room not yet unfolded) away from the anchored side.
+function chevronSpan(lo, hi, extra, sec) {
+  var e = extra > 0 ? extra : 0
+  if (sec === "end") return [lo - e, hi]
+  if (sec === "center") return [lo - e / 2, hi + e / 2]
+  return [lo, hi + e]
+}
+function inChevronSection(pos, lo, hi, extra, sec) {
+  var sp = chevronSpan(lo, hi, extra, sec)
+  return pos >= sp[0] && pos <= sp[1]
 }
 
 function sectionLabel(section, vertical) {

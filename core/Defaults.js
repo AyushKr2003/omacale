@@ -45,7 +45,7 @@ var values = {
     tray: { enabled: true, background: false, recolour: false, compact: false, hiddenIcons: [] },
     plugins: { enabled: true, compact: false, unpinned: [], hidden: [] },
     // Settings › Taskbar › Layout. Empty lists mean the default order (BarLayout.js).
-    layout: { start: [], center: [], end: [], removed: [], drawer: [], hidden: [], maxShown: 0, seen: [], adopted: false, fresh: [], showDuplicates: false },
+    layout: { start: [], center: [], end: [], removed: [], drawer: [], hidden: [], maxShown: 0, seen: [], adopted: false, fresh: [], showDuplicates: false, chevronOnHover: false },
     clock: { enabled: true, showIcon: true, showDate: false, showMonth: false, showSeconds: false, background: false },
     status: { lockStatus: true, audio: false, microphone: false, network: true, bluetooth: true, battery: true, keepAwake: true, update: true, notifications: true, bluetoothConnectedOnly: false, microphoneInUseOnly: false, kbLayout: false, peripheralBattery: false },
     // Devices left out of the peripheral battery icon and popout, by model or UPower path.

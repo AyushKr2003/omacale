@@ -546,11 +546,19 @@ Item {
                     RowStepper {
                       Layout.fillWidth: true
                       first: false
-                      last: entry.index === cardRows.count - 1
+                      last: false
                       settings: root.settings
                       row: ({ key: "bar.layout.maxShown", label: "Show at most this many icons",
                         subtext: Config.o.bar.layout.maxShown > 0 ? "The rest fold behind the chevron too" : "Off: only the items above",
                         from: 0, to: 20, step: 1 })
+                    }
+                    RowToggle {
+                      Layout.fillWidth: true
+                      first: false
+                      last: entry.index === cardRows.count - 1
+                      settings: root.settings
+                      row: ({ key: "bar.layout.chevronOnHover", label: "Show chevron on hover",
+                        subtext: "Hidden until the pointer is on its part of the bar" })
                     }
                   }
 

@@ -446,11 +446,85 @@ Item {
   // Open while the pointer is on the group; ScreenScope drives this.
   readonly property bool groupsExpanded: (!!trayE && trayE.expanded) || (!!pluginsE && pluginsE.expanded) || drawerOpen
 
+  // With bar.layout.chevronOnHover on, the chevron stays folded away until
+  // the pointer is on the bar within its section, leaving 400 ms later.
+  readonly property var overflowE: entryFor("overflow")
+  readonly property bool chevronOnHover: !!cfg.layout.chevronOnHover
+  readonly property bool chevronActive: chevronOnHover && !!overflowE && overflowE.shown
+  property bool chevronHoverOpen: false
+  readonly property bool chevronItemPopout: chevronOnHover && BarLayout.drawerHasPopout(rendered, scope.popout)
+  readonly property bool chevronRevealed: BarLayout.chevronShown({
+    hasItems: !!overflowE && overflowE.shown,
+    onHover: chevronOnHover,
+    hovered: chevronHoverOpen,
+    drawerOpen: drawerOpen,
+    barFocus: keyMode,
+    trayMenu: scope.popout === "traymenu",
+    itemPopout: chevronItemPopout
+  })
+  onChevronActiveChanged: if (!chevronActive) { chevronHideTimer.stop(); chevronHoverOpen = false }
+  onVisibleChanged: if (!visible && chevronOnHover) { chevronHideTimer.stop(); chevronHoverOpen = false }
+  Timer {
+    id: chevronHideTimer
+    interval: 400
+    onTriggered: root.chevronHoverOpen = false
+  }
+  function chevronSectionSpan() {
+    const ov = overflowE
+    if (!ov || !ov.shown) return null
+    const f = BarLayout.find(layout, "overflow")
+    const sec = f ? f.sec : "end"
+    const box = sec === "start" ? startBox : sec === "center" ? centerBox : endBox
+    if (!box.visible) return null
+    let ovLoader = null, lo = Infinity, hi = -Infinity, visCount = 0
+    for (let i = 0; i < box.rep.count; i++) {
+      const l = box.rep.itemAt(i)
+      if (!l || !l.item || !l.item.shown) continue
+      if (l.isChevron) ovLoader = l
+      if (l.foldProg <= 0.001) continue
+      visCount++
+      const p = pointAlong(l.mapToItem(root, 0, 0))
+      lo = Math.min(lo, p)
+      hi = Math.max(hi, p + alen(l))
+    }
+    if (!ovLoader) return null
+    let prevJoin = false, nextJoin = false
+    for (let i = ovLoader.index - 1; i >= 0; i--) {
+      const l = box.rep.itemAt(i)
+      if (l && l.item && l.item.shown && l.foldProg > 0.001) { prevJoin = l.item.joinable === true; break }
+    }
+    for (let i = ovLoader.index + 1; i < box.rep.count; i++) {
+      const l = box.rep.itemAt(i)
+      if (l && l.item && l.item.shown && l.foldProg > 0.001) { nextJoin = l.item.joinable === true; break }
+    }
+    const chevLen = along(ov)
+    const wouldJoin = prevJoin || nextJoin
+    const hasOther = visCount > (ovLoader.foldProg > 0.001 ? 1 : 0)
+    const chevGap = hasOther ? (wouldJoin ? Tk.spacing.medium : root.gap) : 0
+    const cellExtra = widgetsMode && !wouldJoin ? 2 * BarIslands.cellPad(mode, chevLen, Tk.barInner) : 0
+    const extra = flexIn === sec ? 0 : (chevLen + chevGap + cellExtra) * (1 - ovLoader.foldProg)
+    if (lo === Infinity) {
+      const boxStart = pointAlong(box.mapToItem(root, 0, 0))
+      const anchor = sec === "end" ? boxStart + alen(box) : sec === "center" ? boxStart + alen(box) / 2 : boxStart
+      lo = anchor; hi = anchor
+    }
+    return { lo: lo, hi: hi, extra: extra, sec: sec }
+  }
+  function updateChevronHover(a, onBar) {
+    if (!chevronActive) return
+    const sp = onBar ? chevronSectionSpan() : null
+    if (sp && BarLayout.inChevronSection(a, sp.lo, sp.hi, sp.extra, sp.sec)) {
+      chevronHideTimer.stop()
+      chevronHoverOpen = true
+    } else if (chevronHoverOpen && !chevronHideTimer.running) chevronHideTimer.start()
+  }
+
   // What needs to hear of the pointer leaving the bar, which Qt never says
   // (ScreenScope polls the cursor meanwhile).
-  readonly property bool pointerWatched: groupsExpanded || entries().some(e => e.entryId === "logo" && e.hovered)
+  readonly property bool pointerWatched: groupsExpanded || (chevronActive && chevronHoverOpen) || entries().some(e => e.entryId === "logo" && e.hovered)
 
   function hoverAt(a, onBar) {
+    updateChevronHover(a, onBar)
     for (const e of entries())
       if (typeof e.hoverAt === "function") e.hoverAt(a, onBar)
   }
@@ -621,6 +695,16 @@ Item {
       }
       return null
     }
+    readonly property Item secondShown: {
+      void root.layoutGen
+      const first = firstShown
+      if (!first) return null
+      for (let i = first.index + 1; i < srep.count; i++) {
+        const l = srep.itemAt(i)
+        if (l && l.item && l.item.shown && l.foldProg > 0.001) return l
+      }
+      return null
+    }
     // Neighbouring pills (status icons, widgets) share one pill: runs of
     // shown entries that are `joinable`, as [{ a, b }] (first and last
     // Loader). Each joined entry drops its own background and its padding on
@@ -664,8 +748,10 @@ Item {
         readonly property var join: { void box.runs; return box.joinOf(ld) }
         Binding { target: ld.item; property: "joinBefore"; value: ld.join.before; when: !!ld.item && ld.item.joinable === true }
         Binding { target: ld.item; property: "joinAfter"; value: ld.join.after; when: !!ld.item && ld.item.joinable === true }
-        // Behind the chevron, and it is closed.
-        readonly property bool folded: drawer && !root.drawerOpen
+        // Behind the chevron while closed, or the chevron itself on hover.
+        readonly property bool isChevron: segId === "overflow"
+        readonly property bool folding: drawer || (isChevron && root.chevronOnHover)
+        readonly property bool folded: drawer ? !root.drawerOpen : (isChevron && root.chevronOnHover && !root.chevronRevealed)
         // How far it is unfolded, 0..1. The chevron's items come out one after
         // another from the chevron's side (and go back the other way round):
         // its length, its gap, its opacity and a short slide follow this.
@@ -678,15 +764,20 @@ Item {
         }
         property real foldProg: folded ? 0 : 1
         Behavior on foldProg {
+          enabled: !(ld.isChevron && root.keyMode && !ld.folded)
           SequentialAnimation {
-            PauseAnimation { duration: (ld.folded ? ld.drawerCount - 1 - ld.drawerOrder : ld.drawerOrder) * 35 }
+            PauseAnimation { duration: ld.drawer ? (ld.folded ? ld.drawerCount - 1 - ld.drawerOrder : ld.drawerOrder) * 35 : 0 }
             Anim { type: "spatial" }
           }
         }
-        // A gap before every entry but the first on show.
+        // A gap before every entry but the first on show. When the chevron is
+        // first and folds on hover, the next entry folds its gap with it.
         // Within a joined run the gap stays a status icon's (Tk.spacing.medium), as one pill holds them.
         readonly property bool joinedBefore: !!item && item.joinable === true && item.joinBefore === true
-        readonly property real lead: box.firstShown === ld ? 0 : (joinedBefore ? Tk.spacing.medium : root.gap) * foldProg
+        readonly property real firstChevFold: box.secondShown === ld && box.firstShown && box.firstShown.isChevron
+          && root.chevronOnHover ? box.firstShown.foldProg : 1
+        readonly property real lead: box.firstShown === ld ? 0
+          : (joinedBefore ? Tk.spacing.medium : root.gap) * Math.min(foldProg, firstChevFold)
         // Widgets mode: the cell is at least Tk.barInner long with the item centred, but not for the
         // members of a run (one island, not widened).
         readonly property bool inRun: !!item && item.joinable === true && (item.joinBefore === true || item.joinAfter === true)
@@ -696,10 +787,10 @@ Item {
         Layout.bottomMargin: root.vertical ? cellPad : 0
         Layout.leftMargin: root.vertical ? 0 : lead + cellPad
         Layout.rightMargin: root.vertical ? 0 : cellPad
-        Layout.preferredHeight: drawer && root.vertical && item ? item.implicitHeight * foldProg : -1
-        Layout.preferredWidth: drawer && !root.vertical && item ? item.implicitWidth * foldProg : -1
-        clip: drawer && foldProg < 1
-        opacity: drawer ? foldProg : 1
+        Layout.preferredHeight: folding && root.vertical && item ? item.implicitHeight * foldProg : -1
+        Layout.preferredWidth: folding && !root.vertical && item ? item.implicitWidth * foldProg : -1
+        clip: folding && foldProg < 1
+        opacity: folding ? foldProg : 1
         // Toward the chevron while folding: before it in the end section.
         readonly property real slide: drawer ? (1 - foldProg) * root.cellLen * (box.sec === "end" ? 1 : -1) : 0
         transform: Translate {

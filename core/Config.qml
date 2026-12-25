@@ -199,6 +199,8 @@ QtObject {
           // of their own (workspaces, the chevron, a widget placed on its own).
           property list<string> hidden: []
           property int maxShown: 0
+          // Keep the chevron folded away until the pointer is on its section.
+          property bool chevronOnHover: false
           // Settings › Taskbar's add list: Omarchy's versions of built-ins too.
           property bool showDuplicates: false
         }

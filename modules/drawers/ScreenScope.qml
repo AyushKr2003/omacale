@@ -1695,7 +1695,7 @@ Scope {
       // Bar popouts and the collapsible groups (compact tray, plugin
       // overflow), for a pointer at window coordinates x, y.
       function updatePointer(x, y) {
-        const hitBar = onBar(x, y) && win.barProg > 0.5
+        const hitBar = onBar(x, y) && win.barProg > 0.5 && x >= 0 && x <= win.width && y >= 0 && y <= win.height
         bar.hoverAt(barAlong(x, y), hitBar)
 
         if (scope.popoutHeld) return

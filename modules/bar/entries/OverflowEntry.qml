@@ -65,6 +65,7 @@ Item {
   }
   MouseArea {
     anchors.fill: parent
+    enabled: !entry.bar.cfg.layout.chevronOnHover || !entry.parent || entry.parent.foldProg > 0.001
     cursorShape: Qt.PointingHandCursor
     onClicked: { closeTimer.stop(); entry.bar.drawerOpen = !entry.bar.drawerOpen }
   }
@@ -90,7 +91,10 @@ Item {
   function hoverAt(a, onBar) {
     const p = bar.pointAlong(bar.pointOn(entry, a))
     const sp = span()
-    if (onBar && shown && p >= sp[0] && p <= sp[1]) {
+    // Folded away (chevronOnHover) it lies over its neighbour: not a target
+    // until it is out.
+    const out = bar.drawerOpen || !parent || !(parent.foldProg < 0.9)
+    if (onBar && shown && out && p >= sp[0] && p <= sp[1]) {
       closeTimer.stop()
       bar.drawerOpen = true
     } else if (bar.drawerOpen && !closeTimer.running) closeTimer.start()

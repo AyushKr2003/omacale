@@ -4,7 +4,7 @@
 const fs = require("fs"), vm = require("vm"), path = require("path"), assert = require("assert")
 const src = fs.readFileSync(path.join(__dirname, "../core/BarLayout.js"), "utf8").replace(/^\.pragma.*$/m, "")
 const L = {}
-vm.runInNewContext(src + "\nthis.L = { SECTIONS, STATUS, ITEMS, defaults, resolve, segments, place, takeOut, putBack, sectionLabel, isPlugin, pluginOf, flexSection, adoptNew, appendEnd, sourceOf, render, foldable, joinable, groups, DUPLICATES, NEVER }", L)
+vm.runInNewContext(src + "\nthis.L = { SECTIONS, STATUS, ITEMS, defaults, clone, resolve, segments, place, takeOut, putBack, sectionLabel, isPlugin, pluginOf, flexSection, adoptNew, appendEnd, sourceOf, render, foldable, joinable, groups, drawerHasPopout, chevronShown, chevronSpan, inChevronSection, DUPLICATES, NEVER }", L)
 const B = L.L
 let failed = 0
 function test(name, fn) {
@@ -234,6 +234,61 @@ test("groups: neighbouring joinable items form one pill group", () => {
     { pill: false, ids: ["workspaces"] },
     { pill: true, ids: ["tray"] }])
   eq(B.groups([]), [])
+})
+
+// ---- chevronOnHover
+test("chevronOnHover survives clone, resolve, place and adoptNew", () => {
+  const on = Object.assign(B.defaults(), { chevronOnHover: true })
+  const off = Object.assign(B.defaults(), { chevronOnHover: false })
+  assert.strictEqual(B.clone(on).chevronOnHover, true)
+  assert.strictEqual(B.clone(off).chevronOnHover, false)
+  assert.strictEqual("chevronOnHover" in B.clone(B.defaults()), false)
+  assert.strictEqual(B.resolve(on, []).chevronOnHover, true)
+  assert.strictEqual(B.resolve(off, []).chevronOnHover, false)
+  assert.strictEqual(B.place(on, "battery", "start", 0).chevronOnHover, true)
+  assert.strictEqual(B.adoptNew(on, [W("omarchy.agents", true)], [], false, []).layout.chevronOnHover, true)
+  assert.strictEqual(B.adoptNew(off, [W("omarchy.agents", true)], [], false, []).layout.chevronOnHover, false)
+})
+test("chevronShown follows onHover and hold states", () => {
+  assert.strictEqual(B.chevronShown({ hasItems: false, onHover: false }), false)
+  assert.strictEqual(B.chevronShown({ hasItems: true, onHover: false }), true)
+  assert.strictEqual(B.chevronShown({ hasItems: false, onHover: true, hovered: true }), false)
+  assert.strictEqual(B.chevronShown({ hasItems: true, onHover: true }), false)
+  assert.strictEqual(B.chevronShown({ hasItems: true, onHover: true, hovered: true }), true)
+  assert.strictEqual(B.chevronShown({ hasItems: true, onHover: true, drawerOpen: true }), true)
+  assert.strictEqual(B.chevronShown({ hasItems: true, onHover: true, barFocus: true }), true)
+  assert.strictEqual(B.chevronShown({ hasItems: true, onHover: true, trayMenu: true }), true)
+  assert.strictEqual(B.chevronShown({ hasItems: true, onHover: true, itemPopout: true }), true)
+})
+test("chevronSpan stays invariant across fold progress for all sections", () => {
+  // End section: anchored at 1000, body 108, chevron room 40.
+  eq(B.chevronSpan(892, 1000, 40, "end"), [852, 1000])
+  eq(B.chevronSpan(872, 1000, 20, "end"), [852, 1000])
+  eq(B.chevronSpan(852, 1000, 0, "end"), [852, 1000])
+  assert.ok(B.inChevronSection(852, 892, 1000, 40, "end"))
+  assert.ok(B.inChevronSection(1000, 892, 1000, 40, "end"))
+  assert.ok(!B.inChevronSection(851, 892, 1000, 40, "end"))
+  // Start section: anchored at 16, body 152, chevron room 40.
+  eq(B.chevronSpan(16, 168, 40, "start"), [16, 208])
+  eq(B.chevronSpan(16, 188, 20, "start"), [16, 208])
+  eq(B.chevronSpan(16, 208, 0, "start"), [16, 208])
+  assert.ok(B.inChevronSection(208, 16, 168, 40, "start"))
+  assert.ok(!B.inChevronSection(209, 16, 168, 40, "start"))
+  // Center section: grows symmetrically by extra / 2 on each side.
+  eq(B.chevronSpan(450, 550, 40, "center"), [430, 570])
+  eq(B.chevronSpan(440, 560, 20, "center"), [430, 570])
+  eq(B.chevronSpan(430, 570, 0, "center"), [430, 570])
+  assert.ok(B.inChevronSection(430, 450, 550, 40, "center"))
+  assert.ok(B.inChevronSection(570, 450, 550, 40, "center"))
+  assert.ok(!B.inChevronSection(429, 450, 550, 40, "center"))
+})
+test("drawerHasPopout matches popouts of items behind the chevron", () => {
+  const r = B.render(B.place(B.place(B.defaults(), "network", "drawer", 0), "microphone", "drawer", 1), 0, null)
+  assert.ok(B.drawerHasPopout(r, "network"))
+  assert.ok(B.drawerHasPopout(r, "wirelesspassword"))
+  assert.ok(B.drawerHasPopout(r, "audio"))
+  assert.ok(!B.drawerHasPopout(r, "bluetooth"))
+  assert.ok(!B.drawerHasPopout(r, ""))
 })
 
 console.log(failed ? `${failed} failed` : "all passed")

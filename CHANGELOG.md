@@ -2,6 +2,11 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.78.0 - 2026-12-26
+
+### Added
+- **bar**: Show chevron on hover (Settings › Taskbar, at the chevron): it stays hidden until the pointer is on its part of the bar; off by default
+
 ## 0.77.2 - 2026-12-25
 
 ### Fixed
