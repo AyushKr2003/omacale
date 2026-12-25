@@ -26,7 +26,7 @@ Rectangle {
   readonly property int activeId: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : 1
   readonly property int groupOffset: Math.floor((activeId - 1) / shown) * shown
   readonly property var focusedShapes: ["slanted", "oval", "pill", "triangle", "arrow", "diamond", "pentagon", "gem",
-    "verySunny", "sunny", "cookie4", "cookie6", "cookie7", "cookie9", "cookie12", "clover4", "softBurst", "ghostish"]
+    "verySunny", "sunny", "cookie4", "cookie6", "cookie7", "cookie9", "cookie12", "clover4", "clover8", "softBurst", "ghostish", "arch"]
 
   readonly property var special: monitor && monitor.lastIpcObject ? monitor.lastIpcObject.specialWorkspace : null
   readonly property string specialName: special && special.name ? special.name : ""
@@ -48,12 +48,12 @@ Rectangle {
   // Worked out from the workspaces, not measured, so both are the same
   // whether or not the icons are shown and the bar can decide on them.
   //
-  // Caelestia Workspace.qml: a column of the shape cell and a windows list
-  // that is there whenever window icons are on (even with none to show) and
-  // is pulled up by spacing.extraSmall / 2. So an empty cell is cell - 2, and
-  // an occupied one adds its icons, flush, plus padding.extraSmall.
+  // The fork's Workspace.qml: the shape cell, and under it the windows' icons,
+  // flush, pulled up by a tenth of the bar's width, plus padding.extraSmall.
   readonly property bool windowsOn: cfg.showWindows && cfg.maxWindowIcons > 0
-  readonly property real cellLen: Tk.barInner - Tk.padding.small - (windowsOn ? Tk.spacing.extraSmall / 2 : 0)
+  readonly property real cellLen: Tk.barInner - Tk.padding.small
+  readonly property real gap: Tk.spacing.small
+  readonly property real tuck: Math.round(Tk.barInner / 10)
   readonly property real iconLen: vertical ? iconRef.implicitHeight : iconRef.implicitWidth
   function iconCount(id) {
     const o = wsObject(id)
@@ -64,20 +64,20 @@ Rectangle {
   // never the animating geometry.
   function lenFor(id) {
     const n = windowsOn && iconsFit ? iconCount(id) : 0
-    return cellLen + (n > 0 ? n * iconLen + Tk.padding.extraSmall : 0)
+    return cellLen + (n > 0 ? n * iconLen - tuck + Tk.padding.extraSmall : 0)
   }
   function posFor(index) {
     let p = 0
-    for (let i = 0; i < index; i++) p += lenFor(groupOffset + i + 1) + Tk.spacing.extraSmall
+    for (let i = 0; i < index; i++) p += lenFor(groupOffset + i + 1) + gap
     return p
   }
-  readonly property real bareSize: shown * cellLen + (shown - 1) * Tk.spacing.extraSmall + Tk.padding.extraSmall * 2
+  readonly property real bareSize: shown * cellLen + (shown - 1) * gap + Tk.padding.extraSmall * 2
   readonly property real iconsSize: {
     if (!windowsOn) return 0
     let h = 0
     for (let i = 0; i < shown; i++) {
       const n = iconCount(groupOffset + i + 1)
-      if (n > 0) h += n * iconLen + Tk.padding.extraSmall
+      if (n > 0) h += n * iconLen - tuck + Tk.padding.extraSmall
     }
     return h
   }
@@ -166,7 +166,7 @@ Rectangle {
       width: root.vertical ? parent.width - Tk.padding.extraSmall * 2 : implicitWidth
       height: root.vertical ? implicitHeight : parent.height - Tk.padding.extraSmall * 2
       columns: root.vertical ? 1 : 1000
-      spacing: Tk.spacing.extraSmall
+      spacing: root.gap
 
       Repeater {
         id: rep
@@ -181,7 +181,7 @@ Rectangle {
           readonly property bool occupied: toplevels.length > 0
           readonly property bool focused: wsId === root.activeId
           readonly property color fg: focused || occupied || root.cfg.occupiedBg ? Colours.m3onSurface : Colours.layer(Colours.m3outlineVariant, 2)
-          readonly property real cell: Tk.barInner - Tk.padding.small
+          readonly property real cell: root.cellLen
 
           readonly property bool hasWindows: occupied && root.iconsFit && root.windowsOn
           readonly property real targetLen: root.lenFor(wsId)
@@ -222,14 +222,14 @@ Rectangle {
               anchors.centerIn: parent
               implicitSize: ws.cell
               color: ws.fg
-              scale: ws.focused ? 2 / 3 : ws.occupied ? 1 / 3 : 1 / 4
-              Behavior on scale { Anim {} }
+              scale: ws.focused ? 2 / 3 : 1 / 3
+              Behavior on scale { Anim { type: ws.focused ? "fastSpatial" : "effects" } }
               Behavior on color { CAnim {} }
             }
           }
           Grid {
-            x: root.vertical ? 0 : ws.cell - Tk.spacing.extraSmall / 2
-            y: root.vertical ? ws.cell - Tk.spacing.extraSmall / 2 : 0
+            x: root.vertical ? 0 : ws.cell - root.tuck
+            y: root.vertical ? ws.cell - root.tuck : 0
             width: root.vertical ? ws.width : implicitWidth
             height: root.vertical ? implicitHeight : ws.height
             columns: root.vertical ? 1 : 1000

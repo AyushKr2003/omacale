@@ -27,7 +27,7 @@ Item {
   // dashboard's, which asks first. Habits stay, they are back tomorrow.
   readonly property var finished: NotesStore.todos.filter(t => t && t.done && !t.repeating).map(t => t.id)
   function clearDone() { for (const id of finished.slice()) NotesStore.binTodo(id) }
-  function openNotes() { if (card && card.host && canOpenNotes) card.host.dashboardRequested("notes") }
+  function openNotes() { if (card && card.host && canOpenNotes) card.host.drawerRequested("dashboard", "notes") }
 
   component Line: MText { Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight; maximumLineCount: 1; font.pointSize: root.card.pt(Tk.label.small) }
 
@@ -73,6 +73,8 @@ Item {
       height: root.card.px(36)
       radius: Tk.rounding.medium
       color: rowHover.hovered ? root.card.innerStrong : root.card.inner
+      border.width: 1
+      border.color: root.card.innerRim
       HoverHandler { id: rowHover; enabled: root.card.locked }
 
       RowLayout {

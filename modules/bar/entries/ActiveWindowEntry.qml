@@ -78,10 +78,9 @@ Item {
     property Item current: title1
     property bool animateTitleChange: true
     property string lastTitle: ""
-    // A step above Caelestia's body.small, which read small beside the
-    // status icons. Measured with the drawn title's own font: its variable
-    // axes make it wider than the family's default.
-    readonly property int titleSize: Tk.font(13)
+    // Measured with the drawn title's own font: its variable axes make it
+    // wider than the family's default.
+    readonly property int titleSize: Tk.body.small
     TextMetrics {
       id: natural
       text: activeWin.title
@@ -118,7 +117,6 @@ Item {
       width: bar.vertical ? implicitHeight : implicitWidth
       height: bar.vertical ? implicitWidth : implicitHeight
       font.pointSize: activeWin.titleSize
-      font.letterSpacing: 1.4
       color: Colours.m3primary
       opacity: activeWin.current === t ? 1 : 0
       Behavior on opacity { enabled: activeWin.animateTitleChange; Anim { type: "effects" } }

@@ -380,7 +380,8 @@ void main() {
     float fw = max(fwidth(merged), 0.0001);
     float alpha = 1.0 - smoothstep(-fw, fw, merged);
     if (glassA.x <= 0.0) {
-        fragColor = vec4(color.rgb * color.a * alpha, color.a * alpha) * qt_Opacity;
+        // Qt has already multiplied `color` by its alpha.
+        fragColor = color * alpha * qt_Opacity;
         return;
     }
 

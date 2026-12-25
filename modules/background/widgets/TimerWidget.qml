@@ -66,7 +66,56 @@ Item {
     anchors.margins: root.card ? root.card.pad : 0
     sourceComponent: !root.card ? null : root.card.size === "1x2" ? wide : root.card.size === "2x2" ? big : tile
   }
-  Component { id: tile; Item { Ring { anchors.centerIn: parent; side: 122; digits: 20 } } }
+  // The ring takes all the room the shape leaves; tapping it starts and pauses.
+  Component {
+    id: tile
+    Item {
+      CircularProgress {
+        id: face
+        anchors.centerIn: parent
+        implicitSize: Math.max(Tk.px(40), root.card.room)
+        strokeWidth: Math.max(4, root.card.px(6))
+        value: FocusTimer.progress
+        wavy: root.visible && FocusTimer.running && !GameMode.enabled
+        fgColour: root.accent
+        bgColour: root.card.track
+        Behavior on fgColour { CAnim {} }
+        ColumnLayout {
+          anchors.centerIn: parent
+          width: Math.max(24, face.width - face.strokeWidth * 2 - root.card.px(10))
+          spacing: 1
+          MText {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideRight
+            text: FocusTimer.display
+            font.family: Tk.clock
+            font.pointSize: root.card.digits((root.card.shaped ? 17 : 21) * (FocusTimer.display.length > 5 ? 0.78 : 1), 11)
+            axes: ({})
+            weight: Font.Bold
+          }
+          // As wide as the digits' line, which leaves the state under them and
+          // the icon out at the ring.
+          RowLayout {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.maximumWidth: parent.width
+            spacing: root.card.gap(2)
+            MIcon { text: FocusTimer.running ? "pause" : "play_arrow"; size: root.card.pt(Tk.iconSize.small, 0.82); color: root.accent }
+            MText {
+              Layout.minimumWidth: 0
+              elide: Text.ElideRight
+              text: root.word
+              font.pointSize: root.card.pt(Tk.label.small, 0.84)
+              weight: Font.Medium
+              color: Colours.m3onSurfaceVariant
+            }
+          }
+        }
+        StateLayer { radius: width / 2; onClicked: FocusTimer.toggle() }
+      }
+    }
+  }
   Component {
     id: wide
     RowLayout {

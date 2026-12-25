@@ -90,8 +90,8 @@ Item {
 
         ShapePath {
           strokeWidth: Tk.body.large * 0.15
-          strokeColor: root.disabled ? (root.checked ? Colours.m3outline : Colours.m3surfaceContainer)
-            : root.checked ? Colours.m3primary : Colours.m3surfaceContainerHighest
+          strokeColor: root.disabled ? (root.checked ? Colours.m3outline : Colours.palette.m3surfaceContainer)
+            : root.checked ? Colours.m3primary : Colours.palette.m3surfaceContainerHighest
           fillColor: "transparent"
           capStyle: ShapePath.RoundCap
           startX: icon.start1.x

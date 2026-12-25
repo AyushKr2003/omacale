@@ -11,6 +11,11 @@ Item {
 
   property var values: []
   property bool running: false
+  // Settings' preview: a low band, so taller in it and finer, and moving by
+  // itself while nothing plays.
+  property bool preview: false
+  readonly property real heightScale: VM.clamp(preview ? cfg.heightScale * 1.4 : cfg.heightScale, 0.1, 0.8)
+  readonly property real detail: preview ? 0.6 : 1
   readonly property var cfg: Config.o.background.visualiser
   readonly property string style: VM.styleOf(cfg.style)
   readonly property var state: VM.create()
@@ -40,7 +45,7 @@ Item {
       if (held < (root.state.idle >= 1 ? 1 / 31 : 1 / 61)) return
       const dt = held
       held = 0
-      VM.advance(root.state, root.targets, dt, root.cfg)
+      VM.advance(root.state, root.targets, dt, root.cfg, root.preview)
       root.push()
       settled = root.state.settled
     }
@@ -124,7 +129,8 @@ Item {
 
     property var dataTex: strip
     property vector4d dims: Qt.vector4d(width, height, Screen.devicePixelRatio, time)
-    property vector4d params0: Qt.vector4d(data.count, Tk.rounding.medium * root.cfg.rounding, Tk.spacing.extraSmall * root.cfg.spacing, VM.clamp(root.cfg.heightScale, 0.1, 0.8))
+    property vector4d params0: Qt.vector4d(data.count, Tk.rounding.medium * root.cfg.rounding * root.detail,
+      Tk.spacing.extraSmall * root.cfg.spacing * root.detail, root.heightScale)
     property vector4d params1: Qt.vector4d(VM.edgeOf(root.cfg.position), root.cfg.layout === "full" ? 1 : 0, root.cfg.mirrored ? 1 : 0,
       root.cfg.layout === "symmetric" ? 0 : VM.clamp(root.cfg.centerGap, 0, 0.9))
     property vector4d params2: Qt.vector4d(VM.gradientOf(root.cfg.gradientMode), VM.clamp(root.cfg.glow, 0, 1), beat, idle)

@@ -72,6 +72,7 @@ Item {
 
   readonly property string svg: {
     const o = opt
+    if (o.kind === "crescent") return ""
     if (o.kind === "grid") {
       return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + px + ' ' + px + '">'
         + '<path ' + fill(colour) + ' d="' + gridPath(o.grid, px) + '"/></svg>'
@@ -82,7 +83,13 @@ Item {
     return s + '</svg>'
   }
 
+  Loader {
+    anchors.fill: parent
+    active: root.opt.kind === "crescent"
+    sourceComponent: CrescentLogo {}
+  }
   Image {
+    visible: root.opt.kind !== "crescent"
     // Whole-pixel size and position: a half-pixel offset is what makes small
     // icons look soft.
     x: Math.round((root.width - width) / 2)
@@ -91,6 +98,6 @@ Item {
     height: root.drawPx
     sourceSize: Qt.size(root.drawPx, root.drawPx)
     smooth: true
-    source: "data:image/svg+xml;utf8," + encodeURIComponent(root.svg)
+    source: visible ? "data:image/svg+xml;utf8," + encodeURIComponent(root.svg) : ""
   }
 }

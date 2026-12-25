@@ -33,16 +33,19 @@ Item {
     width: root.width - Tk.padding.large - root.edgePad
     spacing: Tk.spacing.medium
 
-    IdleInhibitCard { Layout.fillWidth: true }
+    // Which cards there are is the fork's utilities.cards.
+    IdleInhibitCard { Layout.fillWidth: true; visible: Config.o.utilities.cards.keepAwake }
     DisplaysCard { Layout.fillWidth: true }
     RecordCard {
       Layout.fillWidth: true
+      visible: Config.o.utilities.cards.recorder
       z: 1
       host: root.host
       scope: root.scope
     }
     QuickToggles {
       Layout.fillWidth: true
+      visible: Config.o.utilities.cards.quickToggles
       host: root.host
       scope: root.scope
     }

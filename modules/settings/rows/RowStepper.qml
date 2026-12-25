@@ -2,13 +2,22 @@ import QtQuick
 import QtQuick.Layouts
 import "../../.."
 
-// Caelestia StepperRow: [-] [value] [+] with joined inner corners.
+// Caelestia StepperRow: [-] [value] [+] with joined inner corners. Bound to a
+// Config key when `row.key` is set (`scale: 100` shows a fraction as percent);
+// otherwise drive `value` and handle `edited`.
 ConnectedRect {
   id: root
   property var row
   property var settings
-  readonly property real value: Number(Config.get(row.key))
-  function step(d) { Config.set(row.key, Math.max(row.from, Math.min(row.to, value + d * (row.step || 1)))) }
+  readonly property real factor: row.scale || 1
+  property real value: row.key ? Math.round(Number(Config.get(row.key)) * factor) : 0
+  signal edited(real value)
+  function put(v) {
+    v = Math.max(row.from, Math.min(row.to, v))
+    if (row.key) Config.set(row.key, factor === 1 ? v : Number((v / factor).toFixed(4)))
+    edited(v)
+  }
+  function step(d) { put(value + d * (row.step || 1)) }
 
   implicitHeight: Math.max(lbl.implicitHeight, spin.implicitHeight) + Tk.padding.medium * 2
 
@@ -17,7 +26,7 @@ ConnectedRect {
     anchors.leftMargin: Tk.padding.largeIncreased
     anchors.rightMargin: Tk.padding.largeIncreased
     spacing: Tk.spacing.medium
-    RowLabel { id: lbl; Layout.fillWidth: true; text: root.row.label; subtext: root.row.where ? root.row.where + (root.row.subtext ? " · " + root.row.subtext : "") : (root.row.subtext || "") }
+    RowLabel { id: lbl; Layout.fillWidth: true; text: root.row.label; subtext: root.row.where ? root.row.where + (root.row.subtext ? " · " + root.row.subtext : "") : (root.row.subtext || ""); resetKey: root.row.key || "" }
     Row {
       id: spin
       spacing: Tk.spacing.extraSmall / 2
@@ -67,7 +76,7 @@ ConnectedRect {
           text: String(root.value)
           font.pointSize: Tk.body.small
           validator: IntValidator { bottom: root.row.from; top: root.row.to }
-          onEditingFinished: Config.set(root.row.key, Math.max(root.row.from, Math.min(root.row.to, parseInt(text) || root.row.from)))
+          onEditingFinished: root.put(parseInt(text) || root.row.from)
         }
         WheelHandler { onWheel: e => root.step(e.angleDelta.y > 0 ? 1 : -1) }
       }

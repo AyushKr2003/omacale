@@ -31,8 +31,10 @@ Item {
   property bool joinBefore: false
   property bool joinAfter: false
   readonly property bool joined: joinBefore || joinAfter
-  property real padStart: joinBefore ? 0 : Tk.padding.medium
-  property real padEnd: joinAfter ? 0 : Tk.padding.medium
+  // Alone it is round, as the fork's compact tray.
+  readonly property real alone: Math.floor((Tk.barInner - iconLen) / 2)
+  property real padStart: joinBefore ? 0 : joined ? Tk.padding.medium : alone
+  property real padEnd: joinAfter ? 0 : joined ? Tk.padding.medium : Tk.barInner - iconLen - alone
   // Joining and parting glide (a Behavior needs a plain property).
   Behavior on padStart { Anim {} }
   Behavior on padEnd { Anim {} }

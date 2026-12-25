@@ -32,11 +32,13 @@ QtObject {
   // Hyprland's blur grows with size x 2^passes: a second pass past a small
   // size, a third for heavy frost (as Vitreus's Glass page does).
   readonly property int passes: !Glass.enabled ? Math.max(1, Math.min(5, Math.round(tr.blurPasses))) : size <= 3 ? 1 : size <= 8 ? 2 : 3
-  readonly property string args: (want ? "on" : "off") + " " + size + " " + passes
+  // Hyprland's default darkens what it blurs (0.8172); 1 leaves it as light as it is.
+  readonly property string brightness: (Glass.enabled ? 0.8172 : Math.max(0.5, Math.min(1.5, tr.blurBrightness))).toFixed(4)
+  readonly property string args: (want ? "on" : "off") + " " + size + " " + passes + " " + brightness
 
   function run(mode) {
     if (job.running) { pending = mode; return }
-    job.command = ["bash", "-c", script, "glassblur", mode, String(size), String(passes)]
+    job.command = ["bash", "-c", script, "glassblur", mode, String(size), String(passes), brightness]
     job.running = true
   }
   property string pending: ""
@@ -65,10 +67,10 @@ QtObject {
       [ "$e" = 1 ] && e=true; [ "$e" = 0 ] && e=false
       printf 'enabled = %s, size = %d, passes = %d, noise = %s, vibrancy = %s, contrast = %s, brightness = %s, vibrancy_darkness = %s' "$e" "$s" "$p" "$n" "$v" "$c" "$b" "$d" > "$f.tmp" && mv "$f.tmp" "$f"
     }
-    tune() { hyprctl eval "hl.config({ decoration = { blur = { enabled = true, size = $1, passes = $2, noise = 0.0117, vibrancy = 0.1696, contrast = 0.8916, brightness = 0.8172, vibrancy_darkness = 0 } } })" >/dev/null; }
+    tune() { hyprctl eval "hl.config({ decoration = { blur = { enabled = true, size = $1, passes = $2, noise = 0.0117, vibrancy = 0.1696, contrast = 0.8916, brightness = $3, vibrancy_darkness = 0 } } })" >/dev/null; }
     case "$1" in
-      on) [ -f "$f" ] || keep || exit 1; tune "$2" "$3" ;;
-      reload) keep || exit 1; tune "$2" "$3" ;;
+      on) [ -f "$f" ] || keep || exit 1; tune "$2" "$3" "$4" ;;
+      reload) keep || exit 1; tune "$2" "$3" "$4" ;;
       off)
         [ -f "$f" ] || exit 0
         # Only numbers and booleans go back to Hyprland.

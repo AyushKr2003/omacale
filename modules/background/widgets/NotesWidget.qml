@@ -47,7 +47,7 @@ Item {
     if (!card || !card.host || !canOpenNotes) return
     if (add) NotesStore.newNote()
     else NotesStore.noteId = activeNote ? activeNote.id : ""
-    card.host.dashboardRequested("notes")
+    card.host.drawerRequested("dashboard", "notes")
   }
 
   component Line: MText { Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight; maximumLineCount: 1; font.pointSize: root.card.pt(Tk.label.small) }

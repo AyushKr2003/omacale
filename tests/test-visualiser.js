@@ -52,4 +52,19 @@ test("unknown names and options fall back", () => {
   assert.deepStrictEqual(plain(M.styleFloats("wave", { waveLayers: 9 })), [3, 0.45, 2.5, 0])
   assert.strictEqual(M.block([1, 2], 0).length, 16)
 })
+test("the preview moves with nothing playing, and sound takes over", () => {
+  const o = { sensitivity: 1, attackMs: 45, decayMs: 220, beatReactivity: 0.5, idleMode: "settle", idleTimeout: 0.1 }
+  const s = M.create(), none = Array(20).fill(0)
+  for (let i = 0; i < 90; i++) M.advance(s, none, 1 / 60, o, true)
+  assert.ok(Math.max(...s.value) > 0.2 && !s.settled && s.idle === 0 && s.fade === 1)
+  const before = s.value.slice()
+  M.advance(s, none, 1 / 60, o, true)
+  assert.ok(s.value.some((v, i) => Math.abs(v - before[i]) > 1e-4))
+  for (let i = 0; i < 200; i++) M.advance(s, Array(20).fill(0.9), 1 / 60, o, true)
+  assert.ok(s.value.every(v => v > 0.85))
+  // Without it, silence comes to rest.
+  const q = M.create()
+  for (let i = 0; i < 90; i++) M.advance(q, none, 1 / 60, o)
+  assert.ok(q.settled && Math.max(...q.value) === 0)
+})
 if (failed) process.exit(1)

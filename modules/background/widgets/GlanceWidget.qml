@@ -30,7 +30,10 @@ Item {
   }
   readonly property int nextDays: nextCd ? F.daysUntil(nextCd.date, today) : 0
   readonly property string cdText: !nextCd ? "" : nextCd.title + " · " + (nextDays === 0 ? "today" : "in " + nextDays + (nextDays === 1 ? " day" : " days"))
+  readonly property var opts: card && card.entry && card.entry.options ? card.entry.options : ({})
+  readonly property bool showWeather: opts.showWeather !== false
   readonly property var btDev: {
+    if (opts.showBluetooth === false) return null
     const list = BtService.devices || []
     return list.find(d => d && d.connected && d.batteryAvailable) || null
   }
@@ -96,10 +99,13 @@ Item {
         }
       }
       Rectangle {
+        visible: root.showWeather
         Layout.preferredWidth: root.card.px(92)
         Layout.fillHeight: true
         radius: Tk.rounding.extraLarge
         color: root.card.inner
+        border.width: 1
+        border.color: root.card.innerRim
         ColumnLayout {
           anchors.centerIn: parent
           width: Math.max(0, parent.width - root.card.px(12))
@@ -164,6 +170,8 @@ Item {
         implicitHeight: root.card.px(50)
         radius: Tk.rounding.large
         color: root.card.inner
+        border.width: 1
+        border.color: root.card.innerRim
         RowLayout {
           anchors.fill: parent
           anchors.margins: root.card.px(7)
@@ -192,10 +200,13 @@ Item {
         }
       }
       Rectangle {
+        visible: root.showWeather
         Layout.fillWidth: true
         implicitHeight: root.card.px(52)
         radius: Tk.rounding.large
         color: root.card.inner
+        border.width: 1
+        border.color: root.card.innerRim
         RowLayout {
           anchors.fill: parent
           anchors.margins: root.card.px(8)
@@ -251,10 +262,13 @@ Item {
         }
       }
       Rectangle {
+        visible: root.showWeather
         Layout.preferredWidth: root.card.px(194)
         Layout.fillHeight: true
         radius: Tk.rounding.extraLarge
         color: root.card.inner
+        border.width: 1
+        border.color: root.card.innerRim
         RowLayout {
           anchors.fill: parent
           anchors.margins: root.card.px(12)

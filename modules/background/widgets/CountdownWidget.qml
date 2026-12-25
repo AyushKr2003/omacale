@@ -3,16 +3,18 @@ import QtQuick.Layouts
 import Quickshell
 import "../../.."
 import "../../../core/FocusMath.js" as M
+import "../../../core/WidgetGrid.js" as G
 
-// The fork's widgets/CountdownWidget.qml, on FocusLedger. Its custom targets
-// aren't here; countdowns are added in the dashboard's Focus tab.
+// The fork's widgets/CountdownWidget.qml, on FocusLedger: the countdowns added
+// in the dashboard's Focus tab, or a date of the widget's own.
 Item {
   id: root
   property var card
   SystemClock { id: clock; precision: SystemClock.Minutes }
   readonly property string dayKey: Qt.formatDate(clock.date, "yyyy-MM-dd")
   readonly property var today: M.fromKey(dayKey)
-  readonly property var items: M.byDate(FocusLedger.countdowns, today)
+  readonly property var opts: card && card.entry && card.entry.options ? card.entry.options : ({})
+  readonly property var items: G.validDate(opts.customDate) ? [{ title: opts.customTitle || "Countdown", date: opts.customDate }] : M.byDate(FocusLedger.countdowns, today)
   readonly property bool has: items.length > 0
   property int offset: 0
   readonly property var current: has ? items[offset % items.length] : null
@@ -216,6 +218,8 @@ Item {
                 height: root.card.px(52)
                 radius: Tk.rounding.large
                 color: root.card.inner
+                border.width: 1
+                border.color: root.card.innerRim
                 RowLayout {
                   anchors.fill: parent
                   anchors.leftMargin: root.card.px(8)

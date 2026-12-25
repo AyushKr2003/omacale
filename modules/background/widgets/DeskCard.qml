@@ -1,15 +1,12 @@
 import QtQuick
-import QtQuick.Effects
-import QtQuick.Shapes
 import "../../.."
 import "../../../core/WidgetGrid.js" as G
 
 // One desktop widget: its plate (the fork's WidgetCardShell/WidgetSurface)
 // and, while arranging, dragging and resizing (its WidgetWrapper).
 //
-// The fork blurs its own wallpaper item behind the plate. Omarchy draws the
-// wallpaper in another window, so the blur is Hyprland's (Bar.applyDesktopBlur)
-// and its "frosted" style, a shader over those pixels, isn't here.
+// Its plate is GlassPlate; the sizes and tones for what is on it are the fork's
+// WidgetMetrics and WidgetCardShell.
 Item {
   id: root
 
@@ -36,10 +33,22 @@ Item {
   property real liveSize: 0           // while a free widget's corner is dragged (design px)
   property var measured: null         // { w, h, ratio } reported by image/text content (design px)
   readonly property real s: DeskWidgets.scale * (free ? 1 : (liveScale || G.scaleOf(entry)))
-  readonly property real pad: px(shaped ? 21 : size === "2x2" ? 16 : 14)
+  // A pointed shape leaves less room inside than a round one (insetsFor).
+  readonly property real pad: px(shaped ? G.inset(shape) : size === "2x2" || size === "1x3" ? 16 : 14)
+  // The largest square clear of the padding (safeInnerBox).
+  readonly property real room: Math.max(24, Math.min(width, height) - pad * 2)
+  readonly property real corner: Math.round(Tk.px(28) * G.clamp(s, 0.8, 1.25))
   function px(n) { return Math.round(Tk.px(n) * s) }
-  function pt(n) { return Math.max(6, n * s) }
-  function tone(c, strong) { return material ? c : Qt.alpha(c, strong ? (Colours.light ? 0.85 : 0.8) : Colours.light ? 0.7 : 0.6) }
+  // A gap or padding token (already scaled for the UI) at the card's scale.
+  function gap(n) { return Math.max(2, Math.round(n * s)) }
+  function rounding(n) { return Math.round(n * G.clamp(s, 0.75, 1.2)) }
+  // A type token at the card's scale, times the fork's own factor for that
+  // text; never under 0.55 of the token (safeFontScale).
+  function pt(n, f) { return Tk.scaled(n, Math.max(0.55, s * (f || 1))) }
+  // The clock face (Tokens.font.clock.size), in whole points.
+  function digits(n, least) { return Math.max(least || 8, Math.round(n * s)) * Tk.fontScale }
+  // A container's colour as glass (containerTone).
+  function tone(c, strong) { return material ? c : Qt.alpha(c, strong ? (Colours.light ? 0.8 : 0.7) : Colours.light ? 0.64 : 0.48) }
   function reportMeasured(m) {
     measured = m
     if (!host) return
@@ -47,8 +56,11 @@ Item {
     else host.clearMeasured(modelData)
   }
   Component.onDestruction: if (host) host.clearMeasured(modelData)
-  readonly property color inner: material ? Colours.palette.m3surfaceContainerHigh : Qt.alpha(Colours.palette.m3surfaceContainerHighest, 0.5)
-  readonly property color innerStrong: material ? Colours.palette.m3surfaceContainerHighest : Qt.alpha(Colours.palette.m3surfaceContainerHighest, 0.8)
+  readonly property color inner: material ? Colours.palette.m3surfaceContainerHigh : Colours.light ? Qt.alpha(Colours.palette.m3surfaceContainerHigh, 0.58)
+    : Qt.tint(Qt.alpha(Colours.m3secondaryContainer, 0.34), Qt.alpha(Colours.m3surfaceBright, 0.12))
+  readonly property color innerStrong: material ? Colours.palette.m3surfaceContainerHighest : Colours.light ? Qt.alpha(Colours.palette.m3surfaceContainerHighest, 0.72)
+    : Qt.tint(Qt.alpha(Colours.m3secondaryContainer, 0.5), Qt.alpha(Colours.m3primary, 0.08))
+  readonly property color innerRim: Qt.alpha(Colours.m3outlineVariant, material ? 0.52 : Colours.light ? 0.34 : 0.4)
   readonly property color track: Qt.alpha(Colours.m3onSurface, material ? 0.16 : 0.2)
 
   // ------------------------------------------------------------ place
@@ -74,54 +86,17 @@ Item {
   Behavior on y { enabled: root.host.settled && !root.dragging; Anim {} }
 
   // ------------------------------------------------------------ plate
-  Item {
+  GlassPlate {
     anchors.fill: parent
     visible: !root.ownPlate
-    layer.enabled: !GameMode.enabled
-    // Fainter than the alpha Hyprland starts blurring at, or the blur would
-    // reach out under the shadow.
-    layer.effect: MultiEffect { shadowEnabled: true; shadowColor: Colours.m3shadow; shadowOpacity: 0.2; shadowBlur: 0.6; shadowVerticalOffset: 4 }
-    readonly property color plate: {
-      if (root.material) return Colours.palette.m3surfaceContainer
-      const o = root.cfg.opacity
-      return Qt.alpha(Colours.palette.m3surface, root.style === "blur" ? G.clamp(o * 0.85, 0.32, 0.85) : root.cfg.blur ? G.clamp(o * 0.56, 0.32, 0.58) : G.clamp(o * 0.68, 0.32, 0.72))
-    }
-    readonly property color rim: root.material ? Qt.alpha(Colours.m3outlineVariant, 0.44) : Qt.alpha(Qt.tint(Colours.m3outlineVariant, Qt.rgba(1, 1, 1, Colours.light ? 0.35 : 0.24)), 0.58)
-    id: plateItem
-    Rectangle {
-      visible: !root.shaped
-      anchors.fill: parent
-      radius: root.pill ? height / 2 : Tk.rounding.extraLarge * G.clamp(root.s, 0.8, 1.25)
-      color: plateItem.plate
-      border.width: 1
-      border.color: plateItem.rim
-      Rectangle {
-        visible: root.style === "glass"
-        anchors.fill: parent
-        radius: parent.radius
-        gradient: Gradient {
-          GradientStop { position: 0; color: Qt.rgba(1, 1, 1, Colours.light ? 0.3 : 0.13) }
-          GradientStop { position: 0.4; color: Qt.rgba(1, 1, 1, Colours.light ? 0.06 : 0.03) }
-          GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.06) }
-        }
-      }
-    }
-    MShape {
-      visible: root.shaped
-      anchors.fill: parent
-      shape: root.shaped ? root.shape : "circle"
-      color: plateItem.plate
-      sheen: root.style === "glass" ? glassSheen : null
-      LinearGradient {
-        id: glassSheen
-        y2: plateItem.height
-        GradientStop { position: 0; color: Qt.rgba(1, 1, 1, Colours.light ? 0.3 : 0.15) }
-        GradientStop { position: 0.4; color: Qt.rgba(1, 1, 1, Colours.light ? 0.06 : 0.03) }
-        GradientStop { position: 1; color: Qt.rgba(0, 0, 0, Colours.light ? 0.02 : 0.07) }
-      }
-      strokeColor: plateItem.rim
-      strokeWidth: 1
-    }
+    style: root.style
+    blurred: root.cfg.blur && !GameMode.enabled
+    strength: root.cfg.opacity
+    // Clear of the alpha Hyprland starts blurring at (Bar.applyDesktopBlur).
+    least: 0.32
+    shape: root.shape
+    radius: root.pill ? height / 2 : root.corner
+    shadow: !root.ownPlate
   }
 
   Loader {
@@ -148,7 +123,7 @@ Item {
   Rectangle {
     visible: root.marked && !root.shaped
     anchors.fill: parent
-    radius: root.pill ? height / 2 : root.textPill ? Math.min(height / 2, root.px(32)) : Tk.rounding.extraLarge * G.clamp(root.s, 0.8, 1.25)
+    radius: root.pill ? height / 2 : root.textPill ? Math.min(height / 2, root.px(32)) : root.corner
     color: "transparent"
     border.width: 2
     border.color: Qt.alpha(Colours.m3primary, root.held ? 1 : 0.55)
@@ -193,6 +168,15 @@ Item {
     }
     onCanceled: done()
     function done() { root.dragging = false; root.host.lines = ({}) }
+  }
+  EditHandle {
+    anchors.right: parent.right
+    anchors.top: parent.top
+    anchors.margins: Tk.px(6)
+    icon: "tune"
+    shown: root.marked
+    active: root.selected
+    onClicked: DeskWidgets.selected = root.selected ? "" : root.modelData
   }
   Rectangle {
     visible: !root.locked

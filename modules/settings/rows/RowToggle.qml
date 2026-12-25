@@ -36,7 +36,7 @@ ConnectedRect {
     anchors.leftMargin: Tk.padding.largeIncreased
     anchors.rightMargin: Tk.padding.largeIncreased
     spacing: Tk.spacing.medium
-    RowLabel { id: lbl; Layout.fillWidth: true; text: root.text; subtext: root.subtext; textSize: root.labelSize }
+    RowLabel { id: lbl; Layout.fillWidth: true; text: root.text; subtext: root.subtext; textSize: root.labelSize; resetKey: root.row.key || "" }
     MSwitch { id: sw; inRow: true; cLayer: 2; checked: root.checked; disabled: root.disabled; pressOverride: rowState.pressed; hoverOverride: rowState.containsMouse; onToggled: c => root.flip(c) }
   }
 }

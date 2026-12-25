@@ -5,6 +5,7 @@ import "../../.."
 import "../../../core/WidgetGrid.js" as G
 import "../../../core/ClockModel.js" as CM
 import "../../../core/LyricsModel.js" as LM
+import "../../../core/EditorModel.js" as E
 
 // The desktop widgets of one screen (the fork's Background.qml canvas and
 // DesktopWidgets.qml), on the `bottom` layer with only the cards taking the
@@ -23,7 +24,8 @@ PanelWindow {
   property int barExtra: Tk.barZone - (Tk.islands ? Tk.islandPad : Math.max(Tk.padding.small, Tk.border))
   // Whether tiled windows cover the desktop.
   property bool covered: false
-  signal dashboardRequested(string tab)
+  // A card opens a drawer: the dashboard's notes, Settings, the session menu.
+  signal drawerRequested(string name, string arg)
 
   readonly property bool widgetOn: DeskWidgets.on
   readonly property bool clockOn: DeskWidgets.clockOn
@@ -140,7 +142,8 @@ PanelWindow {
     Rectangle {
       anchors.fill: parent
       color: Colours.m3scrim
-      opacity: root.activeEdit ? 0.35 : 0
+      // Only over windows: the desktop itself is arranged as it looks.
+      opacity: root.activeEdit && root.covered ? 0.35 : 0
       visible: opacity > 0
       Behavior on opacity { Anim { type: "effects" } }
     }
@@ -172,6 +175,11 @@ PanelWindow {
       id: clockDragComponent
       Item {
         id: clk
+        readonly property var host: root
+        readonly property bool selected: DeskWidgets.selected === "@clock"
+        property real liveScale: 0
+        // A dial that turns is drawn smaller in its box; the handles sit on it.
+        readonly property real rim: isCookie && clkCfg.options.constantlyRotate ? width * 0.1 : Tk.px(6)
         readonly property var clkCfg: DeskWidgets.clockCfg
         readonly property bool isCookie: CM.resolveStyle(clkCfg.style) === "cookie"
         readonly property string cookieShape: CM.resolveCookieShape(clkCfg.options.shape)
@@ -184,8 +192,8 @@ PanelWindow {
         property bool dragging: false
         property real dragX: 0
         property real dragY: 0
-        readonly property bool held: dragging
-        readonly property bool marked: root.activeEdit && (clkHover.hovered || dragging)
+        readonly property bool held: dragging || selected || liveScale > 0
+        readonly property bool marked: root.activeEdit && (clkHover.hovered || held)
 
         width: Math.ceil(clkItem.implicitWidth)
         height: Math.ceil(clkItem.implicitHeight)
@@ -252,12 +260,29 @@ PanelWindow {
               Config.set("background.desktopClock.x", clk.dragX)
               Config.set("background.desktopClock.y", clk.dragY)
             } else {
-              DeskWidgets.selected = ""
+              DeskWidgets.selected = clk.selected ? "" : "@clock"
             }
             done()
           }
           onCanceled: done()
           function done() { clk.dragging = false; root.lines = ({}) }
+        }
+        EditHandle { anchors.right: parent.right; anchors.top: parent.top; anchors.margins: clk.rim; icon: "tune"; shown: clk.marked; active: clk.selected; onClicked: DeskWidgets.selected = clk.selected ? "" : "@clock" }
+        EditHandle {
+          property real from
+          property real base
+          property real span
+          anchors.right: parent.right
+          anchors.bottom: parent.bottom
+          anchors.margins: clk.rim
+          icon: "open_in_full"
+          cursorShape: Qt.SizeFDiagCursor
+          shown: clk.marked
+          active: clk.liveScale > 0
+          onGrabbed: p => { from = p.x + p.y; base = clk.clkCfg.scale; span = clk.width + clk.height; clk.liveScale = base }
+          onDragged: p => { clk.liveScale = E.snap(base * (1 + (p.x + p.y - from) / Math.max(1, span)), 0.5, 3, 0.05); Config.set("background.desktopClock.scale", clk.liveScale) }
+          onDropped: clk.liveScale = 0
+          onCanceled: clk.liveScale = 0
         }
       }
     }
@@ -273,6 +298,9 @@ PanelWindow {
       id: lyricsDragComponent
       Item {
         id: lyr
+        readonly property var host: root
+        readonly property bool selected: DeskWidgets.selected === "@lyrics"
+        property bool resizing: false
         readonly property var lyrCfg: DeskWidgets.lyricsCfg
         readonly property var home: LM.lyricsPos(
           CM, lyrCfg.x, lyrCfg.y, lyrCfg.position,
@@ -283,7 +311,7 @@ PanelWindow {
         property bool dragging: false
         property real dragX: 0
         property real dragY: 0
-        readonly property bool marked: root.activeEdit && (lyrHover.hovered || dragging)
+        readonly property bool marked: root.activeEdit && (lyrHover.hovered || dragging || selected || resizing)
 
         width: Math.ceil(lyrItem.implicitWidth)
         height: Math.ceil(lyrItem.implicitHeight)
@@ -308,7 +336,7 @@ PanelWindow {
           radius: Tk.rounding.large * lyrCfg.scale
           color: "transparent"
           border.width: 2
-          border.color: Qt.alpha(Colours.m3primary, lyr.dragging ? 1 : 0.55)
+          border.color: Qt.alpha(Colours.m3primary, lyr.dragging || lyr.selected || lyr.resizing ? 1 : 0.55)
         }
 
         HoverHandler { id: lyrHover; enabled: root.activeEdit }
@@ -338,23 +366,45 @@ PanelWindow {
               Config.set("background.desktopLyrics.x", lyr.dragX)
               Config.set("background.desktopLyrics.y", lyr.dragY)
             } else {
-              DeskWidgets.selected = ""
+              DeskWidgets.selected = lyr.selected ? "" : "@lyrics"
             }
             done()
           }
           onCanceled: done()
           function done() { lyr.dragging = false; root.lines = ({}) }
         }
+        EditHandle { anchors.right: parent.right; anchors.top: parent.top; anchors.margins: Tk.px(6); icon: "tune"; shown: lyr.marked; active: lyr.selected; onClicked: DeskWidgets.selected = lyr.selected ? "" : "@lyrics" }
+        EditHandle {
+          property real from
+          property real base
+          anchors.right: parent.right
+          anchors.bottom: parent.bottom
+          anchors.margins: Tk.px(6)
+          icon: "open_in_full"
+          cursorShape: Qt.SizeHorCursor
+          shown: lyr.marked
+          active: lyr.resizing
+          onGrabbed: p => { from = p.x; base = lyr.lyrCfg.width; lyr.resizing = true }
+          onDragged: p => Config.set("background.desktopLyrics.width", E.snap(base + (p.x - from) / Tk.px(1000) * 1000, LM.MIN_WIDTH, LM.MAX_WIDTH, 20))
+          onDropped: lyr.resizing = false
+          onCanceled: lyr.resizing = false
+        }
       }
     }
 
     Loader {
       id: editorLoader
-      readonly property Item card: { void cards.count; for (let i = 0; i < cards.count; i++) { const c = cards.itemAt(i); if (c && c.modelData === DeskWidgets.selected) return c } return null }
+      readonly property bool isWidget: DeskWidgets.selected.charAt(0) !== "@"
+      readonly property Item card: DeskWidgets.selected === "@clock" ? clockDragLoader.item : DeskWidgets.selected === "@lyrics" ? lyricsDragLoader.item : picked
+      readonly property Item picked: { void cards.count; for (let i = 0; i < cards.count; i++) { const c = cards.itemAt(i); if (c && c.modelData === DeskWidgets.selected) return c } return null }
       active: root.activeEdit && card !== null && !card.dragging
       z: 5
       // Clear of the row at the bottom.
-      sourceComponent: WidgetEditor { card: parent.card; area: Object.assign({}, root.area, { bottom: tip.y - Tk.spacing.medium }) }
+      readonly property var room: Object.assign({}, root.area, { bottom: tip.y - Tk.spacing.medium })
+      sourceComponent: isWidget ? widgetEditor : DeskWidgets.selected === "@clock" ? clockEditor : lyricsEditor
+      Component { id: widgetEditor; WidgetEditor { card: editorLoader.picked; area: editorLoader.room } }
+      Component { id: clockEditor; ClockEditor { card: clockDragLoader.item; area: editorLoader.room } }
+      Component { id: lyricsEditor; LyricsEditor { card: lyricsDragLoader.item; area: editorLoader.room } }
     }
 
     // What this is, and the way out.

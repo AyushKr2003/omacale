@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 import "../.."
+import "../../core/ListOrder.js" as ListOrder
 
 // Quick toggles card (Caelestia utilities/cards/Toggles.qml): a title and one
 // or two ButtonRows of round icon buttons that morph to a squircle when on and
@@ -37,7 +38,8 @@ GlassCard {
   // the Repeater keeps its buttons mid-press.
   readonly property var toggles: {
     const on = Config.o.utilities.toggles
-    return all.filter(t => !on || on[t.id] !== false)
+    return ListOrder.order(Config.o.utilities.toggleOrder, all.map(t => t.id)).map(id => all.find(t => t.id === id))
+      .filter(t => !on || on[t.id] !== false)
   }
   readonly property int splitIndex: Math.ceil(toggles.length / 2)
   readonly property bool needExtraRow: toggles.length > 6

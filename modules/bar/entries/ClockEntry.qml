@@ -59,15 +59,15 @@ Rectangle {
       color: Colours.m3tertiary
       opacity: 0.2
     }
-    MText { Layout.alignment: Qt.AlignVCenter; text: Sys.hour(bar.sysClock.date); font.pointSize: Tk.body.small * 1.1; axes: ({ "ROND": 25 }); color: Colours.m3tertiary }
-    MText { Layout.alignment: Qt.AlignVCenter; text: ":"; font.pointSize: Tk.body.small * 1.1; axes: ({ "ROND": 25 }); color: Colours.m3tertiary }
-    MText { Layout.alignment: Qt.AlignVCenter; text: Qt.formatTime(bar.sysClock.date, "mm"); font.pointSize: Tk.body.small * 1.1; axes: ({ "ROND": 25 }); color: Colours.m3tertiary }
-    MText { visible: bar.cfg.clock.showSeconds; Layout.alignment: Qt.AlignVCenter; text: ":" + Qt.formatTime(bar.sysClock.date, "ss"); font.pointSize: Tk.body.small * 1.1; axes: ({ "ROND": 25 }); color: Colours.m3tertiary }
+    MText { Layout.alignment: Qt.AlignVCenter; text: Sys.hour(bar.sysClock.date); font.pointSize: Tk.scaled(Tk.body.small, 1.1); axes: ({ "ROND": 25 }); color: Colours.m3tertiary }
+    MText { Layout.alignment: Qt.AlignVCenter; text: ":"; font.pointSize: Tk.scaled(Tk.body.small, 1.1); axes: ({ "ROND": 25 }); color: Colours.m3tertiary }
+    MText { Layout.alignment: Qt.AlignVCenter; text: Qt.formatTime(bar.sysClock.date, "mm"); font.pointSize: Tk.scaled(Tk.body.small, 1.1); axes: ({ "ROND": 25 }); color: Colours.m3tertiary }
+    MText { visible: bar.cfg.clock.showSeconds; Layout.alignment: Qt.AlignVCenter; text: ":" + Qt.formatTime(bar.sysClock.date, "ss"); font.pointSize: Tk.scaled(Tk.body.small, 1.1); axes: ({ "ROND": 25 }); color: Colours.m3tertiary }
     MText {
       visible: entry.h12
       Layout.alignment: Qt.AlignVCenter
       text: Qt.formatTime(bar.sysClock.date, "AP").toLowerCase()
-      font.pointSize: Tk.body.small * 0.9
+      font.pointSize: Tk.scaled(Tk.body.small, 0.9)
       color: Colours.m3tertiary
     }
   }
@@ -77,7 +77,7 @@ Rectangle {
     anchors.centerIn: parent
     visible: bar.vertical
     spacing: Tk.spacing.extraSmall
-    readonly property real size: Tk.body.small * 1.1
+    readonly property real size: Tk.scaled(Tk.body.small, 1.1)
     function fit(text, metricWidth) {
       return text === "11" ? 1.15 : Math.min(1.05, Math.max(hourMetrics.width, minMetrics.width) / Math.max(1, metricWidth))
     }
@@ -104,8 +104,8 @@ Rectangle {
       visible: bar.cfg.clock.showDate
       Layout.alignment: Qt.AlignHCenter
       spacing: clockCol.spacing - Tk.px(4)
-      MText { Layout.alignment: Qt.AlignHCenter; text: Qt.formatDate(bar.sysClock.date, "ddd"); font.pointSize: Tk.body.small * 0.9; color: Colours.m3tertiary }
-      MText { Layout.alignment: Qt.AlignHCenter; text: Qt.formatDate(bar.sysClock.date, "d"); font.pointSize: clockCol.size * 1.1; color: Colours.m3tertiary }
+      MText { Layout.alignment: Qt.AlignHCenter; text: Qt.formatDate(bar.sysClock.date, "ddd"); font.pointSize: Tk.scaled(Tk.body.small, 0.9); color: Colours.m3tertiary }
+      MText { Layout.alignment: Qt.AlignHCenter; text: Qt.formatDate(bar.sysClock.date, "d"); font.pointSize: Tk.scaled(clockCol.size, 1.1); color: Colours.m3tertiary }
       Rectangle {
         Layout.fillWidth: true
         Layout.leftMargin: -Tk.padding.extraSmall
@@ -124,7 +124,7 @@ Rectangle {
       Layout.alignment: Qt.AlignHCenter
       Layout.topMargin: -clockCol.spacing - Tk.px(4)
       text: Qt.formatTime(bar.sysClock.date, "AP").toLowerCase()
-      font.pointSize: Tk.body.small * 0.9
+      font.pointSize: Tk.scaled(Tk.body.small, 0.9)
       color: Colours.m3tertiary
     }
   }

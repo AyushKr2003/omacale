@@ -77,7 +77,26 @@ QtObject {
   // Omarchy pushes theme switches over IPC; re-read colors.toml when the
   // theme's colours move (the seed alone misses it when a custom seed is set).
   readonly property string themeKey: String(Commons.Color.accent) + String(Commons.Color.background) + String(Commons.Color.foreground)
-  onThemeKeyChanged: { themeColors.reload(); themeLightMode.reload() }
+  onThemeKeyChanged: { themeColors.reload(); themeLightMode.reload(); themeRolesFile.reload() }
+
+  // A theme can name its Material roles itself, in an omacale.toml beside its
+  // colors.toml (`surfaceContainer = "#0b0d11"`, by the names in `om` below):
+  // colors.toml has one background and a dozen named colours, too few to say
+  // what a whole Material scheme is. What it leaves out is worked out as ever.
+  property var themeRoles: ({})
+  readonly property FileView themeRolesFile: FileView {
+    path: Quickshell.env("HOME") + "/.local/state/omarchy/current/theme/omacale.toml"
+    printErrors: false
+    onLoaded: {
+      const out = {}
+      String(text()).split("\n").forEach(l => {
+        const m = l.match(/^\s*([A-Za-z]+)\s*=\s*["'](#[0-9A-Fa-f]{6})["']/)
+        if (m) out[m[1]] = root.hex(m[2])
+      })
+      root.themeRoles = out
+    }
+    onLoadFailed: root.themeRoles = ({})
+  }
 
   // The active theme's name, for a custom seed picked under another theme:
   // with appearance.seedFollowsTheme on (the default) a theme switch drops
@@ -96,6 +115,7 @@ QtObject {
     Config.set("appearance.seedTheme", value ? themeName : "")
   }
   onThemeNameChanged: {
+    themeRolesFile.reload()
     const a = Config.o.appearance
     if (themeName && a.seedFollowsTheme && a.seed && a.seedTheme && a.seedTheme !== themeName) setSeed("")
   }
@@ -236,14 +256,15 @@ QtObject {
   // card steps are neutral greys just above it, so cards still read on black.
   readonly property bool pureBlack: Config.o.appearance.pureBlack && !light
   function grey(v) { return Qt.rgba(v, v, v, 1) }
-  // A role's colour: the theme's in Omarchy mode, else the tone from the scheme.
+  // A role's colour: the theme's in Omarchy mode (its own omacale.toml first),
+  // else the tone from the scheme.
   readonly property var blackSurfaces: ({
     surface: 0, surfaceDim: 0, surfaceContainerLowest: 0, surfaceContainerLow: 0.05,
     surfaceContainer: 0.08, surfaceContainerHigh: 0.11, surfaceContainerHighest: 0.15, surfaceBright: 0.18
   })
   function role(name, pal, darkTone, lightTone) {
     if (pureBlack && blackSurfaces[name] !== undefined) return grey(blackSurfaces[name])
-    return omarchy ? om[name] : t(pal, darkTone, lightTone)
+    return omarchy ? themeRoles[name] || om[name] : t(pal, darkTone, lightTone)
   }
 
   // --------------------------------------------------------------- roles

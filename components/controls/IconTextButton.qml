@@ -22,6 +22,8 @@ Rectangle {
   property int horizontalPadding: Tk.padding.medium
   property int verticalPadding: Tk.padding.small
   property bool fillWidth: false
+  // The tonal pill's own colour, for one that sits on glass.
+  property color tonalColour: Colours.m3secondaryContainer
   signal clicked()
 
   readonly property color onColour: disabled ? Qt.alpha(Colours.m3onSurface, 0.38)
@@ -33,7 +35,7 @@ Rectangle {
   radius: state.pressed ? Tk.rounding.small : isRound ? height / 2 * Math.min(1, Tk.clamp(Tk.scaleCfg.rounding, 0, 4)) : Tk.rounding.large
   color: type === "text" ? "transparent" : disabled ? Qt.alpha(Colours.m3onSurface, 0.1)
     : checked ? Colours.m3secondary
-    : type === "filled" ? Colours.m3primary : Colours.m3secondaryContainer
+    : type === "filled" ? Colours.m3primary : tonalColour
   Behavior on radius { Anim { type: "effects" } }
   Behavior on color { CAnim {} }
 

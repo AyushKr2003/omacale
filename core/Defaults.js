@@ -24,7 +24,7 @@ var values = {
     // The fork's islands: no frame, the bar, notch and drawers float as
     // rounded islands. Mode: unified | sections | widgets; sizes in px.
     islands: false, islandMode: "sections", islandGap: 8, islandBarPadding: 4, islandWidgetGap: 6,
-    transparency: { enabled: false, base: 0.85, layers: 0.4, tuneBlur: true, blurSize: 8, blurPasses: 2 }
+    transparency: { enabled: false, base: 0.85, layers: 0.4, tuneBlur: true, blurSize: 8, blurPasses: 2, blurBrightness: 0.8172 }
   },
   border: { thickness: 10, rounding: 25, smoothing: 20 },
   bar: {
@@ -32,6 +32,7 @@ var values = {
     excludedScreens: [], screenPositions: [],   // per screen (core/Screens.js)
     persistent: true,
     showOnHover: true,
+    innerWidth: 40,        // the pills' breadth (px at 1x)
     logo: true,
     logoIcon: "omarchy",   // see Logos.js
     power: true,
@@ -50,9 +51,10 @@ var values = {
     scroll: { workspaces: true, volume: true, brightness: true }
   },
   dashboard: {
-    enabled: true, showOnHover: true, clockSeconds: false, mediaGif: true, lyrics: true, visualiser: true,
+    enabled: true, showOnHover: true, clockSeconds: false, mediaGif: true, mediaGifPath: "", lyrics: true, visualiser: true,
     tabs: { dashboard: true, media: true, performance: true, weather: true, notes: false, focus: false },
     tabOrder: ["dashboard", "media", "performance", "weather", "focus", "notes"],
+    removedTabs: [],            // off Settings' list of tabs, and off the dashboard
     profileShape: "pill",       // the profile picture's outline, an MShape name
     splash: false,              // Hyprland's splash line in the user card's bubble
     gifColour: false,           // tint the bongo cat in the theme's primary
@@ -115,7 +117,9 @@ var values = {
     toasts: { chargingChanged: true, gameModeChanged: true, dndChanged: true, audioOutputChanged: true, audioInputChanged: true, nowPlaying: false },
     // Caelestia's default quick toggles (utilitiesconfig.hpp), plus Omarchy's
     // night light, off by default so the card keeps Caelestia's single row.
-    toggles: { wifi: true, bluetooth: true, mic: true, settings: true, gameMode: true, dnd: true, nightlight: false, focus: false }
+    toggles: { wifi: true, bluetooth: true, mic: true, settings: true, gameMode: true, dnd: true, nightlight: false, focus: false },
+    toggleOrder: [], removedToggles: [],
+    cards: { keepAwake: true, recorder: true, quickToggles: true }
   },
   // The fork's notch (caelestia_fork_vacuited notchconfig.hpp), its defaults.
   notch: {
@@ -177,7 +181,7 @@ var values = {
     desktopLyrics: {
       enabled: false, overlay: false, autoHideFullscreen: true, autoHideTiled: true,
       scale: 1.0, position: "bottom-center", style: "apple", x: -1, y: -1,
-      width: 480, alignment: 1, invertColors: false,
+      width: 480, alignment: 1, surfaceStyle: "glass", invertColors: false,
       background: { enabled: false, opacity: 0.7 },
       shadow: { enabled: true, opacity: 0.7, blur: 0.4 },
       options: {
@@ -185,7 +189,12 @@ var values = {
         fontWeight: "bold",
         showInstrumentalDots: true,
         lineSyncedSweep: false,
-        fadeEdges: true
+        fadeEdges: true,
+        fontFamily: "body",
+        verticalAnchor: "center",
+        activeColor: "auto",
+        unsungColor: "auto",
+        inactiveColor: "auto"
       }
     },
     // The fork's backgroundconfig.hpp DesktopWidgets. An entry: { id, type,
@@ -202,7 +211,11 @@ var values = {
       options: { peakCaps: true, auroraLayers: 3, auroraSpeed: 0.85, auroraShimmer: 0.65, waveLayers: 2, waveFill: 0.45, waveCrest: 2.5, dotSize: 1, dotTrails: true, glowSpread: 0.8, glowAllEdges: false }
     }
   },
-  general: { clock24: true, weatherLocation: "", units: "metric" },
+  // The look for Omarchy updates (UpdateService), hours apart.
+  updates: { auto: true, interval: 6 },
+  general: { clock24: true, weatherLocation: "", units: "metric",
+    settingsWindow: false   // Settings as a window of its own, not a drawer
+  },
   // popups.enabled only takes effect once the notification daemon has handed
   // its own toasts over (scripts/notif-popups). autoFellBack: as lock's.
   notifs: { screen: "all", groupPreviewNum: 3, openExpanded: false, popups: { enabled: true, width: 430 }, autoFellBack: false, fellBackVersion: "" },
@@ -259,4 +272,18 @@ function get(obj, key) {
     obj = obj[parts[i]]
   }
   return obj
+}
+
+// Every setting under `prefix` ("" for all), its groups opened up.
+function keysUnder(prefix) {
+  var out = []
+  function walk(defs, at) {
+    for (var k in defs) {
+      var key = at ? at + "." + k : k
+      if (defs[k] && typeof defs[k] === "object" && !Array.isArray(defs[k])) walk(defs[k], key)
+      else out.push(key)
+    }
+  }
+  walk(prefix ? get(values, prefix) : values, prefix)
+  return out
 }

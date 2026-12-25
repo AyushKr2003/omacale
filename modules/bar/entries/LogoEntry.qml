@@ -5,7 +5,8 @@ import "../../.."
 // The logo (Caelestia bar/components/OsIcon.qml): left click opens the
 // launcher, right click Settings. Full-width row so the icon is centred with
 // a rounded x: the bar is an even width and the slot odd, so AlignHCenter
-// would put it on a half pixel and blur it.
+// would put it on a half pixel and blur it. The fork's own mark, the
+// crescent, is drawn larger than its slot; every other logo fills it.
 Item {
   id: entry
   required property var bar
@@ -16,13 +17,14 @@ Item {
   visible: shown
   Layout.fillWidth: bar.vertical
   Layout.fillHeight: !bar.vertical
+  readonly property int slot: Math.round(Tk.body.large * 1.2)
   implicitWidth: bar.vertical ? 0 : Tk.barInner
-  implicitHeight: bar.vertical ? logo.height : 0
+  implicitHeight: bar.vertical ? slot : 0
   LogoIcon {
     id: logo
     x: Math.round((parent.width - width) / 2)
-    y: bar.vertical ? 0 : Math.round((parent.height - height) / 2)
-    width: Math.round(Tk.body.large * 1.2)
+    y: Math.round(((bar.vertical ? entry.slot : parent.height) - height) / 2)
+    width: bar.cfg.logoIcon === "crescent" ? Math.round(Tk.body.large * 1.65) : entry.slot
     height: width
     value: bar.cfg.logoIcon
     size: width

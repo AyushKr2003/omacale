@@ -63,6 +63,15 @@ taken as the vacuited/shell fork ships them:
 [LICENSES/BSD-3-Clause-Chromium.txt](LICENSES/BSD-3-Clause-Chromium.txt).
 The game's code is ported from the fork, not from Chromium.
 
+## AndroidX graphics-shapes — Apache-2.0
+
+The Material 3 shapes in `components/shapes/ShapeGeom.js` (their corners, how
+they are rounded and how each is fitted to its box) are those of AndroidX's
+graphics-shapes and Compose Material 3 (`RoundedPolygon.kt`, `MaterialShapes.kt`),
+Copyright The Android Open Source Project, ported by way of soramanew's
+<https://github.com/soramanew/m3shapes>, which is under the same license:
+[LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt).
+
 ## Titan One — SIL Open Font License 1.1
 
 `assets/fonts/TitanOne.ttf`, the cookie clock's digits, by Rodrigo Fuenzalida:

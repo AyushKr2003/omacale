@@ -4,7 +4,7 @@
 const fs = require("fs"), vm = require("vm"), path = require("path"), assert = require("assert")
 const src = fs.readFileSync(path.join(__dirname, "../modules/settings/SettingsModel.js"), "utf8").replace(/^\.pragma.*$/m, "")
 const ctx = {}
-vm.runInNewContext(src + "\nthis.M = { pages, subpages, pageById, searchRows, whenHolds }", ctx)
+vm.runInNewContext(src + "\nthis.M = { pages, subpages, pageById, searchRows, whenHolds, pathTo }", ctx)
 const M = ctx.M
 let failed = 0
 function test(name, fn) {
@@ -51,7 +51,7 @@ test("desktop clock style rows match Defaults.js and Config.qml", () => {
   const dCtx = {}
   vm.runInNewContext(defSrc + "\nthis.D = { values, get }", dCtx)
   const cfgSrc = fs.readFileSync(path.join(__dirname, "../core/Config.qml"), "utf8")
-  const desk = M.pageById("desktop").rows.filter(r => r.key && r.key.indexOf("background.desktopClock.") === 0)
+  const desk = M.pageById("deskClock").rows.filter(r => r.key && r.key.indexOf("background.desktopClock.") === 0)
   assert.ok(desk.some(r => r.key === "background.desktopClock.style"))
   const optBlock = cfgSrc.slice(cfgSrc.indexOf("property JsonObject desktopClock:"))
   const optsSection = optBlock.slice(optBlock.indexOf("property JsonObject options:"))
@@ -78,7 +78,7 @@ test("desktop lyrics rows match Defaults.js and Config.qml", () => {
   const dCtx = {}
   vm.runInNewContext(defSrc + "\nthis.D = { values, get }", dCtx)
   const cfgSrc = fs.readFileSync(path.join(__dirname, "../core/Config.qml"), "utf8")
-  const desk = M.pageById("desktop").rows.filter(r => r.key && r.key.indexOf("background.desktopLyrics.") === 0)
+  const desk = M.pageById("deskLyrics").rows.filter(r => r.key && r.key.indexOf("background.desktopLyrics.") === 0)
   assert.ok(desk.some(r => r.key === "background.desktopLyrics.enabled"))
   assert.ok(desk.some(r => r.key === "background.desktopLyrics.style"))
   assert.strictEqual(dCtx.D.get(dCtx.D.values, "background.desktopLyrics.enabled"), false)
@@ -121,6 +121,26 @@ test("dashboard settings rows match Defaults.js and Config.qml, and search finds
   assert.ok(dashRows.some(r => r.comp === "shapePicker" && r.key === "dashboard.profileShape"))
   assert.ok(M.searchRows("notes").some(r => r.where === "Dashboard" && r.key === "dashboard.tabs.notes"))
   assert.ok(M.searchRows("focus").some(r => r.where === "Dashboard" && r.key === "dashboard.tabs.focus"))
+})
+test("a sub-page opens under its page, old ids still work", () => {
+  const at = id => JSON.stringify(M.pathTo(id))
+  assert.strictEqual(at("style"), JSON.stringify({ page: "style", stack: [] }))
+  assert.strictEqual(at("workspaces"), JSON.stringify({ page: "panels", stack: ["taskbar", "workspaces"] }))
+  assert.strictEqual(at("desktop"), JSON.stringify({ page: "background", stack: [] }))
+  for (const id of Object.keys(M.subpages)) {
+    const p = M.pathTo(id)
+    assert.ok(M.pages.some(x => x.id === p.page), id + " hangs from no page")
+    assert.strictEqual(p.stack[p.stack.length - 1], id)
+  }
+})
+test("every row's key has a default", () => {
+  const src = fs.readFileSync(path.join(__dirname, "../core/Defaults.js"), "utf8").replace(/^\.pragma.*$/m, ""), c = {}
+  vm.runInNewContext(src + "\nthis.D = { values, get }", c)
+  const rows = [].concat(...M.pages.map(p => p.rows), ...Object.keys(M.subpages).map(k => M.subpages[k].rows))
+  for (const r of rows.concat(...rows.map(r => r.search || []))) {
+    if (r.key) assert.notStrictEqual(c.D.get(c.D.values, r.key), undefined, r.key)
+    for (const k of r.keys || []) assert.notStrictEqual(c.D.get(c.D.values, k), undefined, k)
+  }
 })
 console.log(failed ? `${failed} failed` : "all passed")
 process.exit(failed ? 1 : 0)

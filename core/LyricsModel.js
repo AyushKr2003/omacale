@@ -258,3 +258,9 @@ function nextLineIn(lines, index, pos, rate, interval) {
   var ms = (next.time - LINE_LEAD - pos) * 1000 / (rate > 0 ? rate : 1)
   return ms > 0 && ms < interval ? Math.ceil(ms) : -1
 }
+
+// Where in the box the sung line stays (the fork's focusAnchorRatio).
+function anchorRatio(anchor, lineCount) {
+  if (lineCount === 1) return 0.5
+  return anchor === "top" ? 0.28 : anchor === "bottom" ? 0.72 : 0.5
+}

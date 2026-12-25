@@ -28,11 +28,16 @@ QtObject {
 
   property bool editing: false
   property bool picking: false
+  // What the popover is open on: a widget's id, "@clock" or "@lyrics".
   property string selected: ""
+  function pickable(id) { return id === "" || (id === "@clock" ? clockOn : id === "@lyrics" ? lyricsOn : ids.indexOf(id) >= 0) }
+  function dropLost() { if (!pickable(selected)) selected = "" }
+  onClockOnChanged: dropLost()
+  onLyricsOnChanged: dropLost()
   onCanArrangeChanged: if (!canArrange) { editing = false; picking = false }
-  onOnChanged: if (!on) { picking = false; selected = "" }
+  onOnChanged: if (!on) { picking = false; dropLost() }
   onEditingChanged: if (!editing) selected = ""
-  onIdsChanged: if (ids.indexOf(selected) < 0) selected = ""
+  onIdsChanged: dropLost()
 
   function save(list) { Config.set("background.desktopWidgets.entries", list) }
   function patch(id, p) { save(G.patched(entries, id, p)) }
@@ -44,11 +49,12 @@ QtObject {
     return next[next.length - 1].id
   }
   function remove(id) { save(G.removed(entries, id)) }
-  function isOn(type) { return shown.some(e => G.typeOf(e) === type) }
-  function setOn(type, v) { save(G.toggled(entries, type, v)) }
-  function copiesOf(type) { return entries.filter(e => G.typeOf(e) === type) }
   function resetClockPos() { Config.set("background.desktopClock.x", -1); Config.set("background.desktopClock.y", -1) }
   function resetLyricsPos() { Config.set("background.desktopLyrics.x", -1); Config.set("background.desktopLyrics.y", -1) }
+  function insert(type) { save(G.inserted(entries, type)) }
+  function reorder(from, to) { save(G.reordered(entries, from, to)) }
+  readonly property bool anyPlaced: entries.some(e => G.placed(e))
+  function resetPositions() { save(entries.map(e => Object.assign({}, e, { x: -1, y: -1 }))) }
   function tidy() { save(entries.map(e => Object.assign({}, e, { x: -1, y: -1 }))); resetClockPos(); resetLyricsPos() }
   function arrange(v) { editing = v && canArrange }
 }

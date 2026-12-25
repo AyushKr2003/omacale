@@ -2,6 +2,25 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.73.0 - 2026-12-25
+
+### Added
+- **settings**: Settings can open as a floating window, and picks which screen its changes are for
+- **settings**: new pages for updates and shell assets, reorderable lists for desktop widgets, dashboard tabs and quick toggles, a reset button beside changed settings, and a live preview of the visualiser
+- **desktop**: while arranging, a click on a widget, the clock or the lyrics opens a panel with its options, and the clock and the lyrics can be resized by their corner
+- **desktop lyrics**: font, line colours, where the current line sits, and the card's surface
+- **widgets**: a countdown can have a title and date of its own, and At a glance can hide the weather or the Bluetooth battery
+- **themes**: a theme can set Omacale's colours outright with an `omacale.toml`
+- **bar**: its thickness can be set
+
+### Changed
+- **settings**: pages are grouped anew: taskbar, launcher, dashboard and the other panels are under Panels, and frame, glass and motion under Shell Tokens
+- **desktop**: the widgets, the cookie clock and their Material shapes are drawn closer to the fork's
+- **desktop**: arranging no longer dims an empty desktop
+
+### Fixed
+- **transparency**: see-through frames lost most of their colour, which left the Settings frame nearly black
+
 ## 0.72.0 - 2026-12-25
 
 ### Added

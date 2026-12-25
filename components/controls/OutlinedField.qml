@@ -10,6 +10,7 @@ Item {
   property alias text: input.text
   property alias field: input
   property string placeholderText
+  property bool wrong: false
   property int horizontalPadding: Tk.padding.large
   property int verticalPadding: Tk.padding.large
   property int radius: Tk.rounding.small
@@ -34,7 +35,7 @@ Item {
       readonly property real inset: strokeWidth / 2
       readonly property real r: root.clampedRadius
       strokeWidth: input.activeFocus ? 2 : 1
-      strokeColor: input.activeFocus ? Colours.m3primary : Colours.m3outline
+      strokeColor: root.wrong ? Colours.m3error : input.activeFocus ? Colours.m3primary : Colours.m3outline
       fillColor: "transparent"
       capStyle: ShapePath.RoundCap
       startX: path.inset + root.horizontalPadding - path.r + path.outlineGap * (1 - path.outlineGapScale) / 2 + path.outlineGap * path.outlineGapScale
@@ -79,7 +80,7 @@ Item {
     renderType: Text.QtRendering
     text: root.placeholderText
     font.pointSize: input.font.pointSize
-    color: input.activeFocus ? Colours.m3primary : input.text ? Colours.m3outline : Colours.m3onSurfaceVariant
+    color: root.wrong ? Colours.m3error : input.activeFocus ? Colours.m3primary : input.text ? Colours.m3outline : Colours.m3onSurfaceVariant
     states: State {
       name: "small"
       when: root.raised

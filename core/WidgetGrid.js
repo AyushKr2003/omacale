@@ -7,24 +7,35 @@
 
 var CELL = 164, GAP = 12
 var MIN_SCALE = 0.7, MAX_SCALE = 1.6
-var SHAPES = ["rounded", "cookie9", "cookie12", "cookie7", "cookie6", "cookie4", "sunny", "verySunny", "softBurst", "circle",
-  "pill", "square", "gem", "pentagon", "clover4", "ghostish", "arch", "clamShell"]
+// In the fork's order (WidgetMetrics.shapeCatalog), which the editor's grid keeps.
+var SHAPES = ["rounded", "cookie9", "cookie12", "cookie7", "cookie6", "cookie4", "puffy", "sunny", "verySunny", "softBurst", "circle", "pill",
+  "clover4", "clover8", "flower", "gem", "heart", "ghostish", "clamShell", "bun", "square", "diamond", "pentagon", "arch"]
+var SHAPE_LABELS = { rounded: "Rounded", cookie9: "Cookie 9", cookie12: "Cookie 12", cookie7: "Cookie 7", cookie6: "Cookie 6", cookie4: "Cookie 4",
+  puffy: "Puffy", sunny: "Sunny", verySunny: "Very sunny", softBurst: "Soft burst", circle: "Circle", pill: "Pill", clover4: "Clover 4", clover8: "Clover 8",
+  flower: "Flower", gem: "Gem", heart: "Heart", ghostish: "Ghost", clamShell: "Shell", bun: "Bun", square: "Squircle", diamond: "Diamond", pentagon: "Pentagon", arch: "Arch" }
+// How far in from its box a shape's content starts (WidgetMetrics.insetsFor):
+// a pointed one leaves the least room.
+var INSETS = { heart: 28, diamond: 28, gem: 28, pentagon: 28, triangle: 28, pill: 23, clamShell: 23, bun: 23, ghostish: 23, clover4: 23, flower: 23, arch: 23,
+  square: 16, slanted: 16 }
+function inset(shape) { return INSETS[shape] || 21 }
+// `label` heads the card's own editor, `name` is what Settings' list calls it
+// (the fork words them apart); `multi` can be there more than once.
 var TYPES = {
-  weather: { label: "Weather", icon: "partly_cloudy_day", size: "1x1", sizes: ["1x1", "1x2", "2x2", "1x3"], shape: "cookie6" },
-  timers: { label: "Focus timer", icon: "timer", size: "1x1", sizes: ["1x1", "1x2", "2x2"], shape: "circle" },
+  weather: { label: "Weather", icon: "partly_cloudy_day", size: "1x1", sizes: ["1x1", "1x2", "2x2", "1x3"], shape: "puffy" },
+  timers: { label: "Focus & Timers", name: "Timers & focus", icon: "timer", size: "1x1", sizes: ["1x1", "1x2", "2x2"], shape: "circle" },
   calendar: { label: "Calendar", icon: "calendar_month", size: "1x1", sizes: ["1x1", "1x2", "2x2"], shape: "cookie9" },
   battery: { label: "Battery", icon: "battery_charging_full", size: "1x1", sizes: ["1x1", "1x2", "2x2"], shape: "pill" },
-  countdown: { label: "Countdown", icon: "hourglass_top", size: "1x1", sizes: ["1x1", "1x2", "2x2"], shape: "cookie9" },
-  resources: { label: "Resources", icon: "memory", size: "2x1", sizes: ["2x1", "1x1", "1x2", "2x2", "1x3"], shape: "sunny" },
-  media: { label: "Media", icon: "music_note", size: "1x2", sizes: ["1x2", "1x1", "2x2", "1x3"], shape: "cookie12" },
-  todo: { label: "To-dos", icon: "checklist", size: "2x1", sizes: ["2x1", "1x1", "1x2", "2x2"], shape: "cookie7" },
-  notes: { label: "Notes", icon: "sticky_note_2", size: "2x1", sizes: ["2x1", "1x1", "1x2", "2x2"], shape: "cookie4" },
-  usercard: { label: "User card", icon: "person", size: "1x2", sizes: ["1x2", "1x1", "2x2"], shape: "cookie9" },
-  atAGlance: { label: "At a glance", icon: "view_agenda", size: "1x2", sizes: ["1x2", "2x2", "1x3"], shape: "rounded", plain: true },
-  weatherPill: { label: "Weather pill", icon: "sunny", size: "1x1", sizes: ["1x1", "1x2"], shape: "rounded", plain: true, height: 64 },
-  customImage: { label: "Image", icon: "image", size: "1x1", sizes: [], shape: "rounded", free: true, multi: true, minSize: 96, defaultSize: 200, maxSize: 800 },
+  countdown: { label: "Countdown", icon: "hourglass_top", size: "1x1", sizes: ["1x1", "1x2", "2x2"], shape: "cookie9", multi: true },
+  resources: { label: "Resources", name: "System resources", icon: "memory", size: "2x1", sizes: ["1x1", "1x2", "2x1", "2x2", "1x3"], shape: "sunny", multi: true },
+  media: { label: "Media", name: "Now playing", icon: "music_note", size: "1x2", sizes: ["1x1", "1x2", "2x2", "1x3"], shape: "cookie12" },
+  todo: { label: "Todo", name: "Todo list", icon: "checklist", size: "2x1", sizes: ["1x1", "1x2", "2x1", "2x2"], shape: "cookie7" },
+  notes: { label: "Notes", icon: "sticky_note_2", size: "2x1", sizes: ["1x1", "1x2", "2x1", "2x2"], shape: "cookie4" },
+  usercard: { label: "User Card", name: "User card", icon: "person", size: "1x2", sizes: ["1x1", "1x2", "2x2"], shape: "cookie9" },
+  atAGlance: { label: "At a Glance", name: "At a glance", icon: "view_agenda", size: "1x2", sizes: ["1x2", "2x2", "1x3"], shape: "rounded", plain: true },
+  weatherPill: { label: "Weather Pill", name: "Weather pill", icon: "sunny", size: "1x1", sizes: ["1x1", "1x2"], shape: "rounded", plain: true, height: 64 },
+  customImage: { label: "Image", name: "Custom image", icon: "image", size: "1x1", sizes: [], shape: "rounded", free: true, multi: true, minSize: 96, defaultSize: 200, maxSize: 800 },
   sticker: { label: "Sticker", icon: "sentiment_satisfied", size: "1x1", sizes: [], shape: "rounded", plain: true, free: true, multi: true, minSize: 88, defaultSize: 196, maxSize: 800 },
-  customText: { label: "Text", icon: "title", size: "1x1", sizes: [], shape: "rounded", plain: true, free: true, multi: true, minSize: 140, defaultSize: 640, maxSize: 1000 }
+  customText: { label: "Text", name: "Custom text", icon: "title", size: "1x1", sizes: [], shape: "rounded", plain: true, free: true, multi: true, minSize: 140, defaultSize: 640, maxSize: 1000 }
 }
 
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(Math.max(lo, hi), v)) }
@@ -234,6 +245,134 @@ function duplicated(entries, id, offset) {
 }
 function removed(entries, id) {
   return entries.filter(function (e) { return !e || e.id !== id })
+}
+// Settings' "Add widget": a type once, unless it is one there can be more of.
+function addable(entries) {
+  return Object.keys(TYPES).filter(function (t) {
+    return TYPES[t].multi || !entries.some(function (e) { return typeOf(e) === t })
+  }).sort(function (a, b) { return LISTED.indexOf(a) - LISTED.indexOf(b) })
+}
+var LISTED = ["atAGlance", "calendar", "weather", "weatherPill", "timers", "countdown", "resources", "media", "todo", "notes", "usercard", "battery",
+  "customImage", "sticker", "customText"]
+// The entry with one of `type` more; the only one of its type is named after it.
+function inserted(entries, type) {
+  if (!TYPES[type]) return entries.slice()
+  var named = entries.some(function (e) { return e && e.id === type })
+  if (TYPES[type].multi || named) return added(entries, type)
+  return entries.concat([{ id: type, type: type, enabled: true, x: -1, y: -1 }])
+}
+// One of the known entries dropped at another's place in the list; those this
+// version doesn't know stay where they are.
+function reordered(entries, from, to) {
+  var mine = entries.filter(known), i = 0
+  if (from < 0 || from >= mine.length || to < 0 || to >= mine.length) return entries.slice()
+  mine.splice(to, 0, mine.splice(from, 1)[0])
+  return entries.map(function (e) { return known(e) ? mine[i++] : e })
+}
+function sizeLabel(size) { return String(size).replace("x", "\u00d7") }
+// What Settings' list calls an entry (DesktopWidgetsPage.qml's
+// entryDisplayName): its type, and what tells it from another of the same.
+function nameOf(e, entries) {
+  var type = typeOf(e), t = TYPES[type], o = (e && e.options) || {}
+  if (!t) return type
+  var base = t.name || t.label
+  if (type === "customText") {
+    var text = String(o.content !== undefined ? o.content : (o.text || "")).replace(/\s+/g, " ").trim()
+    if (text) return base + " \u2014 " + text.slice(0, 20)
+  } else if (type === "customImage" || type === "sticker") {
+    var file = baseName(o.path)
+    if (file) return base + " \u2014 " + file
+  }
+  if (!t.multi) return base
+  var same = (entries || []).filter(function (x) { return typeOf(x) === type }), at = -1
+  for (var i = 0; i < same.length; i++) if (same[i].id === e.id) at = i
+  if (same.length > 1 && at >= 0) base += " #" + (at + 1)
+  var tag = ""
+  if (type === "resources") tag = sizeOf(e) === "1x1" ? String(o.focusMetric || "cpu").toUpperCase() : sizeLabel(sizeOf(e))
+  if (type === "countdown" && validDate(o.customDate)) tag = String(o.customTitle || "").trim() || o.customDate
+  return tag ? base + " (" + tag + ")" : base
+}
+// "yyyy-mm-dd", and a day there is.
+function validDate(s) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || "").trim())
+  if (!m) return false
+  var d = new Date(+m[1], +m[2] - 1, +m[3], 12)
+  return d.getFullYear() === +m[1] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3]
+}
+
+// ---- Settings' "Widget customization": the rows a type has (the fork's
+// WidgetOptionCard), for what Omacale's widgets read. `id` is the option's own
+// name, or one of style, sizeMode, scale and outerShape.
+var STYLE_OPTIONS = [{ value: "", label: "Default" }, { value: "glass", label: "Glass" }, { value: "blur", label: "Blur" }, { value: "material", label: "Material" }]
+function optionRows(type) {
+  var t = TYPES[type], out = []
+  if (!t) return out
+  function select(id, label, first, options) { out.push({ type: "select", id: id, label: label, first: first, options: options }) }
+  function stepper(id, label, first, from, to, step) { out.push({ type: "stepper", id: id, label: label, first: first, from: from, to: to, step: step }) }
+  function text(id, label, placeholder) { out.push({ type: "text", id: id, label: label, first: "", placeholder: placeholder }) }
+  function toggle(id, label) { out.push({ type: "toggle", id: id, label: label, first: true }) }
+  select("style", "Surface style", "", STYLE_OPTIONS)
+  if (t.sizes.length) {
+    select("sizeMode", "Size", t.size, t.sizes.map(function (s) { return { value: s, label: sizeLabel(s) } }))
+    stepper("scale", "Scale (%)", 100, 70, 160, 5)
+  }
+  if (!t.plain || type === "customText")
+    select("outerShape", "Outer shape", "", [{ value: "", label: "Default (" + SHAPE_LABELS[t.shape] + ")" }]
+      .concat(SHAPES.map(function (s) { return { value: s, label: SHAPE_LABELS[s] } })))
+  switch (type) {
+  case "customText":
+    select("backdropMode", "Backdrop", "none", [{ value: "none", label: "None" }, { value: "pill", label: "Pill" }, { value: "card", label: "Card" }, { value: "shape", label: "Shape" }])
+    text("content", "Text", "Your text")
+    stepper("fontSize", "Font size", 28, 12, 140, 2)
+    select("colorRole", "Text color", "onSurface", [{ value: "onSurface", label: "On Surface" }, { value: "primary", label: "Primary" }, { value: "secondary", label: "Secondary" },
+      { value: "tertiary", label: "Tertiary" }, { value: "white", label: "White" }, { value: "onSurfaceVariant", label: "Muted" }])
+    select("align", "Alignment", "center", [{ value: "left", label: "Left" }, { value: "center", label: "Center" }, { value: "right", label: "Right" }])
+    break
+  case "customImage":
+    select("fitMode", "Image fit", "shape", [{ value: "shape", label: "Fill shape" }, { value: "auto", label: "Keep aspect" }])
+    stepper("size", "Size (px)", t.defaultSize, 100, t.maxSize, 10)
+    text("path", "Image path", "Click the widget to choose")
+    break
+  case "sticker":
+    stepper("size", "Size (px)", t.defaultSize, 90, t.maxSize, 10)
+    text("path", "Sticker path", "Click the widget to choose")
+    break
+  case "countdown":
+    text("customTitle", "Custom title", "Leave blank to use shared exam")
+    text("customDate", "Custom date (YYYY-MM-DD)", "YYYY-MM-DD")
+    break
+  case "resources":
+    select("fillStyle", "Gauge style", "shape", [{ value: "shape", label: "Material shape" }, { value: "ring", label: "Wavy ring" }])
+    select("focusMetric", "1\u00d71 Focus metric", "cpu", [{ value: "cpu", label: "CPU" }, { value: "ram", label: "RAM" }, { value: "gpu", label: "GPU" }, { value: "disk", label: "Storage" }])
+    break
+  case "usercard": toggle("showActions", "Show power actions"); break
+  case "atAGlance": toggle("showWeather", "Show weather"); toggle("showBluetooth", "Show Bluetooth battery"); break
+  }
+  return out
+}
+// Only a one-cell tile has an outline of its own to choose.
+function optionShown(row, e) { return row.id !== "outerShape" || isFree(e) || sizeOf(e) === "1x1" }
+function optionValue(row, e) {
+  var o = (e && e.options) || {}
+  if (row.id === "style") return String((e && e.style) || "")
+  if (row.id === "sizeMode") return sizeOf(e)
+  if (row.id === "scale") return Math.round(scaleOf(e) * 100)
+  if (row.type === "toggle") return o[row.id] !== false
+  if (row.id === "content" && o.content === undefined) return String(o.text || "")
+  var v = o[row.id] === undefined || o[row.id] === null || o[row.id] === "" ? row.first : o[row.id]
+  return row.type === "stepper" ? Math.round(Number(v) || row.first) : String(v)
+}
+// What to change in the entry for a row's new value; null when it can't be that.
+function optionPatch(row, value, e) {
+  if (row.id === "style") return { style: value }
+  if (row.id === "sizeMode") return { sizeMode: value, options: { scale: null } }
+  var o = {}
+  if (row.id === "scale") { var z = itemScale(value / 100); o.scale = z === 1 ? null : z; return { options: o } }
+  if (row.id === "customDate" && value && !validDate(value)) return null
+  o[row.id] = value === "" && row.id !== "content" ? null : row.type === "text" && row.id !== "content" ? String(value).trim() : value
+  // A shape picked for a text is its backdrop's.
+  if (row.id === "outerShape" && value && typeOf(e) === "customText") o.backdropMode = "shape"
+  return { options: o }
 }
 // Local file:// URL only; remote schemes and relative paths return "".
 // Raw paths with spaces, #, ? or % are percent-encoded segment by segment.

@@ -68,6 +68,8 @@ Item {
     implicitHeight: root.card.px(52)
     radius: Tk.rounding.large
     color: root.card.inner
+    border.width: 1
+    border.color: root.card.innerRim
     ColumnLayout {
       anchors.centerIn: parent
       width: Math.max(0, parent.width - root.card.px(12))

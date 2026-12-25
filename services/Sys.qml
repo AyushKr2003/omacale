@@ -377,6 +377,8 @@ QtObject {
   // What Caelestia's SysInfo feeds its fetch card with (lock/Fetch.qml).
   readonly property string user: Quickshell.env("USER") || Quickshell.env("LOGNAME") || "user"
   readonly property string wm: Quickshell.env("XDG_CURRENT_DESKTOP") || "Hyprland"
+  property FileView hostFile: FileView { path: "/proc/sys/kernel/hostname"; printErrors: false }
+  readonly property string hostname: hostFile.loaded ? hostFile.text().trim() : ""
   property string osName: "Linux"
   property FileView osRelease: FileView {
     path: "/etc/os-release"

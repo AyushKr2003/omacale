@@ -36,10 +36,36 @@ Item {
     ? { id: "__search", label: "Search results", rows: Model.searchRows(search) }
     : Model.pageById(viewId)
 
-  function go(id) { searchField.text = ""; stack = []; pageId = id }
+  // Any page by its id; a sub-page opens under the page it hangs from, so
+  // Back leads there.
+  function go(id) {
+    const at = Model.pathTo(id)
+    searchField.text = ""
+    turning = true
+    pageId = at.page
+    stack = at.stack
+    turning = false
+    pagesArea.turn()
+  }
+  // The page and its stack change one after the other: one turn, not two.
+  property bool turning: false
   function push(id) { stack = stack.concat([id]) }
   function back() { if (stack.length) stack = stack.slice(0, -1) }
   function openPage(id) { go(id) }
+
+  // Which screen the settings are for ("" is all of them, MonitorTarget).
+  // What a screen can have of its own is on one page, which picking it opens.
+  property string targetScreen: ""
+  function chooseScreen(name) {
+    if (name) go("displayShell")
+    targetScreen = name
+  }
+  onViewIdChanged: if (viewId !== "displayShell") targetScreen = ""
+
+  // The dialog a page has open (common/DialogRowButton.qml), and the view it
+  // opens over.
+  property Item dialog: null
+  readonly property Item dialogHost: pageView.flick
 
   // Dropdown menu host (RowSelect asks for it).
   property Item menuOwner: null
@@ -67,18 +93,19 @@ Item {
   // has none. Escape stays Settings' own, below. / searches, Backspace goes
   // back a page.
   property var keyHook: null
-  readonly property var navRoots: [root]
+  readonly property var navRoots: dialog ? [dialog.panel] : [root]
   function focusSearch() { searchField.forceActiveFocus() }
   Keys.onPressed: e => {
     if (e.key === Qt.Key_Escape || !root.keyHook) return
-    if (e.text === "/") { searchField.forceActiveFocus(); e.accepted = true; return }
-    if (e.key === Qt.Key_Backspace) { if (root.stack.length) root.back(); e.accepted = true; return }
+    if (e.text === "/" && !root.dialog) { searchField.forceActiveFocus(); e.accepted = true; return }
+    if (e.key === Qt.Key_Backspace) { if (root.stack.length && !root.dialog) root.back(); e.accepted = true; return }
     root.keyHook(e)
   }
 
   focus: true
   Keys.onEscapePressed: {
     if (menuOwner) closeMenu()
+    else if (dialog) dialog.open = false
     else if (searchField.text) searchField.text = ""
     else if (stack.length) back()
     else closeRequested()
@@ -214,6 +241,8 @@ Item {
       }
     }
 
+    MonitorTarget { Layout.fillWidth: true; settings: root }
+
     // Pages (Caelestia navpane/NavLocations.qml)
     FadeFlickable {
       id: navFlick
@@ -223,7 +252,7 @@ Item {
       Layout.bottomMargin: -bottomMargin
       topMargin: Tk.padding.large
       bottomMargin: Tk.padding.large
-      fadeSize: Tk.px(28)
+      fadeSize: height * fadeAmount
       contentHeight: navCol.implicitHeight
       ColumnLayout {
         id: navCol
@@ -282,6 +311,13 @@ Item {
                 MText { Layout.fillWidth: true; text: item.modelData.label; font.pointSize: Tk.body.medium; elide: Text.ElideRight }
                 MText { Layout.fillWidth: true; text: item.modelData.description; color: Colours.m3onSurfaceVariant; font.pointSize: Tk.label.small; elide: Text.ElideRight }
               }
+              Rectangle {
+                visible: item.modelData.id === "updates" && UpdateService.available
+                implicitWidth: Tk.px(8)
+                implicitHeight: implicitWidth
+                radius: width / 2
+                color: Colours.m3primary
+              }
             }
           }
         }
@@ -310,6 +346,7 @@ Item {
       width: parent.width
       height: parent.height
       SettingsPage {
+        id: pageView
         anchors.fill: parent
         page: pagesArea.shownView
         isSub: pagesArea.shownSub
@@ -322,27 +359,33 @@ Item {
       shownId = root.viewId
       shownSub = root.stack.length > 0 && root.viewId !== "__search"
     }
-    Component.onCompleted: { show(); lastPageId = root.pageId }
+    Component.onCompleted: { show(); lastPageId = root.pageId; turnedTo = root.viewId }
+
+    property string turnedTo: ""
+    function turn() {
+      if (root.turning || root.viewId === turnedTo) return
+      turnedTo = root.viewId
+      const newDepth = root.stack.length
+      // Sideways only within one page (into or out of its sub-pages); a
+      // different top-level page always moves vertically (Caelestia Pages).
+      const samePage = root.pageId === lastPageId
+      lastPageId = root.pageId
+      const horizontal = samePage && newDepth !== depth && root.viewId !== "__search"
+      swap.dirX = horizontal ? (newDepth > depth ? 1 : -1) * Tk.padding.extraExtraLarge * 2 : 0
+      // Caelestia Pages: a new page rises from below when it is further
+      // down the nav list, and drops from above when it is further up.
+      const idx = id => Model.pages.findIndex(p => p.id === id)
+      swap.dirY = horizontal ? 0 : Tk.padding.extraLarge * (idx(root.pageId) >= lastIdx ? 1 : -1)
+      lastIdx = idx(root.pageId)
+      depth = newDepth
+      root.closeMenu()
+      if (root.dialog) root.dialog.open = false
+      swap.restart()
+    }
 
     Connections {
       target: root
-      function onViewIdChanged() {
-        const newDepth = root.stack.length
-        // Sideways only within one page (into or out of its sub-pages); a
-        // different top-level page always moves vertically (Caelestia Pages).
-        const samePage = root.pageId === pagesArea.lastPageId
-        pagesArea.lastPageId = root.pageId
-        const horizontal = samePage && newDepth !== pagesArea.depth && root.viewId !== "__search"
-        swap.dirX = horizontal ? (newDepth > pagesArea.depth ? 1 : -1) * Tk.padding.extraExtraLarge * 2 : 0
-        // Caelestia Pages: a new page rises from below when it is further
-        // down the nav list, and drops from above when it is further up.
-        const idx = id => Model.pages.findIndex(p => p.id === id)
-        swap.dirY = horizontal ? 0 : Tk.padding.extraLarge * (idx(root.pageId) >= pagesArea.lastIdx ? 1 : -1)
-        pagesArea.lastIdx = idx(root.pageId)
-        pagesArea.depth = newDepth
-        root.closeMenu()
-        swap.restart()
-      }
+      function onViewIdChanged() { pagesArea.turn() }
       function onViewChanged() { if (root.viewId === "__search" && !swap.running) pagesArea.shownView = root.view }
     }
     SequentialAnimation {

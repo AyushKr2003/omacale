@@ -16,7 +16,8 @@ Item {
   AnimatedImage {
     id: gif
     anchors.fill: parent
-    source: Qt.resolvedUrl("../../../assets/bongocat.gif")
+    // The fork's paths.mediaGif: a picture of the user's own, else the cat.
+    source: Config.o.dashboard.mediaGifPath ? "file://" + Config.o.dashboard.mediaGifPath : Qt.resolvedUrl("../../../assets/bongocat.gif")
     playing: root.live && !root.useShapes
     fillMode: AnimatedImage.PreserveAspectFit
     visible: !root.useShapes

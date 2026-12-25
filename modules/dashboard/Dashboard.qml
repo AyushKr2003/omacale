@@ -414,7 +414,7 @@ Item {
         Image {
           id: pfp
           anchors.fill: parent
-          source: "file://" + Quickshell.env("HOME") + "/.face"
+          source: Face.source
           fillMode: Image.PreserveAspectCrop
           sourceSize.width: Tk.px(256); sourceSize.height: Tk.px(256)
           cache: false

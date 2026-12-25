@@ -65,8 +65,16 @@ function wakes(s, v) {
   return m > (s.fadedOut ? LIVE : 0.001)
 }
 
+// Settings' preview with nothing playing: two waves through each other.
+function preview(i, n, time) {
+  var u = n > 1 ? i / (n - 1) : 0
+  var a = 0.5 + 0.5 * Math.sin(u * 9 - time * 2.4), b = 0.5 + 0.5 * Math.cos(u * 17 + time * 3.7)
+  return clamp((0.28 * a + 0.24 * b + 0.14) * (0.35 + 0.65 * Math.exp(-u * 1.4)), 0, 1)
+}
+
 // One frame. o: { sensitivity, attackMs, decayMs, beatReactivity, idleMode, idleTimeout }
-function advance(s, targets, dt, o) {
+// `demo` moves by itself while there is no sound, and never settles.
+function advance(s, targets, dt, o, demo) {
   if (s.settled) return
   dt = clamp(dt, 0.0005, 0.1)
   var ms = dt * 1000, n = targets.length, i
@@ -75,7 +83,7 @@ function advance(s, targets, dt, o) {
 
   var top = 0
   for (i = 0; i < n; i++) top = Math.max(top, targets[i])
-  var live = top > LIVE
+  var live = top > LIVE, synth = !!demo && !live
 
   // A kick: the lowest bands jump.
   var bins = Math.min(n, 4), bass = 0
@@ -86,14 +94,14 @@ function advance(s, targets, dt, o) {
   s.beat *= Math.exp(-ms / 140)
   if (s.beat < 0.001) s.beat = 0
 
-  if (live) {
+  if (live || synth) {
     s.silence = 0
     s.idle = Math.max(0, s.idle - dt / 0.25)
   } else {
     s.silence += dt
     if (s.silence >= o.idleTimeout) s.idle = Math.min(1, s.idle + dt / 1.2)
   }
-  var idleNow = !live && s.silence >= o.idleTimeout
+  var idleNow = !live && !synth && s.silence >= o.idleTimeout
   var fading = o.idleMode === "fade", to = fading && idleNow ? 0 : 1
   s.fade += (to - s.fade) * (1 - Math.exp(-ms / (to < s.fade ? 450 : 180)))
   if (Math.abs(to - s.fade) < 0.002) s.fade = to
@@ -108,7 +116,8 @@ function advance(s, targets, dt, o) {
   var up = 1 - Math.exp(-ms / Math.max(5, o.attackMs / 3)), down = 1 - Math.exp(-ms / Math.max(10, o.decayMs / 3))
   var sens = Math.max(0, o.sensitivity), most = 0
   for (i = 0; i < n; i++) {
-    var want = targets[i] > 0 && sens > 0 ? clamp(Math.pow(targets[i] * sens, 0.92), 0, 1) : 0
+    var raw = synth ? preview(i, n, s.time) : targets[i]
+    var want = raw > 0 && sens > 0 ? clamp(Math.pow(raw * sens, 0.92), 0, 1) : 0
     var diff = want - s.value[i]
     s.value[i] = Math.abs(diff) > 0.0005 ? s.value[i] + diff * (diff > 0 ? up : down) : want
     var v = s.value[i]
@@ -122,7 +131,7 @@ function advance(s, targets, dt, o) {
     most = Math.max(most, v, s.peak[i], s.spark[i])
   }
   // Ambient drifts on; the others stop once at rest.
-  if (o.idleMode !== "ambient" && !fading && !live && most < 0.001 && s.beat === 0 && s.fade === to) s.settled = true
+  if (o.idleMode !== "ambient" && !fading && !live && !synth && most < 0.001 && s.beat === 0 && s.fade === to) s.settled = true
 }
 
 // Sixteen of `a` from `from`, for one Qt.matrix4x4.

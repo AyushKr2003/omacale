@@ -49,7 +49,7 @@ Item {
   readonly property bool capsLock: Sys.capsLock
   readonly property bool numLock: Sys.numLock
 
-  readonly property string version: manifest && manifest.version ? manifest.version : "0.72.0"
+  readonly property string version: manifest && manifest.version ? manifest.version : "0.73.0"
 
   signal toggleRequested(string name, string screenName, string arg)
 
@@ -376,7 +376,7 @@ Item {
     if (hostedSlot(id, barScreen())) return closeHosted(id)
     var t = widgetTargets[id]
     if (t && t.settings) {
-      for (const s of scopes) if (s.settings && s.nexusPage === t.settings) s.settings = false
+      for (const s of scopes) if (s.settingsOn(t.settings)) s.closeSettings()
       return true
     }
     if (t) {
@@ -398,7 +398,7 @@ Item {
   }
   function isBarWidgetOpen(id) {
     var t = hostedSlot(id, barScreen()) ? null : widgetTargets[id]
-    if (t && t.settings) return scopes.some(s => s.settings && s.nexusPage === t.settings)
+    if (t && t.settings) return scopes.some(s => s.settingsOn(t.settings))
     if (t) {
       for (const s of scopes) if (s.popout === t.popout) return true
       return false
@@ -798,12 +798,14 @@ Item {
   readonly property real clockIgnoreAlpha: Math.max(0, (clockDial ? CM.dialAlpha(clockCfg.surfaceStyle, clockCfg.background.opacity, true) : clockCfg.background.opacity) - 0.05)
   readonly property bool visBlur: Config.o.background.visualiser.blur
   readonly property bool widgetBlur: DeskWidgets.on && DeskWidgets.cfg.blur
+  readonly property bool lyricsBlur: DeskWidgets.lyricsOn && DeskWidgets.lyricsCfg.background.enabled && DeskWidgets.lyricsCfg.surfaceStyle !== "material"
   function applyDesktopBlur() {
     Quickshell.execDetached(["hyprctl", "eval",
       'hl.layer_rule({ name = "omacale-blur-clock", match = { namespace = "^omacale-clock$" }, blur = ' + (clockBlur ? "true" : "false") +
       ', ignore_alpha = ' + clockIgnoreAlpha.toFixed(2) + ' }); ' +
       // Above the cards' shadow, under their thinnest plate (DeskCard).
-      'hl.layer_rule({ name = "omacale-blur-widgets", match = { namespace = "^omacale-widgets$" }, blur = ' + (widgetBlur ? "true" : "false") + ', ignore_alpha = 0.25 }); ' +
+      'hl.layer_rule({ name = "omacale-blur-widgets", match = { namespace = "^omacale-widgets$" }, blur = ' + (widgetBlur || lyricsBlur ? "true" : "false") + ', ignore_alpha = 0.25 }); ' +
+      'hl.layer_rule({ name = "omacale-blur-lyrics", match = { namespace = "^omacale-lyrics(-overlay)?$" }, blur = ' + (lyricsBlur ? "true" : "false") + ', ignore_alpha = 0.25 }); ' +
       'hl.layer_rule({ name = "omacale-blur-visualiser", match = { namespace = "^omacale-visualiser$" }, blur = ' + (visBlur ? "true" : "false") +
       ', ignore_alpha = 0.5 })'])
   }
@@ -816,16 +818,26 @@ Item {
       'hl.layer_rule({ match = { namespace = "^omacale-unlock$" }, no_anim = true, above_lock = 2 })'])
   }
 
+  // Settings' window floats in the middle with the fork's thin outline, and is
+  // as see-through as it says itself, whatever the user's windows are.
+  function applyWindowRule() {
+    Quickshell.execDetached(["hyprctl", "eval",
+      'hl.window_rule({ name = "omacale-settings", match = { class = "^org.quickshell$", title = "^Omacale Settings$" }, ' +
+      'float = true, center = true, border_size = 1, opacity = "1 override 1 override" })'])
+  }
+
   onClockBlurChanged: applyDesktopBlur()
   onClockIgnoreAlphaChanged: if (clockBlur) applyDesktopBlur()
   onVisBlurChanged: applyDesktopBlur()
   onWidgetBlurChanged: applyDesktopBlur()
+  onLyricsBlurChanged: applyDesktopBlur()
 
   Component.onCompleted: {
     thirdPartyPlugins = collectedPlugins
     if (blur || toastBlur) applyBlur()
-    if (clockBlur || visBlur || widgetBlur) applyDesktopBlur()
+    if (clockBlur || visBlur || widgetBlur || lyricsBlur) applyDesktopBlur()
     applyLockRule()
+    applyWindowRule()
     // The OSD handover's clone only takes Omarchy's OSDs while this bar is
     // running in this shell (services/OsdService.qml claim()).
     OsdService.claim(true)
@@ -842,8 +854,9 @@ Item {
       if (e.name === "monitoraddedv2" && Config.o.display.quickOnConnect) connectedAsk.restart()
       if (e.name !== "configreloaded") return
       if (root.blur || root.toastBlur) root.applyBlur()
-      if (root.clockBlur || root.visBlur || root.widgetBlur) root.applyDesktopBlur()
+      if (root.clockBlur || root.visBlur || root.widgetBlur || root.lyricsBlur) root.applyDesktopBlur()
       root.applyLockRule()
+      root.applyWindowRule()
     }
   }
 

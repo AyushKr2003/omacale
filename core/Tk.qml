@@ -31,6 +31,9 @@ QtObject {
   // A size with no Caelestia token, at the UI scale.
   function px(n) { return Math.round(n * uiScale) }
   function font(n) { return Math.max(1, Math.round(n * fontScale)) }
+  // A type or icon token times a factor, as Caelestia's font builder scales it:
+  // whole points, the fraction dropped (fontbuilder.cpp `scale`).
+  function scaled(token, f) { return Math.max(1, Math.floor(token * f + 1e-6)) }
   // Caelestia's padding and spacing are all multiples of 4, so at 1x every
   // sum, half and centring offset lands on a whole pixel. Rounded one by one
   // at another scale they turn odd (0.85: 3/7/10/14), and everything centred
@@ -108,7 +111,8 @@ QtObject {
   // The edge the bar is on, set by Bar.qml from the host's resolved position.
   property string barEdge: "left"
   readonly property bool barVertical: barEdge === "left" || barEdge === "right"
-  readonly property int barInner: px(40)
+  // The fork's Tokens.sizes.bar.innerWidth, which its Shell Tokens page sets.
+  readonly property int barInner: px(clamp(Config.o.bar.innerWidth, 28, 64))
   // Islands (the fork's appearance.islands): no frame. User px, like the border.
   readonly property bool islands: Config.o.appearance.islands
   readonly property string islandMode: islands ? Config.o.appearance.islandMode : ""
@@ -191,6 +195,8 @@ QtObject {
     readonly property int nexusMinHeight: tk.px(500)
     readonly property int nexusMaxNavWidth: tk.px(600)
     readonly property int nexusMaxContentWidth: tk.px(800)
+    readonly property int nexusMaxDialogWidth: tk.px(400)
+    readonly property int nexusMaxDialogHeight: tk.px(600)
   }
 
   // Motion

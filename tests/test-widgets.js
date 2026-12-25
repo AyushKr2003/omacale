@@ -232,5 +232,44 @@ test("fileUrl allows local paths only and encodes special characters", () => {
   assert.strictEqual(G.baseName("file:///home/u/my%20cat.png"), "my cat.png")
   assert.strictEqual(G.baseName(""), "")
 })
+test("Settings' list: names, adding, order", () => {
+  const l = [{ id: "usercard", enabled: true }, { id: "resources", enabled: true, sizeMode: "1x1" }, { id: "mystery" },
+    { id: "resources-1", type: "resources", sizeMode: "1x1", options: { focusMetric: "gpu" } }, { id: "pomodoro", enabled: false }]
+  same(l.map(e => G.nameOf(e, l)), ["User card", "System resources #1 (CPU)", "mystery", "System resources #2 (GPU)", "Timers & focus"])
+  assert.strictEqual(G.nameOf({ id: "resources" }, [{ id: "resources" }]), "System resources (2\u00d71)")
+  assert.strictEqual(G.nameOf({ id: "t", type: "customText", options: { content: " a line\nthat goes on and on " } }, []), "Custom text \u2014 a line that goes on ")
+  assert.strictEqual(G.nameOf({ id: "s", type: "sticker", options: { path: "/a/b/cat.png" } }, []), "Sticker \u2014 cat.png")
+  assert.strictEqual(G.nameOf({ id: "c", type: "countdown", options: { customDate: "2027-02-30", customTitle: "x" } }, []), "Countdown")
+  assert.strictEqual(G.nameOf({ id: "c", type: "countdown", options: { customDate: "2027-02-20", customTitle: "Exam" } }, []), "Countdown (Exam)")
+  const add = G.addable(l)
+  assert.ok(add.includes("resources") && add.includes("customText") && add.includes("weather") && !add.includes("usercard") && !add.includes("timers"))
+  same(add.slice(0, 3), ["atAGlance", "calendar", "weather"])
+  same(G.inserted(l, "weather").pop(), { id: "weather", type: "weather", enabled: true, x: -1, y: -1 })
+  assert.strictEqual(G.inserted(l, "resources").pop().id, "resources-2")
+  same(G.reordered(l, 3, 0).map(e => e.id), ["pomodoro", "usercard", "mystery", "resources", "resources-1"])
+  same(G.reordered(l, 0, 9).map(e => e.id), l.map(e => e.id))
+})
+test("Settings' option rows read and write an entry", () => {
+  for (const t of Object.keys(G.TYPES)) {
+    const e = { id: t, type: t }, rows = G.optionRows(t)
+    assert.strictEqual(rows[0].id, "style")
+    assert.strictEqual(new Set(rows.map(r => r.id)).size, rows.length, t)
+    for (const r of rows) {
+      const v = G.optionValue(r, e)
+      if (r.type === "select") assert.ok(r.options.some(o => o.value === v), t + "." + r.id + " = " + v)
+      // Written and read back.
+      const next = r.type === "select" ? r.options[r.options.length - 1].value : r.type === "stepper" ? r.from + r.step : r.type === "toggle" ? false : "2027-01-02"
+      const p = G.patched([e], t, G.optionPatch(r, next, e))[0]
+      assert.deepStrictEqual(G.optionValue(r, p), next, t + "." + r.id)
+    }
+  }
+  const row = (t, id) => G.optionRows(t).find(r => r.id === id)
+  assert.ok(G.optionShown(row("timers", "outerShape"), { id: "timers" }) && !G.optionShown(row("timers", "outerShape"), { id: "timers", sizeMode: "2x2" }))
+  same(G.optionPatch(row("timers", "scale"), 100, {}), { options: { scale: null } })
+  same(G.optionPatch(row("timers", "sizeMode"), "2x2", {}), { sizeMode: "2x2", options: { scale: null } })
+  assert.strictEqual(G.optionPatch(row("countdown", "customDate"), "soon", {}), null)
+  same(G.optionPatch(row("countdown", "customDate"), "", {}), { options: { customDate: null } })
+  same(G.optionPatch(row("customText", "outerShape"), "gem", { type: "customText" }), { options: { outerShape: "gem", backdropMode: "shape" } })
+})
 console.log(failed ? `${failed} failed` : "all passed")
 process.exit(failed ? 1 : 0)

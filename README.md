@@ -15,9 +15,9 @@ A [Caelestia](https://github.com/caelestia-dots/shell)-style desktop shell for [
 ## Features
 
 - **Frame and drawers**: dashboard, launcher, sidebar, utilities, session, settings
-- **Liquid motion** (opt-in): spring drawers, liquid necks, presets (Settings › Motion)
-- **Islands** (opt-in): no screen frame; the bar, notch and drawers float as separate rounded islands, with the bar in one piece, in sections or as a pill per widget (Settings › Frame)
-- **Glass** (opt-in): frosted frame and drawers (Settings › Glass)
+- **Liquid motion** (opt-in): spring drawers, liquid necks, presets (Settings › Shell Tokens › Motion)
+- **Islands** (opt-in): no screen frame; the bar, notch and drawers float as separate rounded islands, with the bar in one piece, in sections or as a pill per widget (Settings › Wallpaper & style)
+- **Glass** (opt-in): frosted frame and drawers (Settings › Shell Tokens › Glass)
 - **Colours**: Material 3 from the Omarchy theme, or the theme's own
 - **Bar**: workspaces, active window, tray, clock, status icons, popouts
   - Any edge, per-screen position
@@ -75,7 +75,7 @@ Update: `git pull && ./install.sh` (settings kept).
 
 ### Optional setup
 
-- **Keybinds**: Settings › Keybinds, or paste [`keybinds.lua`](keybinds.lua) into `~/.config/hypr/bindings.lua`
+- **Keybinds**: Settings › Hyprland › Keybinds, or paste [`keybinds.lua`](keybinds.lua) into `~/.config/hypr/bindings.lua`
 - **Window styling**: add to `~/.config/hypr/looknfeel.lua`:
 
   ```lua

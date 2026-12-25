@@ -43,7 +43,8 @@ ColumnLayout {
 
   Repeater {
     id: rep
-    model: root.connected.concat(root.offline)
+    // One screen's own when Settings is set to it (MonitorTarget).
+    model: root.settings && root.settings.targetScreen ? [root.settings.targetScreen] : root.connected.concat(root.offline)
 
     ConnectedRect {
       id: sr

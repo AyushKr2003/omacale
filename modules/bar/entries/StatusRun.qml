@@ -30,6 +30,8 @@ Rectangle {
   onLockShownChanged: bar.lockFolding = lockShown
   function on(id) { return bar.statusOn(id) }
   readonly property bool shown: ids.some(id => on(id))
+  readonly property string firstOn: ids.find(id => on(id)) || ""
+  readonly property string lastOn: ids.slice().reverse().find(id => on(id)) || ""
   visible: shown
   Layout.alignment: bar.crossAlign
   // Next to a widget, the two share one pill (BarContent's Section.runs draws
@@ -71,6 +73,12 @@ Rectangle {
       Loader {
         required property string modelData
         Layout.alignment: Qt.AlignCenter
+        // The fork sets the larger audio icons a little closer (EntryWrapper).
+        readonly property real pull: modelData === "audio" || modelData === "microphone" ? -Math.round(Tk.spacing.extraSmall / 4) : 0
+        Layout.topMargin: bar.vertical && modelData !== run.firstOn ? pull : 0
+        Layout.bottomMargin: bar.vertical && modelData !== run.lastOn ? pull : 0
+        Layout.leftMargin: !bar.vertical && modelData !== run.firstOn ? pull : 0
+        Layout.rightMargin: !bar.vertical && modelData !== run.lastOn ? pull : 0
         sourceComponent: run["c_" + modelData] || null
         visible: !!item && item.want
       }

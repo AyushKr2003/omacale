@@ -366,6 +366,12 @@ Scope {
         else scope.launcher = !scope.launcher
       }
       else if (name === "session" && scope.cfg.session.enabled) scope.session = !scope.session
+      else if (name === "settings" && (scope.settingsWindow || Config.o.general.settingsWindow)) {
+        scope.popout = ""
+        // Onto a page: a new window, since the old one may be on another workspace.
+        if (arg) { scope.settingsWindow = false; scope.settingsWindow = true; settingsWin.item.view.go(arg) }
+        else scope.settingsWindow = !scope.settingsWindow
+      }
       else if (name === "settings") {
         // With a page id it opens (never toggles) straight onto that page.
         if (arg) {
@@ -456,7 +462,7 @@ Scope {
       screen: scope.screen
       barPos: scope.barPos
       barZone: scope.zoneFor(scope.barPos)
-      onDashboardRequested: tab => scope.host.toggleRequested("dashboard", scope.screen.name, tab)
+      onDrawerRequested: (name, arg) => scope.host.toggleRequested(name, scope.screen.name, arg)
     }
   }
 
@@ -540,16 +546,15 @@ Scope {
     }
   }
 
-  // Caelestia's facePicker (dashboard/Wrapper.qml): choose an image and copy
-  // it to ~/.face, which the dashboard and the lock screen read. Omacale's own
-  // FileDialog, not the native one: that one is GTK3's, built inside the shell
-  // process, and a fatal in it took the whole shell down (issue #5).
+  // Caelestia's facePicker (dashboard/Wrapper.qml), for Face to copy. Omacale's
+  // own FileDialog, not the native one: that one is GTK3's, built inside the
+  // shell process, and a fatal in it took the whole shell down (issue #5).
   FileDialog {
     id: facePicker
     title: "Select a profile picture"
     filterLabel: "Image files"
     filters: imageSuffixes
-    onAccepted: path => faceCopy.copy(path)
+    onAccepted: path => Face.set(path)
   }
 
   // A file for a Settings page (Settings.fileRequested). The drawer gives way
@@ -582,37 +587,20 @@ Scope {
   // it closes, which would clear the drawer's focus grab and close it again.
   Timer { id: fileReopenTimer; interval: 300; onTriggered: scope.settings = true }
 
-  Process {
-    id: faceCopy
-    property string src: ""
-    readonly property string dest: Quickshell.env("HOME") + "/.face"
-
-    function copy(path) {
-      if (running || !path) return
-      src = path
-      // Picking ~/.face itself: nothing to copy, and cp would fail on it.
-      if (path === dest) { notify(true); return }
-      command = ["cp", "-f", "--", path, dest]
-      running = true
-    }
-
-    function notify(ok) {
-      const shown = src.startsWith(Quickshell.env("HOME") + "/") ? "~" + src.slice(Quickshell.env("HOME").length) : src
-      Quickshell.execDetached(ok
-        ? ["notify-send", "-a", "Omacale", "-u", "low", "-h", "STRING:image-path:" + src, "Profile picture changed", "Profile picture changed to " + shown]
-        : ["notify-send", "-a", "Omacale", "-u", "critical", "Unable to change profile picture", "Failed to change profile picture to " + shown])
-    }
-
-    onExited: code => notify(code === 0)
-  }
-
   // Settings popped out into a real window.
   property bool settingsWindow: false
+  // On a page, in the drawer or the window (Bar's panel hotkeys).
+  function settingsOn(page) { return (settings || settingsWindow) && nexusPage === page }
+  function closeSettings() { settings = false; settingsWindow = false }
   LazyLoader {
+    id: settingsWin
     active: scope.settingsWindow
     FloatingWindow {
+      readonly property alias view: winSettings
       visible: true
+      // Floated and outlined by Bar.applyWindowRule, by this title.
       title: "Omacale Settings"
+      surfaceFormat.opaque: false
       color: Colours.m3surface
       implicitWidth: winSettings.implicitWidth
       implicitHeight: winSettings.implicitHeight
@@ -626,6 +614,10 @@ Scope {
         screenWidth: scope.screen.width
         screenHeight: scope.screen.height
         version: scope.host.version
+        pageId: scope.nexusPage
+        stack: scope.nexusStack
+        onPageIdChanged: scope.nexusPage = pageId
+        onStackChanged: scope.nexusStack = stack
         onCloseRequested: scope.settingsWindow = false
         onFileRequested: (title, filters, pick) => scope.requestFile(title, filters, pick, false)
         onFolderRequested: (title, pick) => scope.requestFile(title, [], pick, false, true)
@@ -1881,7 +1873,7 @@ Scope {
           sideMargin: scope.sidebar || scope.utilities ? (scope.sidebar ? win.sbw : Tk.sizes.utilitiesWidth) : 0
           maxHeight: win.ah - (scope.dashboard ? win.dh : 0) + Tk.padding.extraLarge
           onDismissed: scope.launcher = false
-          onOpenSettings: { scope.launcher = false; scope.settings = true }
+          onOpenSettings: { scope.launcher = false; scope.host.toggleRequested("settings", scope.screen.name, "") }
           onClipRowChanged: if (clipRow) win.cpRow = clipRow
         }
       }

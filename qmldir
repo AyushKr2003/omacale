@@ -110,6 +110,12 @@ ScreenshotList 1.0 modules/utilities/ScreenshotList.qml
 singleton RecordService 1.0 services/RecordService.qml
 PopupRow 1.0 modules/settings/common/PopupRow.qml
 RowLabel 1.0 modules/settings/common/RowLabel.qml
+ResetButton 1.0 modules/settings/common/ResetButton.qml
+SelectPill 1.0 modules/settings/common/SelectPill.qml
+MonitorTarget 1.0 modules/settings/common/MonitorTarget.qml
+ListEditor 1.0 modules/settings/common/ListEditor.qml
+DialogRowButton 1.0 modules/settings/common/DialogRowButton.qml
+DialogSelectButton 1.0 modules/settings/common/DialogSelectButton.qml
 RowNav 1.0 modules/settings/rows/RowNav.qml
 RowSelect 1.0 modules/settings/rows/RowSelect.qml
 RowSlider 1.0 modules/settings/rows/RowSlider.qml
@@ -155,6 +161,7 @@ NetworkDetail 1.0 modules/settings/pages/NetworkDetail.qml
 NetworkPage 1.0 modules/settings/pages/NetworkPage.qml
 singleton NetService 1.0 services/NetService.qml
 RowButton 1.0 modules/settings/common/RowButton.qml
+CrescentLogo 1.0 components/CrescentLogo.qml
 LogoIcon 1.0 components/LogoIcon.qml
 LogoPicker 1.0 modules/settings/cards/LogoPicker.qml
 WallpaperItem 1.0 modules/launcher/WallpaperItem.qml
@@ -222,9 +229,15 @@ PeripheralList 1.0 modules/settings/pages/PeripheralList.qml
 Background 1.0 modules/background/Background.qml
 DesktopClock 1.0 modules/background/DesktopClock.qml
 DesktopLyrics 1.0 modules/background/DesktopLyrics.qml
+GlassPlate 1.0 modules/background/GlassPlate.qml
 DeskCard 1.0 modules/background/widgets/DeskCard.qml
+CardHeader 1.0 modules/background/widgets/CardHeader.qml
 WidgetLayer 1.0 modules/background/widgets/WidgetLayer.qml
 WidgetEditor 1.0 modules/background/widgets/WidgetEditor.qml
+DeskEditor 1.0 modules/background/widgets/DeskEditor.qml
+ClockEditor 1.0 modules/background/widgets/ClockEditor.qml
+LyricsEditor 1.0 modules/background/widgets/LyricsEditor.qml
+EditHandle 1.0 modules/background/widgets/EditHandle.qml
 singleton DeskWidgets 1.0 services/DeskWidgets.qml
 Visualiser 1.0 modules/background/Visualiser.qml
 VisualiserView 1.0 modules/background/VisualiserView.qml
@@ -256,7 +269,16 @@ TrayEntry 1.0 modules/bar/entries/TrayEntry.qml
 StatusRun 1.0 modules/bar/entries/StatusRun.qml
 PluginsEntry 1.0 modules/bar/entries/PluginsEntry.qml
 SinglePluginEntry 1.0 modules/bar/entries/SinglePluginEntry.qml
-SessionPicture 1.0 modules/settings/cards/SessionPicture.qml
+RowArrange 1.0 modules/settings/rows/RowArrange.qml
+ResetAll 1.0 modules/settings/rows/ResetAll.qml
+AssetRow 1.0 modules/settings/cards/AssetRow.qml
+WallpaperActions 1.0 modules/settings/cards/WallpaperActions.qml
+VisualiserPreview 1.0 modules/settings/cards/VisualiserPreview.qml
+WidgetList 1.0 modules/settings/cards/WidgetList.qml
+WidgetOptions 1.0 modules/settings/cards/WidgetOptions.qml
+QuickToggleList 1.0 modules/settings/cards/QuickToggleList.qml
+UpdatesPage 1.0 modules/settings/pages/UpdatesPage.qml
+singleton Face 1.0 services/Face.qml
 SessionButtons 1.0 modules/settings/cards/SessionButtons.qml
 DashboardTabs 1.0 modules/settings/cards/DashboardTabs.qml
 ShapePicker 1.0 modules/settings/cards/ShapePicker.qml

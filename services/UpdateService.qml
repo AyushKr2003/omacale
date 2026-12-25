@@ -7,12 +7,16 @@ import ".."
 // (shell/plugins/bar/widgets/SystemUpdate.qml), as one singleton. The stock
 // widget runs its check once per bar surface; this runs it once for every
 // screen. Same engine: `omarchy-update-available` (exit 0 = pending, one line
-// per update) every 6h, and the update in Omarchy's floating terminal.
+// per update) every 6h (Settings › Updates), and the update in Omarchy's floating terminal.
 QtObject {
   id: root
 
   property bool available: false
   property var lines: []
+  readonly property bool checking: check.running
+  property real lastChecked: 0      // ms, 0 = not yet
+  // The check itself failed (offline); what was pending before still is.
+  property bool failed: false
   // An update was launched from here and hasn't released its lock yet.
   property bool running: false
 
@@ -36,14 +40,21 @@ QtObject {
   property Process check: Process {
     command: ["omarchy-update-available"]
     stdout: StdioCollector {
-      onStreamFinished: root.lines = text.split("\n").filter(l => l.trim().length > 0)
+      onStreamFinished: root.found = text.split("\n").filter(l => l.trim().length > 0)
     }
-    onExited: code => root.available = code === 0
+    onExited: code => {
+      root.lastChecked = Date.now()
+      root.failed = code > 1
+      if (root.failed) return
+      root.available = code === 0
+      root.lines = root.found
+    }
   }
+  property var found: []
 
   property Timer schedule: Timer {
-    interval: 21600000
-    running: true
+    interval: Math.max(1, Config.o.updates.interval) * 3600000
+    running: Config.loaded && Config.o.updates.auto
     repeat: true
     triggeredOnStart: true
     onTriggered: root.refresh()

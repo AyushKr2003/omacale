@@ -38,7 +38,7 @@ Item {
 
   function clamp01(v) { return isNaN(v) ? 0 : Math.max(0, Math.min(1, v)) }
   function labelOf(k) { return k === "cpu" ? "CPU" : k === "ram" ? "Memory" : k === "gpu" ? "GPU" : k === "disk" ? "Storage" : "Battery" }
-  function shapeOf(k) { return k === "cpu" ? "sunny" : k === "ram" ? "cookie6" : k === "gpu" ? "softBurst" : k === "disk" ? "cookie9" : "cookie12" }
+  function shapeOf(k) { return k === "cpu" ? "sunny" : k === "ram" ? "cookie6" : k === "gpu" ? "softBurst" : k === "disk" ? "cookie9" : "puffy" }
   function colorOf(k) {
     if (k === "ram") return Colours.m3secondary
     if (k === "gpu") return Colours.m3tertiary
@@ -66,15 +66,16 @@ Item {
     return laptop ? Math.round(batPct * 100) + "%" : "AC"
   }
 
-  component Line: MText { Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight; maximumLineCount: 1; font.pointSize: root.card.pt(Tk.label.small) }
+  component Line: MText { property real f: 1; Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight; maximumLineCount: 1; font.pointSize: root.card.pt(Tk.label.small, f) }
   component Gauge: Item {
     id: gauge
     property string kind: "cpu"
     property real side: 60
+    property real len: Math.max(Tk.px(28), root.card.px(side))
     readonly property real ratio: root.ratioOf(kind)
     readonly property color accent: root.colorOf(kind)
     readonly property bool shapedFill: root.fillStyle === "shape" && !GameMode.enabled
-    implicitWidth: root.card.px(side)
+    implicitWidth: len
     implicitHeight: implicitWidth
     MShape {
       id: maskShape
@@ -111,8 +112,8 @@ Item {
       anchors.centerIn: parent
       text: Math.round(gauge.ratio * 100) + "%"
       font.family: Tk.clock
-      font.pointSize: root.card.pt(Tk.font(Math.max(9, gauge.side * 0.24)))
-      axes: ({ "tnum": 1 })
+      font.pointSize: Math.max(8, Math.round(gauge.len / Tk.uiScale * 0.24)) * Tk.fontScale
+      axes: ({})
       weight: Font.Bold
       color: gauge.shapedFill && gauge.ratio > 0.55 ? root.onColorOf(gauge.kind) : Colours.m3onSurface
     }
@@ -121,19 +122,22 @@ Item {
     id: box
     property string kind
     property real side: 58
+    property real token: Tk.label.medium
     Layout.fillWidth: true
     Layout.fillHeight: true
     Layout.minimumWidth: 0
-    radius: Tk.rounding.large
+    radius: root.card.rounding(Tk.rounding.large)
     color: root.card.inner
+    border.width: 1
+    border.color: root.card.innerRim
     ColumnLayout {
       anchors.fill: parent
-      anchors.margins: root.card.px(6)
+      anchors.margins: root.card.gap(Tk.padding.small)
       spacing: root.card.px(3)
       Item { Layout.fillHeight: true }
       Gauge { Layout.alignment: Qt.AlignHCenter; kind: box.kind; side: box.side }
-      Line { horizontalAlignment: Text.AlignHCenter; text: root.labelOf(box.kind); font.pointSize: root.card.pt(Tk.label.medium); weight: Font.Bold }
-      Line { horizontalAlignment: Text.AlignHCenter; text: root.detailOf(box.kind); color: Colours.m3onSurfaceVariant }
+      Line { horizontalAlignment: Text.AlignHCenter; text: root.labelOf(box.kind); font.pointSize: root.card.pt(box.token, 0.94); weight: Font.Bold }
+      Line { f: 0.88; horizontalAlignment: Text.AlignHCenter; text: root.detailOf(box.kind); color: Colours.m3onSurfaceVariant }
       Item { Layout.fillHeight: true }
     }
   }
@@ -151,28 +155,24 @@ Item {
         anchors.centerIn: parent
         width: parent.width
         spacing: root.card.px(4)
-        Gauge { Layout.alignment: Qt.AlignHCenter; kind: root.focusKey; side: root.card.shaped ? 64 : 74 }
-        Line { horizontalAlignment: Text.AlignHCenter; text: root.labelOf(root.focusKey) + " · " + root.detailOf(root.focusKey); weight: Font.DemiBold; color: Colours.m3onSurfaceVariant }
+        // Shrunk to leave the label its line in a pointed shape.
+        Gauge { Layout.alignment: Qt.AlignHCenter; kind: root.focusKey; len: Math.max(Tk.px(36), Math.min(root.card.px(root.card.shaped ? 64 : 74), root.card.room - root.card.px(22))) }
+        Line { f: 0.86; horizontalAlignment: Text.AlignHCenter; text: root.labelOf(root.focusKey) + " · " + root.detailOf(root.focusKey); weight: Font.DemiBold; color: Colours.m3onSurfaceVariant }
       }
     }
   }
   Component {
     id: wide
     RowLayout {
-      spacing: root.card.px(8)
+      spacing: root.card.gap(Tk.spacing.medium)
       Repeater { model: root.metrics; MeterCard { required property string modelData; kind: modelData; side: 62 } }
     }
   }
   Component {
     id: tall
     ColumnLayout {
-      spacing: root.card.px(6)
-      RowLayout {
-        Layout.fillWidth: true
-        spacing: root.card.px(6)
-        MIcon { text: "monitoring"; size: root.card.pt(Tk.iconSize.medium); color: Colours.m3primary }
-        Line { text: "System"; font.pointSize: root.card.pt(Tk.title.small); weight: Font.DemiBold }
-      }
+      spacing: root.card.gap(Tk.spacing.small)
+      CardHeader { card: root.card; icon: "monitoring"; title: "System" }
       Repeater {
         model: root.metrics
         Rectangle {
@@ -181,8 +181,10 @@ Item {
           Layout.fillWidth: true
           Layout.fillHeight: true
           Layout.minimumWidth: 0
-          radius: Tk.rounding.large
+          radius: root.card.rounding(Tk.rounding.large)
           color: root.card.inner
+          border.width: 1
+          border.color: root.card.innerRim
           RowLayout {
             anchors.fill: parent
             anchors.margins: root.card.px(8)
@@ -192,8 +194,8 @@ Item {
               Layout.fillWidth: true
               Layout.minimumWidth: 0
               spacing: 0
-              Line { text: root.labelOf(row.modelData); font.pointSize: root.card.pt(Tk.label.medium); weight: Font.Bold }
-              Line { text: row.modelData === "ram" ? Sys.memUsedGb.toFixed(1) + " GiB" : row.modelData === "disk" && Sys.primaryDisk ? Sys.fmtBytes(Sys.primaryDisk.used) : root.detailOf(row.modelData); color: Colours.m3onSurfaceVariant }
+              Line { text: root.labelOf(row.modelData); font.pointSize: root.card.pt(Tk.label.medium, 0.92); weight: Font.Bold }
+              Line { f: 0.86; text: row.modelData === "ram" ? Sys.memUsedGb.toFixed(1) + " GiB" : row.modelData === "disk" && Sys.primaryDisk ? Sys.fmtBytes(Sys.primaryDisk.used) : root.detailOf(row.modelData); color: Colours.m3onSurfaceVariant }
             }
           }
         }
@@ -203,28 +205,23 @@ Item {
   Component {
     id: big
     ColumnLayout {
-      spacing: root.card.px(6)
-      RowLayout {
-        Layout.fillWidth: true
-        spacing: root.card.px(6)
-        MIcon { text: "monitoring"; size: root.card.pt(Tk.iconSize.medium); color: Colours.m3primary }
-        Line { text: "Resources"; font.pointSize: root.card.pt(Tk.title.small); weight: Font.DemiBold }
-      }
+      spacing: root.card.gap(Tk.spacing.small)
+      CardHeader { card: root.card; icon: "monitoring"; title: Sys.hostname || "Resources" }
       GridLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
         columns: 2
-        rowSpacing: root.card.px(6)
-        columnSpacing: root.card.px(6)
-        Repeater { model: root.metrics; MeterCard { required property string modelData; kind: modelData; side: 56 } }
+        rowSpacing: root.card.gap(Tk.spacing.small)
+        columnSpacing: root.card.gap(Tk.spacing.small)
+        Repeater { model: root.metrics; MeterCard { required property string modelData; kind: modelData } }
       }
     }
   }
   Component {
     id: strip
     RowLayout {
-      spacing: root.card.px(6)
-      Repeater { model: root.metrics; MeterCard { required property string modelData; kind: modelData; side: 60 } }
+      spacing: root.card.gap(Tk.spacing.small)
+      Repeater { model: root.metrics; MeterCard { required property string modelData; kind: modelData; side: 60; token: Tk.label.small } }
     }
   }
 }

@@ -1,14 +1,16 @@
 .pragma library
 
-// Omacale settings, laid out like Caelestia's Nexus: top-level pages grouped
-// by category in the navigation pane, sub-pages opened from "nav" rows.
+// Omacale settings, laid out like the fork's Nexus: top-level pages grouped by
+// category in the navigation pane, sub-pages opened from "nav" rows. Pages,
+// their order and their wording are the fork's where both have the setting; as
+// there, rows and choices carry no icons, only the "nav" ones do.
 //
 // Row types:
 //   section  { text }
 //   toggle   { key, label, subtext }
-//   stepper  { key, label, subtext, from, to, step }
-//   slider   { key, label, icon, from, to, step, unit: "%" | "x" | "px", commit?: "release" }
-//   select   { key, label, subtext, options: [{ value, label, icon }] }
+//   stepper  { key, label, subtext, from, to, step, scale? (100: a fraction, as %) }
+//   slider   { key, label, from, to, step, unit, decimals?, commit?: "release" }
+//   select   { key, label, subtext, options: [{ value, label }] }
 //   text     { key, label, subtext, placeholder }
 //   nav      { icon, label, subtext, page, status? }
 //   custom   { comp }  — rendered by a dedicated component
@@ -38,13 +40,19 @@ var CLOCK_ON = { key: "background.desktopClock.enabled", value: true }
 var VIS_ON = { key: "background.visualiser.enabled", value: true }
 function visStyle(s) { return [VIS_ON, { key: "background.visualiser.style", value: s }] }
 var VIS_ROLES = [
-  { value: "primary", label: "Primary" }, { value: "inversePrimary", label: "Inverse primary" }, { value: "secondary", label: "Secondary" },
-  { value: "tertiary", label: "Tertiary" }, { value: "onSurface", label: "On surface" }, { value: "primaryContainer", label: "Primary container" },
-  { value: "secondaryContainer", label: "Secondary container" }, { value: "tertiaryContainer", label: "Tertiary container" }, { value: "inverseSurface", label: "Inverse surface" }
+  { value: "primary", label: "Primary" }, { value: "inversePrimary", label: "Inverse Primary" }, { value: "secondary", label: "Secondary" },
+  { value: "tertiary", label: "Tertiary" }, { value: "onSurface", label: "On Surface" }, { value: "primaryContainer", label: "Primary Container" },
+  { value: "secondaryContainer", label: "Secondary Container" }, { value: "tertiaryContainer", label: "Tertiary Container" }, { value: "inverseSurface", label: "Inverse Surface" }
 ]
+// The styles with a baseline to mirror across.
+var VIS_FLAT = [VIS_ON, { key: "background.visualiser.style", values: ["aurora", "bars", "wave", "dots"] }]
 var LYRICS_ON = { key: "background.desktopLyrics.enabled", value: true }
 var LYRICS_BG = [LYRICS_ON, { key: "background.desktopLyrics.background.enabled", value: true }]
 var LYRICS_SHADOW = [LYRICS_ON, { key: "background.desktopLyrics.shadow.enabled", value: true }]
+var WIDGETS_ON = { key: "background.desktopWidgets.enabled", value: true }
+var CLEAR_ON = { key: "appearance.transparency.enabled", value: true }
+var CLEAR_BLUR = [CLEAR_ON, { key: "appearance.transparency.tuneBlur", value: true }]
+var UTIL_ON = { key: "utilities.enabled", value: true }
 var CLOCK_CLASSIC = [CLOCK_ON, { key: "background.desktopClock.style", value: "classic" }]
 var CLOCK_COOKIE = [CLOCK_ON, { key: "background.desktopClock.style", value: "cookie" }]
 var CLOCK_PIXEL = [CLOCK_ON, { key: "background.desktopClock.style", value: "pixel" }]
@@ -53,6 +61,17 @@ var CLOCK_SMOOTH = [CLOCK_ON, { key: "background.desktopClock.style", value: "sm
 var CLOCK_SECONDS = [CLOCK_ON, { key: "background.desktopClock.style", values: ["classic", "stacked", "smooth"] }]
 var CLOCK_DATE = [CLOCK_ON, { key: "background.desktopClock.style", values: ["classic", "pixel", "stacked"] }]
 
+var LYRICS_ROLES = [
+  { value: "auto", label: "Auto" },
+  { value: "primary", label: "Primary" },
+  { value: "secondary", label: "Secondary" },
+  { value: "tertiary", label: "Tertiary" },
+  { value: "onSurface", label: "On surface" },
+  { value: "inverseSurface", label: "Inverse surface" },
+  { value: "primaryContainer", label: "Primary container" },
+  { value: "secondaryContainer", label: "Secondary container" },
+  { value: "tertiaryContainer", label: "Tertiary container" }
+]
 var CLOCK_ROLES = [
   { value: "primary", label: "Primary" },
   { value: "primaryContainer", label: "Primary container" },
@@ -92,15 +111,20 @@ var COOKIE_SHAPES = [
   { value: "Cookie7Sided", label: "Cookie (7-sided)" },
   { value: "Cookie6Sided", label: "Cookie (6-sided)" },
   { value: "Cookie4Sided", label: "Cookie (4-sided)" },
+  { value: "Puffy", label: "Puffy" },
   { value: "Sunny", label: "Sunny" },
   { value: "VerySunny", label: "Very sunny" },
   { value: "SoftBurst", label: "Soft burst" },
   { value: "Circle", label: "Circle" },
   { value: "Pill", label: "Pill" },
   { value: "Clover4Leaf", label: "Clover (4-leaf)" },
+  { value: "Clover8Leaf", label: "Clover (8-leaf)" },
+  { value: "Flower", label: "Flower" },
   { value: "Gem", label: "Gem" },
+  { value: "Heart", label: "Heart" },
   { value: "Ghostish", label: "Ghostish" },
   { value: "ClamShell", label: "Clam shell" },
+  { value: "Bun", label: "Bun" },
   { value: "Square", label: "Square" },
   { value: "Diamond", label: "Diamond" },
   { value: "Pentagon", label: "Pentagon" },
@@ -123,159 +147,293 @@ function whenHolds(when, get) {
 var pages = [
   {
     id: "style", label: "Wallpaper & style", icon: "palette", category: "appearance",
-    description: "Palette, scheme, transparency, scale",
+    description: "Wallpaper, fonts, colours",
     rows: [
       { type: "custom", comp: "preview" },
-      { type: "nav", icon: "wallpaper", label: "Wallpapers", subtext: "Every wallpaper of the current theme", page: "wallpapers" },
+      { type: "section", text: "Wallpaper" },
+      { type: "custom", comp: "wallpaperActions" },
+      { type: "section", text: "Appearance" },
+      { type: "toggle", key: "appearance.pureBlack", label: "Bezel mode (Pitch black)", subtext: "Make the shell pitch black to blend with display bezels (dark mode)" },
+      { type: "toggle", key: "appearance.islands", label: "Islands", subtext: "Float the taskbar, notch, and drawers as separate rounded islands" },
+      { type: "select", key: "appearance.islandMode", when: ISLANDS_ON, hide: true, label: "Island bar layout", subtext: "Unified bar pill, start/center/end sections, or individual widget pills", options: [
+        { value: "sections", label: "Section islands" },
+        { value: "widgets", label: "Widget islands" },
+        { value: "unified", label: "Unified bar" }
+      ] },
+      { type: "stepper", key: "appearance.islandGap", when: ISLANDS_ON, hide: true, label: "Island edge gap", subtext: "Distance from screen edges and between floating drawers (px)", from: 0, to: 28, step: 1 },
+      { type: "stepper", key: "appearance.islandBarPadding", when: ISLANDS_ON, hide: true, label: "Island bar padding", subtext: "Inner padding around widgets inside bar islands (px)", from: 0, to: 16, step: 1 },
+      { type: "stepper", key: "appearance.islandWidgetGap", when: ISLANDS_WIDGETS, hide: true, label: "Widget island gap", subtext: "Spacing between individual widget pills (px)", from: 2, to: 20, step: 1 },
+      { type: "toggle", key: "appearance.transparency.enabled", label: "Transparency" },
+      { type: "slider", key: "appearance.transparency.base", when: CLEAR_ON, label: "Base transparency level", from: 0, to: 1, step: 0.01, unit: "%" },
+      { type: "slider", key: "appearance.transparency.layers", when: CLEAR_ON, label: "Layer transparency level", from: 0, to: 1, step: 0.01, unit: "%" },
+      { type: "toggle", key: "appearance.transparency.tuneBlur", when: CLEAR_ON, label: "Set Hyprland's blur", subtext: "Off, the blur is your own or Omarchy's. Yours is put back when this or transparency goes off" },
+      { type: "slider", key: "appearance.transparency.blurSize", when: CLEAR_BLUR, hide: true, label: "Blur size", from: 1, to: 20, step: 1, decimals: 0 },
+      { type: "slider", key: "appearance.transparency.blurPasses", when: CLEAR_BLUR, hide: true, label: "Blur passes", from: 1, to: 5, step: 1, decimals: 0 },
+      { type: "slider", key: "appearance.transparency.blurBrightness", when: CLEAR_BLUR, hide: true, label: "Blur brightness", from: 0.5, to: 1.5, step: 0.01, unit: "%" },
+      { type: "toggle", key: "appearance.shadow", label: "Drawer shadows", subtext: "Drop shadow behind the bar and drawers" },
+      { type: "toggle", key: "general.settingsWindow", label: "Settings in a window", subtext: "Open Settings as a window of its own instead of a drawer" }
+    ]
+  },
+  {
+    id: "background", label: "Background elements", icon: "wallpaper", category: "appearance",
+    description: "Clock, lyrics, visualiser, widgets",
+    rows: [
+      { type: "nav", icon: "schedule", label: "Desktop clock", page: "deskClock", status: "background.desktopClock.enabled" },
+      { type: "nav", icon: "lyrics", label: "Desktop lyrics", page: "deskLyrics", status: "background.desktopLyrics.enabled" },
+      { type: "nav", icon: "equalizer", label: "Background visualiser", page: "visualiser", status: "background.visualiser.enabled" },
+      { type: "nav", icon: "widgets", label: "Desktop widgets", page: "deskWidgets", status: "background.desktopWidgets.enabled" },
+      { type: "nav", icon: "desktop_windows", label: "Screens", subtext: "Which ones show them", page: "displayShell" }
+    ]
+  },
+  {
+    id: "assets", label: "Shell assets", icon: "image", category: "appearance",
+    description: "Logo, gifs, profile picture",
+    rows: [
+      { type: "section", text: "Profile" },
+      { type: "custom", comp: "asset", face: true, label: "Profile picture", subtext: "Shown on the dashboard and the lock screen" },
+      { type: "section", text: "Logo" },
+      { type: "custom", comp: "logoPicker" },
+      { type: "section", text: "Power menu & animated graphics" },
+      { type: "custom", comp: "asset", key: "session.gifPath", bundled: "assets/kurukuru.gif", label: "Power menu picture", subtext: "Shown between the power menu's buttons", title: "Select a session picture" },
+      { type: "custom", comp: "asset", key: "dashboard.mediaGifPath", bundled: "assets/bongocat.gif", label: "Media gif", subtext: "Played on the dashboard's media tab", title: "Select a media picture" }
+    ]
+  },
+  {
+    id: "tokens", label: "Shell Tokens", icon: "tune", category: "appearance",
+    description: "Modify interface spacing, rounding, and sizing",
+    rows: [
+      { type: "section", text: "Scaling & Density" },
+      { type: "select", key: "appearance.scale.source", label: "Interface scale", subtext: "Default follows Omarchy's font size", options: [
+        { value: "omarchy", label: "Default" },
+        { value: "custom", label: "Custom" }
+      ] },
+      // On release: Settings re-lays itself out at the new size, which would
+      // pull the slider out from under the pointer.
+      { type: "slider", key: "appearance.scale.ui", when: { key: "appearance.scale.source", value: "custom" }, label: "UI scale", from: 0.7, to: 1.5, step: 0.05, unit: "%", commit: "release" },
+      { type: "slider", key: "appearance.scale.font", label: "Font scale", from: 0.5, to: 1.5, step: 0.05, unit: "%", commit: "release" },
+      { type: "slider", key: "appearance.scale.padding", label: "Padding scale", from: 0.5, to: 1.5, step: 0.05, unit: "%", commit: "release" },
+      { type: "slider", key: "appearance.scale.spacing", label: "Spacing scale", from: 0.5, to: 1.5, step: 0.05, unit: "%", commit: "release" },
+      { type: "slider", key: "appearance.scale.rounding", label: "Rounding scale", from: 0, to: 1.5, step: 0.05, unit: "%", commit: "release" },
+      { type: "stepper", key: "bar.innerWidth", label: "Bar thickness (inner width)", subtext: "Base width/height of bar widgets before padding (px)", from: 28, to: 64, step: 2 },
+      { type: "section", text: "General" },
+      { type: "nav", icon: "rounded_corner", label: "Frame", subtext: "Border, rounding, blending", page: "frame" },
+      { type: "nav", icon: "blur_on", label: "Glass", subtext: "Translucent drawers lit on the edge", page: "glass" },
+      { type: "nav", icon: "animation", label: "Motion", page: "liquid", status: "motion" }
+    ]
+  },
+  {
+    id: "network", label: "Network", icon: "wifi", category: "connectivity",
+    description: "Wi-Fi, ethernet",
+    rows: [ { type: "custom", comp: "network" } ]
+  },
+  {
+    id: "bluetooth", label: "Connected devices", icon: "devices_other", noFill: true, category: "connectivity",
+    description: "Bluetooth, pairing",
+    rows: [ { type: "custom", comp: "bluetooth" } ]
+  },
+  {
+    id: "audio", label: "Audio", icon: "volume_up", category: "connectivity",
+    description: "App volumes, sound devices",
+    rows: [ { type: "custom", comp: "audio" } ]
+  },
+  {
+    // Omacale's own: the screens and the selected one; the rest is on the
+    // sub-pages below (display*), each reached from a row on the page.
+    id: "display", label: "Display", icon: "monitor", category: "connectivity",
+    description: "Arrangement, brightness, profiles, night light",
+    rows: [ { type: "custom", comp: "display" } ]
+  },
+  {
+    id: "updates", label: "Updates", icon: "update", category: "system",
+    description: "Omarchy & Omacale updates",
+    rows: [ { type: "custom", comp: "updates", search: [
+      { type: "toggle", key: "updates.auto", label: "Check automatically in background", subtext: "Looks for Omarchy updates on a schedule, without installing" },
+      { type: "select", key: "updates.interval", label: "Check interval", subtext: "How often to look for updates", options: [
+        { value: "1", label: "Every 1 hour" }, { value: "6", label: "Every 6 hours" }, { value: "12", label: "Every 12 hours" }, { value: "24", label: "Every 24 hours" }
+      ] }
+    ] } ]
+  },
+  {
+    id: "plugins", label: "Plugins", icon: "extension", category: "system",
+    description: "Manage plugins",
+    rows: [ { type: "custom", comp: "plugins" } ]
+  },
+  {
+    id: "panels", label: "Panels", icon: "dock_to_bottom", category: "shell",
+    description: "Dashboard, taskbar, launcher, sidebar",
+    rows: [
+      { type: "nav", icon: "dashboard", label: "Dashboard", page: "dashboard", status: "dashboard.enabled" },
+      { type: "nav", icon: "dock_to_bottom", label: "Taskbar", page: "taskbar", status: "bar" },
+      { type: "nav", icon: "apps", label: "Launcher", page: "launcher", status: "launcher.enabled" },
+      { type: "nav", icon: "dock_to_right", label: "Sidebar", page: "sidebar", status: "sidebar.enabled" },
+      { type: "nav", icon: "construction", label: "Utilities", page: "utilities", status: "utilities.enabled" },
+      { type: "nav", icon: "queue_music", label: "Notch", page: "notch", status: "notch.enabled" },
+      { type: "nav", icon: "tune", label: "OSD", page: "osd", status: "osd.enabled" },
+      { type: "nav", icon: "power_settings_new", label: "Session", page: "session", status: "session.enabled" },
+      { type: "nav", icon: "lock", label: "Lock screen", page: "lock", status: "lock.enabled" },
+      { type: "nav", icon: "grid_view", label: "Overview", page: "overview", status: "overview.enabled" },
+      { type: "nav", icon: "timer", label: "Focus timer", page: "focus", subtext: "Study sessions, breaks and subjects" }
+    ]
+  },
+  {
+    id: "apps", label: "Apps", icon: "apps", category: "shell",
+    description: "Default apps, favourites, hidden apps",
+    rows: [ { type: "custom", comp: "apps" } ]
+  },
+  {
+    id: "hyprland", label: "Hyprland", icon: "layers", category: "shell",
+    description: "Window manager configuration",
+    rows: [
+      { type: "nav", icon: "data_object", label: "Look'n'feel", subtext: "Caelestia's Hyprland styling to load", page: "looknfeel" },
+      { type: "nav", icon: "keyboard", label: "Keybinds", subtext: "Omarchy-style bindings to copy", page: "keybinds" }
+    ]
+  },
+  {
+    id: "services", label: "Services", icon: "build", category: "shell",
+    description: "Notifications, poll intervals, scroll steps",
+    rows: [
+      { type: "section", text: "Notifications" },
+      { type: "nav", icon: "notifications", label: "Notifications", subtext: "Notifications, toasts, timeouts", page: "notifications" },
+      { type: "section", text: "Polling" },
+      { type: "stepper", key: "services.mediaUpdateInterval", label: "Media refresh", subtext: "How often the media position updates (ms)", from: 100, to: 2000, step: 50 },
+      { type: "stepper", key: "services.resourceUpdateInterval", label: "System stats refresh", subtext: "CPU, memory and GPU update interval (ms)", from: 500, to: 10000, step: 500 },
+      { type: "section", text: "Input increments" },
+      { type: "stepper", key: "services.volumeStep", label: "Volume step", subtext: "Amount the volume changes per scroll (%)", from: 1, to: 50, step: 1 }
+    ]
+  },
+  {
+    id: "region", label: "Language & region", icon: "globe", category: "shell",
+    description: "Clock format, weather location, units",
+    rows: [
+      { type: "section", text: "Weather" },
+      { type: "text", key: "general.weatherLocation", label: "Location", subtext: "City name; empty detects it from your IP", placeholder: "City" },
+      { type: "section", text: "Units" },
+      { type: "select", key: "general.units", label: "Units", subtext: "Temperature units", options: [
+        { value: "metric", label: "Celsius" },
+        { value: "imperial", label: "Fahrenheit" }
+      ] },
+      { type: "section", text: "Time & date" },
+      { type: "toggle", key: "general.clock24", invert: true, label: "12-hour clock", subtext: "AM/PM everywhere: bar, dashboard, weather, notifications, keep awake, recordings" }
+    ]
+  },
+  {
+    id: "about", label: "About", icon: "info", category: "about",
+    description: "System information, credits",
+    rows: [ { type: "custom", comp: "about" } ]
+  }
+]
+
+var subpages = {
+  // ---- Wallpaper & style, Shell Tokens, Hyprland
+  wallpapers: { title: "Wallpapers", rows: [ { type: "custom", comp: "wallpapers" } ] },
+  colours: {
+    title: "Colours",
+    rows: [
+      { type: "custom", comp: "preview", shell: true },
       { type: "nav", icon: "palette", label: "Themes", subtext: "Every installed Omarchy theme", page: "themes" },
-      { type: "section", text: "Colours" },
+      { type: "section", text: "Palette" },
       { type: "select", key: "appearance.palette", label: "Palette", subtext: "Material colours generated from a seed, or the Omarchy theme's own colours", options: [
-        { value: "material", label: "Material", icon: "palette" },
-        { value: "omarchy", label: "Omarchy", icon: "format_paint" }
+        { value: "material", label: "Material" },
+        { value: "omarchy", label: "Omarchy" }
       ] },
       { type: "custom", comp: "seeds", when: { key: "appearance.palette", value: "material" } },
       { type: "toggle", key: "appearance.seedFollowsTheme", when: { key: "appearance.palette", value: "material" }, label: "Follow theme switches", subtext: "Switching Omarchy theme drops a custom seed picked under another theme" },
       { type: "toggle", key: "appearance.omarchySurfaces", when: { key: "appearance.palette", value: "material" }, label: "Colour Omarchy's menus too", subtext: "Omarchy's own menus, popups, notifications and pickers in these colours (a marked block in ~/.config/omarchy/shell.toml, removed when off). Their accent stays the theme's" },
       { type: "select", key: "appearance.variant", when: { key: "appearance.palette", value: "material" }, label: "Scheme", subtext: "How the palette is built from the seed colour", options: [
-        { value: "tonalspot", label: "Tonal spot", icon: "palette" },
-        { value: "vibrant", label: "Vibrant", icon: "colors" },
-        { value: "expressive", label: "Expressive", icon: "gradient" },
-        { value: "fidelity", label: "Fidelity", icon: "filter_vintage" },
-        { value: "content", label: "Content", icon: "image" },
-        { value: "fruitsalad", label: "Fruit salad", icon: "nutrition" },
-        { value: "rainbow", label: "Rainbow", icon: "looks" },
-        { value: "neutral", label: "Neutral", icon: "contrast" },
-        { value: "monochrome", label: "Monochrome", icon: "tonality" }
+        { value: "tonalspot", label: "Tonal spot" },
+        { value: "vibrant", label: "Vibrant" },
+        { value: "expressive", label: "Expressive" },
+        { value: "fidelity", label: "Fidelity" },
+        { value: "content", label: "Content" },
+        { value: "fruitsalad", label: "Fruit salad" },
+        { value: "rainbow", label: "Rainbow" },
+        { value: "neutral", label: "Neutral" },
+        { value: "monochrome", label: "Monochrome" }
       ] },
       { type: "select", key: "appearance.mode", when: { key: "appearance.palette", value: "material" }, label: "Mode", subtext: "Light or dark surfaces", options: [
-        { value: "auto", label: "Follow theme", icon: "brightness_auto" },
-        { value: "dark", label: "Dark", icon: "dark_mode" },
-        { value: "light", label: "Light", icon: "light_mode" }
-      ] },
-      { type: "toggle", key: "appearance.pureBlack", label: "Pure black panels", subtext: "Dark mode only: the frame and drawers are true black (cards a shade lighter) to blend into a black monitor bezel" },
-      { type: "section", text: "Transparency" },
-      { type: "toggle", key: "appearance.transparency.enabled", label: "Transparency", subtext: "Translucent frame and drawers with background blur" },
-      { type: "slider", key: "appearance.transparency.base", label: "Surface opacity", icon: "opacity", from: 0.2, to: 1, step: 0.01, unit: "%" },
-      { type: "slider", key: "appearance.transparency.layers", label: "Card opacity", icon: "layers", from: 0.1, to: 1, step: 0.01, unit: "%" },
-      { type: "toggle", key: "appearance.transparency.tuneBlur", when: { key: "appearance.transparency.enabled", value: true }, label: "Set Hyprland's blur", subtext: "Off, the blur is your own or Omarchy's. Yours is put back when this or transparency goes off" },
-      { type: "slider", key: "appearance.transparency.blurSize", when: { key: "appearance.transparency.tuneBlur", value: true }, label: "Blur size", icon: "blur_on", from: 1, to: 20, step: 1 },
-      { type: "slider", key: "appearance.transparency.blurPasses", when: { key: "appearance.transparency.tuneBlur", value: true }, label: "Blur passes", icon: "blur_linear", from: 1, to: 5, step: 1 },
-      { type: "section", text: "Scale" },
-      { type: "select", key: "appearance.scale.source", label: "Interface scale", subtext: "Default follows Omarchy's font size", options: [
-        { value: "omarchy", label: "Default", icon: "sync" },
-        { value: "custom", label: "Custom", icon: "tune" }
-      ] },
-      // Presets rather than a slider: Settings re-lays itself out at the new
-      // size, which would pull a slider out from under the pointer.
-      { type: "select", key: "appearance.scale.ui", when: { key: "appearance.scale.source", value: "custom" }, label: "Size", subtext: "Text, icons, spacing, the bar and the drawers", options: [
-        { value: "0.75", label: "75%" },
-        { value: "0.85", label: "85%" },
-        { value: "0.9", label: "90%" },
-        { value: "1", label: "100%" },
-        { value: "1.1", label: "110%" },
-        { value: "1.25", label: "125%" },
-        { value: "1.5", label: "150%" }
-      ] },
-      { type: "slider", key: "appearance.scale.font", label: "Text size", icon: "format_size", from: 0.5, to: 1.5, step: 0.05, unit: "x", commit: "release" },
-      { type: "slider", key: "appearance.scale.padding", label: "Padding", icon: "padding", from: 0.5, to: 1.5, step: 0.05, unit: "x", commit: "release" },
-      { type: "slider", key: "appearance.scale.spacing", label: "Spacing", icon: "space_bar", from: 0.5, to: 1.5, step: 0.05, unit: "x", commit: "release" },
-      { type: "slider", key: "appearance.scale.rounding", label: "Rounding", icon: "rounded_corner", from: 0, to: 1.5, step: 0.05, unit: "x", commit: "release" }
+        { value: "auto", label: "Follow theme" },
+        { value: "dark", label: "Dark" },
+        { value: "light", label: "Light" }
+      ] }
     ]
   },
-  {
-    // The frame and the drawers' shape and surface. Everything that moves
-    // is on the Motion page ("liquid").
-    id: "frame", label: "Frame", icon: "rounded_corner", category: "appearance",
-    description: "Islands, border, rounding, blending, shadow",
+  themes: { title: "Themes", rows: [ { type: "custom", comp: "wallpapers", themes: true } ] },
+  // The frame's shape; islands and the shadow are on Wallpaper & style.
+  frame: {
+    title: "Frame",
     rows: [
-      { type: "section", text: "Islands" },
-      { type: "toggle", key: "appearance.islands", label: "Islands", subtext: "No screen frame: the bar, notch and drawers float as separate rounded islands" },
-      { type: "select", key: "appearance.islandMode", when: ISLANDS_ON, label: "Bar layout", icon: "view_agenda", subtext: "One pill, a pill per section, or a pill per widget", options: [
-        { value: "unified", label: "Single bar", icon: "horizontal_rule" },
-        { value: "sections", label: "Sections", icon: "view_column" },
-        { value: "widgets", label: "Widgets", icon: "widgets" }
-      ] },
-      { type: "slider", key: "appearance.islandGap", when: ISLANDS_ON, label: "Edge gap", icon: "fit_screen", subtext: "From the screen's edges and between drawers", from: 0, to: 28, step: 1, unit: "px" },
-      { type: "slider", key: "appearance.islandBarPadding", when: ISLANDS_ON, label: "Bar padding", icon: "padding", subtext: "Around the widgets inside the bar", from: 0, to: 16, step: 1, unit: "px" },
-      { type: "slider", key: "appearance.islandWidgetGap", when: ISLANDS_WIDGETS, label: "Widget gap", icon: "space_bar", subtext: "Between the widget pills", from: 2, to: 20, step: 1, unit: "px" },
       { type: "section", text: "Border" },
       // The frame is gone with islands: only its corner still shapes anything.
-      { type: "slider", key: "border.thickness", when: ISLANDS_OFF, label: "Border thickness", icon: "border_outer", from: 0, to: 30, step: 1, unit: "px" },
-      { type: "slider", key: "border.rounding", label: "Corner rounding (at 100% scale)", icon: "rounded_corner", from: 0, to: 48, step: 1, unit: "px" },
-      { type: "slider", key: "border.smoothing", when: ISLANDS_OFF, label: "Drawer blending (at 100% scale)", icon: "join", from: 2, to: 40, step: 1, unit: "px" },
-      { type: "section", text: "Surface" },
-      { type: "toggle", key: "appearance.shadow", label: "Shadow", subtext: "Soft shadow under the frame and drawers" },
-      { type: "nav", icon: "blur_on", label: "Glass", subtext: "Translucent drawers lit on the edge", page: "glass", status: "glass.enabled" }
+      { type: "slider", key: "border.thickness", when: ISLANDS_OFF, label: "Border thickness", from: 0, to: 30, step: 1, unit: "px" },
+      { type: "slider", key: "border.rounding", label: "Corner rounding (at 100% scale)", from: 0, to: 48, step: 1, unit: "px" },
+      { type: "slider", key: "border.smoothing", when: ISLANDS_OFF, label: "Drawer blending (at 100% scale)", from: 2, to: 40, step: 1, unit: "px" }
     ]
   },
-  {
-    // Omacale's own (core/Glass.qml): Vitreus's glass on Caelestia's
-    // drawers. Off, nothing on this page changes anything.
-    id: "glass", label: "Glass", icon: "blur_on", category: "appearance",
-    description: "Translucent drawers lit on the edge",
+  // Omacale's own (core/Glass.qml): Vitreus's glass on Caelestia's drawers.
+  // Off, nothing on this page changes anything.
+  glass: {
+    title: "Glass",
     rows: [
       { type: "toggle", key: "glass.enabled", label: "Glass", subtext: "The frame and drawers turn to glass over Hyprland's blur, lit along their edge. Off, they are drawn as Caelestia's" },
       { type: "section", text: "Glass", when: GLASS_ON },
-      { type: "slider", key: "glass.opacity", when: GLASS_ON, label: "Opacity", icon: "opacity", from: 0.3, to: 1, step: 0.01, unit: "%" },
-      { type: "select", key: "glass.tone", when: GLASS_ON, label: "Tone", icon: "contrast", subtext: "Frosted glass lifts what is behind towards white, as Vitreus's does; smoked glass darkens it", options: [
-        { value: "milk", label: "Frosted", icon: "ac_unit" },
-        { value: "clear", label: "Clear", icon: "circle" },
-        { value: "smoke", label: "Smoked", icon: "dark_mode" }
+      { type: "slider", key: "glass.opacity", when: GLASS_ON, label: "Opacity", from: 0.3, to: 1, step: 0.01, unit: "%" },
+      { type: "select", key: "glass.tone", when: GLASS_ON, label: "Tone", subtext: "Frosted glass lifts what is behind towards white, as Vitreus's does; smoked glass darkens it", options: [
+        { value: "milk", label: "Frosted" },
+        { value: "clear", label: "Clear" },
+        { value: "smoke", label: "Smoked" }
       ] },
-      { type: "slider", key: "glass.toneAmount", when: [GLASS_ON, { key: "glass.tone", value: "milk" }], hide: true, label: "Frost", icon: "gradient", from: 0, to: 1, step: 0.05, unit: "%" },
-      { type: "slider", key: "glass.toneAmount", when: [GLASS_ON, { key: "glass.tone", value: "smoke" }], hide: true, label: "Smoke", icon: "gradient", from: 0, to: 1, step: 0.05, unit: "%" },
+      { type: "slider", key: "glass.toneAmount", when: [GLASS_ON, { key: "glass.tone", value: "milk" }], hide: true, label: "Frost", from: 0, to: 1, step: 0.05, unit: "%" },
+      { type: "slider", key: "glass.toneAmount", when: [GLASS_ON, { key: "glass.tone", value: "smoke" }], hide: true, label: "Smoke", from: 0, to: 1, step: 0.05, unit: "%" },
       { type: "section", text: "Lens", when: GLASS_ON },
       { type: "toggle", key: "glass.lens", when: GLASS_ON, label: "Real glass", subtext: "The glass shows what is behind it itself -- the wallpaper and the windows, rebuilt from their own captures -- bent at the edge, frosted its own way, toned and magnified. Off, it is a tint over Hyprland's blur" },
-      { type: "slider", key: "glass.lensFrost", when: [GLASS_ON, { key: "glass.lens", value: true }], label: "Frost", icon: "blur_on", subtext: "0 is clear glass", from: 0, to: 1, step: 0.05, unit: "%" },
-      { type: "slider", key: "glass.refraction", when: [GLASS_ON, { key: "glass.lens", value: true }], label: "Refraction", icon: "lens_blur", from: 0, to: 2, step: 0.05, unit: "x" },
-      { type: "slider", key: "glass.dispersion", when: [GLASS_ON, { key: "glass.lens", value: true }], label: "Colour fringes", icon: "looks", from: 0, to: 1, step: 0.05, unit: "%" },
-      { type: "slider", key: "glass.dome", when: [GLASS_ON, { key: "glass.lens", value: true }], label: "Magnify", icon: "zoom_in", from: 0, to: 1, step: 0.05, unit: "%" },
+      { type: "slider", key: "glass.lensFrost", when: [GLASS_ON, { key: "glass.lens", value: true }], label: "Frost", subtext: "0 is clear glass", from: 0, to: 1, step: 0.05, unit: "%" },
+      { type: "slider", key: "glass.refraction", when: [GLASS_ON, { key: "glass.lens", value: true }], label: "Refraction", from: 0, to: 2, step: 0.05, unit: "x" },
+      { type: "slider", key: "glass.dispersion", when: [GLASS_ON, { key: "glass.lens", value: true }], label: "Colour fringes", from: 0, to: 1, step: 0.05, unit: "%" },
+      { type: "slider", key: "glass.dome", when: [GLASS_ON, { key: "glass.lens", value: true }], label: "Magnify", from: 0, to: 1, step: 0.05, unit: "%" },
       { type: "toggle", key: "glass.motion", when: [GLASS_ON, { key: "glass.lens", value: true }], label: "Liquid while moving", subtext: "A drawer or card that moves bends and splits the light harder for a moment, and settles as it stops" },
       { type: "toggle", key: "glass.nested", when: [GLASS_ON, { key: "glass.lens", value: true }], label: "Glass cards", subtext: "The cards in a drawer are clear glass of their own, bending the drawer's glass along their edge. Off, they are a tint" },
-      { type: "slider", key: "glass.bevel", when: GLASS_ON, label: "Bevel", icon: "rounded_corner", from: 6, to: 40, step: 1, unit: "px" },
+      { type: "slider", key: "glass.bevel", when: GLASS_ON, label: "Bevel", from: 6, to: 40, step: 1, unit: "px" },
       { type: "section", text: "Hyprland's blur", when: GLASS_ON },
       { type: "toggle", key: "glass.tuneBlur", when: GLASS_ON, label: "Tune Hyprland's blur for glass", subtext: "Behind the toasts, and the glass without the lens. While glass is on: no grain, natural colour, the frost below. Your own blur settings come back when it is off" },
-      { type: "slider", key: "glass.frost", when: [GLASS_ON, { key: "glass.tuneBlur", value: true }], label: "Blur", icon: "blur_on", from: 1, to: 12, step: 1 },
+      { type: "slider", key: "glass.frost", when: [GLASS_ON, { key: "glass.tuneBlur", value: true }], label: "Blur", from: 1, to: 12, step: 1 },
       { type: "section", text: "Light", when: GLASS_ON },
-      { type: "slider", key: "glass.light", when: GLASS_ON, label: "Edge light", icon: "flare", from: 0, to: 2, step: 0.05, unit: "x" },
+      { type: "slider", key: "glass.light", when: GLASS_ON, label: "Edge light", from: 0, to: 2, step: 0.05, unit: "x" },
       { type: "toggle", key: "glass.pointer", when: GLASS_ON, label: "Light follows the pointer", subtext: "Over a drawer the light comes from the pointer instead of the top left" }
     ]
   },
-  {
-    // Omacale's own (core/Liquid.qml, core/Morph.qml): liquid or
-    // morph motion on Caelestia's drawers. On Caelestia's, nothing on
-    // this page changes anything.
-    id: "liquid", label: "Motion", icon: "water_drop", category: "appearance",
-    description: "Speed, stretch, Caelestia, liquid or morph",
+  // Omacale's own (core/Liquid.qml, core/Morph.qml): liquid or morph motion on
+  // Caelestia's drawers. On Caelestia's, nothing on this page changes anything.
+  liquid: {
+    title: "Motion",
     rows: [
       { type: "custom", comp: "liquidPreview" },
-      { type: "custom", comp: "motionStyle", label: "Style", icon: "animation", subtext: "How drawers come and go: Caelestia's curves, liquid springs, or morph: one panel at a time, reshaping into the next", options: [
-        { value: "caelestia", label: "Caelestia", icon: "motion_photos_on" },
-        { value: "liquid", label: "Liquid", icon: "water_drop" },
-        { value: "morph", label: "Morph", icon: "animation" }
+      { type: "custom", comp: "motionStyle", label: "Style", subtext: "How drawers come and go: Caelestia's curves, liquid springs, or morph: one panel at a time, reshaping into the next", options: [
+        { value: "caelestia", label: "Caelestia" },
+        { value: "liquid", label: "Liquid" },
+        { value: "morph", label: "Morph" }
       ] },
       { type: "section", text: "Timing" },
-      { type: "slider", key: "appearance.animScale", label: "Animation duration", icon: "timer", from: 0.25, to: 2, step: 0.05, unit: "x" },
-      { type: "slider", key: "appearance.deformScale", label: "Drawer stretch", icon: "motion_blur", from: 0, to: 3, step: 0.1, unit: "x" },
+      { type: "slider", key: "appearance.animScale", label: "Animation duration", from: 0.25, to: 2, step: 0.05, unit: "x" },
+      { type: "slider", key: "appearance.deformScale", label: "Drawer stretch", from: 0, to: 3, step: 0.1, unit: "x" },
       { type: "section", text: "Springs", when: LIQUID_ON, hide: true },
-      { type: "custom", comp: "liquidPreset", when: LIQUID_ON, hide: true, label: "Preset", icon: "water_drop", subtext: "How lively the springs are", options: [
-        { value: "subtle", label: "Subtle", icon: "water" },
-        { value: "balanced", label: "Balanced", icon: "water_drop" },
-        { value: "bouncy", label: "Bouncy", icon: "bubble_chart" },
-        { value: "custom", label: "Custom", icon: "tune" }
+      { type: "custom", comp: "liquidPreset", when: LIQUID_ON, hide: true, label: "Preset", subtext: "How lively the springs are", options: [
+        { value: "subtle", label: "Subtle" },
+        { value: "balanced", label: "Balanced" },
+        { value: "bouncy", label: "Bouncy" },
+        { value: "custom", label: "Custom" }
       ] },
-      { type: "select", key: "liquid.style", when: LIQUID_ON, hide: true, label: "Drawers come out", icon: "move_down", subtext: "Slide out of the frame, or grow out of it from a narrow drop (the sidebar, utilities, Settings and the overview keep their own way)", options: [
-        { value: "slide", label: "Slide", icon: "swipe_down" },
-        { value: "drop", label: "Drop", icon: "water_drop" }
+      { type: "select", key: "liquid.style", when: LIQUID_ON, hide: true, label: "Drawers come out", subtext: "Slide out of the frame, or grow out of it from a narrow drop (the sidebar, utilities, Settings and the overview keep their own way)", options: [
+        { value: "slide", label: "Slide" },
+        { value: "drop", label: "Drop" }
       ] },
       { type: "section", text: "Custom", when: LIQUID_CUSTOM, hide: true },
-      { type: "slider", key: "liquid.stiffness", when: LIQUID_CUSTOM, hide: true, label: "Stiffness", icon: "speed", from: 60, to: 600, step: 5 },
-      { type: "slider", key: "liquid.damping", when: LIQUID_CUSTOM, hide: true, label: "Damping", icon: "airwave", from: 4, to: 60, step: 1 },
-      { type: "slider", key: "liquid.bulge", when: LIQUID_CUSTOM, hide: true, label: "Overshoot bulge", icon: "expand", from: 0, to: 2, step: 0.05, unit: "x" },
-      { type: "slider", key: "liquid.neckWidth", when: LIQUID_CUSTOM, hide: true, label: "Neck width (at 100% scale)", icon: "join", from: 0, to: 60, step: 1, unit: "px" },
-      { type: "slider", key: "liquid.narrow", when: LIQUID_CUSTOM, hide: true, label: "Narrower on the way", icon: "compress", from: 0, to: 0.3, step: 0.01, unit: "%" },
-      { type: "slider", key: "liquid.sag", when: LIQUID_CUSTOM, hide: true, label: "Sag on landing", icon: "south", from: 0, to: 600, step: 10 },
-      { type: "slider", key: "liquid.wobble", when: LIQUID_CUSTOM, hide: true, label: "Wobble on landing", icon: "vibration", from: 0, to: 800, step: 10 },
+      { type: "slider", key: "liquid.stiffness", when: LIQUID_CUSTOM, hide: true, label: "Stiffness", from: 60, to: 600, step: 5 },
+      { type: "slider", key: "liquid.damping", when: LIQUID_CUSTOM, hide: true, label: "Damping", from: 4, to: 60, step: 1 },
+      { type: "slider", key: "liquid.bulge", when: LIQUID_CUSTOM, hide: true, label: "Overshoot bulge", from: 0, to: 2, step: 0.05, unit: "x" },
+      { type: "slider", key: "liquid.neckWidth", when: LIQUID_CUSTOM, hide: true, label: "Neck width (at 100% scale)", from: 0, to: 60, step: 1, unit: "px" },
+      { type: "slider", key: "liquid.narrow", when: LIQUID_CUSTOM, hide: true, label: "Narrower on the way", from: 0, to: 0.3, step: 0.01, unit: "%" },
+      { type: "slider", key: "liquid.sag", when: LIQUID_CUSTOM, hide: true, label: "Sag on landing", from: 0, to: 600, step: 10 },
+      { type: "slider", key: "liquid.wobble", when: LIQUID_CUSTOM, hide: true, label: "Wobble on landing", from: 0, to: 800, step: 10 },
       { type: "section", text: "Shape", when: LIQUID_ON, hide: true },
       { type: "toggle", key: "liquid.neck", when: LIQUID_ON, hide: true, label: "Liquid neck", subtext: "A moving drawer is joined to the frame by a neck that is thickest halfway" },
       { type: "toggle", key: "liquid.rounding", when: LIQUID_ON, hide: true, label: "Round as a drop", subtext: "A drawer starts round and squares up as it grows" },
@@ -295,104 +453,288 @@ var pages = [
       { type: "toggle", key: "liquid.detach.stray", when: [LIQUID_ON, { key: "liquid.detach.neckBreak", value: true }], hide: true, label: "Stray drop", subtext: "A small drop is left hanging for a moment" }
     ]
   },
-  {
-    id: "network", label: "Network", icon: "wifi", category: "connectivity",
-    description: "Wi-Fi, ethernet",
-    rows: [ { type: "custom", comp: "network" } ]
-  },
-  {
-    // Caelestia's nexus has a "Display" stub (PageRegistry, TODO); this is Omacale's.
-    id: "display", label: "Display", icon: "monitor", category: "connectivity",
-    description: "Arrangement, brightness, profiles, night light",
-    // The screens and the selected one; the rest is on the sub-pages below
-    // (display*), each reached from a row on the page.
-    rows: [ { type: "custom", comp: "display" } ]
-  },
-  {
-    id: "bluetooth", label: "Connected devices", icon: "devices_other", noFill: true, category: "connectivity",
-    description: "Bluetooth, pairing",
-    rows: [ { type: "custom", comp: "bluetooth" } ]
-  },
-  {
-    id: "audio", label: "Audio", icon: "volume_up", category: "connectivity",
-    description: "App volumes, sound devices",
-    rows: [ { type: "custom", comp: "audio" } ]
-  },
-  {
-    id: "panels", label: "Panels", icon: "dock_to_bottom", category: "shell",
-    description: "Dashboard, taskbar, launcher, sidebar",
+  keybinds: { title: "Keybinds", rows: [ { type: "custom", comp: "keybinds" } ] },
+  looknfeel: { title: "Look'n'feel", rows: [ { type: "custom", comp: "looknfeel" } ] },
+  // ---- Background elements
+  // The fork's pages/background/DesktopClockPage.qml.
+  deskClock: {
+    title: "Desktop clock",
     rows: [
-      { type: "nav", icon: "dashboard", label: "Dashboard", page: "dashboard", status: "dashboard.enabled" },
-      { type: "nav", icon: "dock_to_bottom", label: "Taskbar", page: "taskbar", status: "bar" },
-      { type: "nav", icon: "apps", label: "Launcher", page: "launcher", status: "launcher.enabled" },
-      { type: "nav", icon: "dock_to_right", label: "Sidebar", page: "sidebar", status: "sidebar.enabled" },
-      { type: "nav", icon: "construction", label: "Utilities", page: "utilities", status: "utilities.enabled" },
-      { type: "nav", icon: "grid_view", label: "Overview", page: "overview", status: "overview.enabled" },
-      { type: "nav", icon: "power_settings_new", label: "Session", page: "session", status: "session.enabled" },
-      { type: "nav", icon: "lock", label: "Lock screen", page: "lock", status: "lock.enabled" },
-      { type: "nav", icon: "toolbar", label: "Notch", page: "notch", status: "notch.enabled" },
-      { type: "nav", icon: "timer", label: "Focus timer", page: "focus", subtext: "Study sessions, breaks and subjects" },
-      { type: "nav", icon: "volume_up", label: "OSD", page: "osd", status: "osd.enabled" },
-      { type: "nav", icon: "wallpaper", label: "Desktop", page: "desktop", subtext: "Clock, lyrics, widgets and audio visualiser on the wallpaper" }
+      { type: "section", text: "General" },
+      { type: "toggle", key: "background.desktopClock.enabled", label: "Enable desktop clock" },
+      { type: "custom", comp: "arrange", when: CLOCK_ON, label: "Edit on desktop", subtext: "Unlock desktop clock and widgets for dragging" },
+      { type: "custom", comp: "resetButton", when: CLOCK_ON, label: "Reset desktop position", keys: ["background.desktopClock.x", "background.desktopClock.y"] },
+      { type: "section", text: "Appearance" },
+      { type: "select", key: "background.desktopClock.style", when: CLOCK_ON, label: "Clock style", options: [
+        { value: "classic", label: "Classic" },
+        { value: "cookie", label: "Cookie" },
+        { value: "pixel", label: "Pixel" },
+        { value: "stacked", label: "Stacked" },
+        { value: "smooth", label: "Smooth" }
+      ] },
+      { type: "select", key: "background.desktopClock.surfaceStyle", when: CLOCK_COOKIE, hide: true, label: "Surface style", options: [
+        { value: "glass", label: "Glass" },
+        { value: "blur", label: "Blur" },
+        { value: "material", label: "Material" }
+      ] },
+      { type: "select", key: "background.desktopClock.position", reset: { "background.desktopClock.x": -1, "background.desktopClock.y": -1 }, when: CLOCK_ON, label: "Position", options: [
+        { value: "top-left", label: "Top left" },
+        { value: "top-center", label: "Top centre" },
+        { value: "top-right", label: "Top right" },
+        { value: "middle-left", label: "Middle left" },
+        { value: "middle-center", label: "Centre" },
+        { value: "middle-right", label: "Middle right" },
+        { value: "bottom-left", label: "Bottom left" },
+        { value: "bottom-center", label: "Bottom centre" },
+        { value: "bottom-right", label: "Bottom right" }
+      ] },
+      { type: "slider", key: "background.desktopClock.scale", when: CLOCK_ON, label: "Scale", from: 0.5, to: 3, step: 0.05, unit: "x", decimals: 2 },
+      { type: "section", text: "Style options" },
+      { type: "toggle", key: "background.desktopClock.options.showSeconds", when: CLOCK_SECONDS, hide: true, label: "Show seconds" },
+      { type: "toggle", key: "background.desktopClock.options.showDate", when: CLOCK_DATE, hide: true, label: "Show date" },
+      { type: "select", key: "background.desktopClock.options.colorRole", when: CLOCK_CLASSIC, hide: true, label: "Accent color", options: CLOCK_CLASSIC_ROLES },
+      { type: "toggle", key: "background.desktopClock.invertColors", when: CLOCK_ON, label: "Invert colors", subtext: "Invert the clock color when using light wallpaper" },
+      { type: "select", key: "background.desktopClock.options.shape", when: CLOCK_COOKIE, hide: true, label: "Shape", options: COOKIE_SHAPES },
+      { type: "toggle", key: "background.desktopClock.options.constantlyRotate", when: CLOCK_COOKIE, hide: true, label: "Constantly rotate", subtext: "Slowly turn the dial shape (stops in Game Mode or under tiled windows)" },
+      { type: "toggle", key: "background.desktopClock.options.timeIndicators", when: CLOCK_COOKIE, hide: true, label: "Time indicators", subtext: "Large faint hours and minutes behind the hands" },
+      { type: "select", key: "background.desktopClock.options.hourHandStyle", when: CLOCK_COOKIE, hide: true, label: "Hour hand", options: [
+        { value: "classic", label: "Classic" },
+        { value: "fill", label: "Fill" },
+        { value: "hollow", label: "Hollow" },
+        { value: "hide", label: "Hidden" }
+      ] },
+      { type: "select", key: "background.desktopClock.options.minuteHandStyle", when: CLOCK_COOKIE, hide: true, label: "Minute hand", options: [
+        { value: "classic", label: "Classic" },
+        { value: "thin", label: "Thin" },
+        { value: "medium", label: "Medium" },
+        { value: "bold", label: "Bold" },
+        { value: "hide", label: "Hidden" }
+      ] },
+      { type: "select", key: "background.desktopClock.options.secondHandStyle", when: CLOCK_COOKIE, hide: true, label: "Second hand", options: [
+        { value: "line", label: "Line" },
+        { value: "dot", label: "Dot" },
+        { value: "both", label: "Line and dot" },
+        { value: "hide", label: "Hidden" }
+      ] },
+      { type: "select", key: "background.desktopClock.options.dialNumberStyle", when: CLOCK_COOKIE, hide: true, label: "Dial markings", options: [
+        { value: "full", label: "Full ticks" },
+        { value: "dots", label: "Dots" },
+        { value: "numbers", label: "Numbers" },
+        { value: "none", label: "None" }
+      ] },
+      { type: "select", key: "background.desktopClock.options.dateStyle", when: CLOCK_COOKIE, hide: true, label: "Date badge", options: [
+        { value: "bubble", label: "Bubble" },
+        { value: "rect", label: "Filled pill" },
+        { value: "border", label: "Outlined pill" },
+        { value: "hide", label: "Hidden" }
+      ] },
+      { type: "select", key: "background.desktopClock.options.orientation", when: CLOCK_PIXEL, hide: true, label: "Orientation", options: [
+        { value: "vertical", label: "Vertical" },
+        { value: "horizontal", label: "Horizontal" }
+      ] },
+      { type: "select", key: "background.desktopClock.options.font", when: CLOCK_PIXEL, hide: true, label: "Font", options: [
+        { value: "gsans", label: "Google Sans Flex" },
+        { value: "clock", label: "Rubik" }
+      ] },
+      { type: "select", key: "background.desktopClock.options.boldColor", when: CLOCK_PIXEL, hide: true, label: "Bold digit color", options: CLOCK_ROLES },
+      { type: "select", key: "background.desktopClock.options.softColor", when: CLOCK_PIXEL, hide: true, label: "Soft digit color", options: CLOCK_ROLES },
+      { type: "select", key: "background.desktopClock.options.alignment", when: CLOCK_STACKED, hide: true, label: "Alignment", options: [
+        { value: "left", label: "Left" },
+        { value: "center", label: "Centre" },
+        { value: "right", label: "Right" }
+      ] },
+      { type: "select", key: "background.desktopClock.options.weight", when: CLOCK_STACKED, hide: true, label: "Time weight", options: CLOCK_WEIGHTS },
+      { type: "select", key: "background.desktopClock.options.labelFontWeight", when: CLOCK_STACKED, hide: true, label: "Label weight", options: CLOCK_WEIGHTS },
+      { type: "select", key: "background.desktopClock.options.timeColor", when: CLOCK_STACKED, hide: true, label: "Time color", options: CLOCK_ROLES },
+      { type: "select", key: "background.desktopClock.options.labelColor", when: CLOCK_STACKED, hide: true, label: "Date color", options: CLOCK_ROLES },
+      { type: "stepper", key: "background.desktopClock.options.fontSize", when: CLOCK_STACKED, hide: true, label: "Time font size", from: 36, to: 160, step: 4 },
+      { type: "stepper", key: "background.desktopClock.options.labelFontSize", when: CLOCK_STACKED, hide: true, label: "Date font size", from: 16, to: 96, step: 2 },
+      { type: "toggle", key: "background.desktopClock.options.showDateAndWeather", when: CLOCK_SMOOTH, hide: true, label: "Show date and weather" },
+      { type: "select", key: "background.desktopClock.options.timeColor", when: CLOCK_SMOOTH, hide: true, label: "Time color", options: CLOCK_SMOOTH_ROLES },
+      { type: "section", text: "Background" },
+      { type: "toggle", key: "background.desktopClock.background.enabled", when: CLOCK_ON, label: "Card background", subtext: "Draw the clock on a rounded plate" },
+      { type: "slider", key: "background.desktopClock.background.opacity", when: { key: "background.desktopClock.background.enabled", value: true }, label: "Opacity", from: 0, to: 1, step: 0.01, unit: "%" },
+      { type: "toggle", key: "background.desktopClock.background.blur", when: { key: "background.desktopClock.background.enabled", value: true }, label: "Blur", subtext: "Blur the wallpaper behind the plate" },
+      { type: "section", text: "Shadow" },
+      { type: "toggle", key: "background.desktopClock.shadow.enabled", when: CLOCK_ON, label: "Enable shadow" },
+      { type: "slider", key: "background.desktopClock.shadow.opacity", when: { key: "background.desktopClock.shadow.enabled", value: true }, label: "Opacity", from: 0, to: 1, step: 0.01, unit: "%" },
+      { type: "slider", key: "background.desktopClock.shadow.blur", when: { key: "background.desktopClock.shadow.enabled", value: true }, label: "Blur strength", from: 0, to: 1, step: 0.01, unit: "%" }
     ]
   },
-  {
-    id: "apps", label: "Apps", icon: "apps", category: "shell",
-    description: "Default apps, favourites, hidden apps",
-    rows: [ { type: "custom", comp: "apps" } ]
-  },
-  {
-    id: "plugins", label: "Plugins", icon: "extension", category: "shell",
-    description: "Built-in and third-party Omarchy plugins",
-    rows: [ { type: "custom", comp: "plugins" } ]
-  },
-  {
-    id: "services", label: "Services", icon: "settings_suggest", category: "shell",
-    description: "Notifications, poll intervals, scroll steps",
+  // The fork's pages/background/DesktopLyricsPage.qml.
+  deskLyrics: {
+    title: "Desktop lyrics",
     rows: [
-      { type: "section", text: "Notifications" },
-      { type: "nav", icon: "notifications", label: "Notifications", subtext: "Grouping in the sidebar", page: "notifications" },
-      { type: "section", text: "Polling" },
-      { type: "stepper", key: "services.mediaUpdateInterval", label: "Media refresh", subtext: "How often the media position updates (ms)", from: 100, to: 2000, step: 50 },
-      { type: "stepper", key: "services.resourceUpdateInterval", label: "System stats refresh", subtext: "CPU, memory and GPU update interval (ms)", from: 500, to: 10000, step: 500 },
-      { type: "section", text: "Input increments" },
-      { type: "stepper", key: "services.volumeStep", label: "Volume step", subtext: "Amount the volume changes per scroll (%)", from: 1, to: 50, step: 1 },
-      { type: "section", text: "Service tuning" },
-      { type: "stepper", key: "services.visualiserBars", label: "Visualiser bars", subtext: "Number of bars in the audio visualisers", from: 10, to: 120, step: 2 }
+      { type: "section", text: "General" },
+      { type: "toggle", key: "background.desktopLyrics.enabled", label: "Enable desktop lyrics" },
+      { type: "custom", comp: "arrange", when: LYRICS_ON, label: "Edit on desktop", subtext: "Unlock desktop lyrics and widgets for dragging" },
+      { type: "toggle", key: "background.desktopLyrics.overlay", when: LYRICS_ON, label: "Overlay lyrics", subtext: "Render lyrics on top of all windows" },
+      { type: "toggle", key: "background.desktopLyrics.autoHideFullscreen", when: LYRICS_ON, label: "Auto-hide for fullscreen windows", subtext: "Hide lyrics when a window is fullscreen" },
+      { type: "toggle", key: "background.desktopLyrics.autoHideTiled", when: LYRICS_ON, label: "Auto-hide for tiled windows", subtext: "Hide lyrics when tiled windows are open" },
+      { type: "custom", comp: "resetButton", when: LYRICS_ON, label: "Reset desktop position", keys: ["background.desktopLyrics.x", "background.desktopLyrics.y"] },
+      { type: "section", text: "Appearance & layout" },
+      { type: "select", key: "background.desktopLyrics.style", when: LYRICS_ON, label: "Style", options: [
+        { value: "apple", label: "Apple flow" },
+        { value: "neon", label: "Neon glow" },
+        { value: "minimal", label: "Minimal" },
+        { value: "editorial", label: "Editorial" }
+      ] },
+      { type: "select", key: "background.desktopLyrics.position", reset: { "background.desktopLyrics.x": -1, "background.desktopLyrics.y": -1 }, when: LYRICS_ON, label: "Position", options: [
+        { value: "top-left", label: "Top left" },
+        { value: "top-center", label: "Top centre" },
+        { value: "top-right", label: "Top right" },
+        { value: "middle-left", label: "Middle left" },
+        { value: "middle-center", label: "Centre" },
+        { value: "middle-right", label: "Middle right" },
+        { value: "bottom-left", label: "Bottom left" },
+        { value: "bottom-center", label: "Bottom centre" },
+        { value: "bottom-right", label: "Bottom right" }
+      ] },
+      { type: "select", key: "background.desktopLyrics.alignment", when: LYRICS_ON, label: "Text alignment", options: [
+        { value: "0", label: "Left" },
+        { value: "1", label: "Centre" },
+        { value: "2", label: "Right" }
+      ] },
+      { type: "select", key: "background.desktopLyrics.options.verticalAnchor", when: LYRICS_ON, label: "Active line anchor", options: [
+        { value: "top", label: "Top" },
+        { value: "center", label: "Centre" },
+        { value: "bottom", label: "Bottom" }
+      ] },
+      { type: "stepper", key: "background.desktopLyrics.width", when: LYRICS_ON, label: "Box width", subtext: "Horizontal width of the lyrics box (px)", from: 260, to: 1100, step: 20 },
+      { type: "slider", key: "background.desktopLyrics.scale", when: LYRICS_ON, label: "Scale", from: 0.6, to: 2.4, step: 0.05, unit: "×", decimals: 2 },
+      { type: "select", key: "background.desktopLyrics.options.lineCount", when: LYRICS_ON, label: "Visible lines", options: [
+        { value: "0", label: "Auto (by style)" },
+        { value: "1", label: "1 line" },
+        { value: "3", label: "3 lines" },
+        { value: "5", label: "5 lines" }
+      ] },
+      { type: "section", text: "Typography & colors" },
+      { type: "select", key: "background.desktopLyrics.options.fontFamily", when: LYRICS_ON, label: "Font", options: [
+        { value: "body", label: "Body" },
+        { value: "clock", label: "Clock" },
+        { value: "mono", label: "Mono" }
+      ] },
+      { type: "select", key: "background.desktopLyrics.options.fontWeight", when: LYRICS_ON, label: "Font weight", options: [
+        { value: "regular", label: "Regular" },
+        { value: "medium", label: "Medium" },
+        { value: "demibold", label: "DemiBold" },
+        { value: "bold", label: "Bold" },
+        { value: "black", label: "Black" }
+      ] },
+      { type: "select", key: "background.desktopLyrics.options.activeColor", when: LYRICS_ON, label: "Active line color", options: LYRICS_ROLES },
+      { type: "select", key: "background.desktopLyrics.options.unsungColor", when: LYRICS_ON, label: "Unsung color", options: LYRICS_ROLES },
+      { type: "select", key: "background.desktopLyrics.options.inactiveColor", when: LYRICS_ON, label: "Inactive line color", options: LYRICS_ROLES },
+      { type: "toggle", key: "background.desktopLyrics.invertColors", when: LYRICS_ON, label: "Invert colors", subtext: "Use the container colours over a bright (or, in light mode, dark) wallpaper" },
+      { type: "section", text: "Karaoke & effects" },
+      { type: "toggle", key: "background.desktopLyrics.options.fadeEdges", when: LYRICS_ON, label: "Fade top/bottom edges", subtext: "Smoothly fade lyrics near the top and bottom edges" },
+      { type: "toggle", key: "background.desktopLyrics.options.showInstrumentalDots", when: LYRICS_ON, label: "Instrumental dots", subtext: "Show pulsing dots during instrumental breaks" },
+      { type: "toggle", key: "background.desktopLyrics.options.lineSyncedSweep", when: LYRICS_ON, label: "Line-synced sweep", subtext: "Simulate a smooth sweep across line-synced lyrics" },
+      { type: "section", text: "Background" },
+      { type: "toggle", key: "background.desktopLyrics.background.enabled", when: LYRICS_ON, label: "Card background", subtext: "Draw the lyrics on a rounded plate" },
+      { type: "select", key: "background.desktopLyrics.surfaceStyle", when: LYRICS_BG, label: "Surface style", options: [
+        { value: "glass", label: "Glass" },
+        { value: "blur", label: "Blur" },
+        { value: "material", label: "Material" }
+      ] },
+      { type: "slider", key: "background.desktopLyrics.background.opacity", when: LYRICS_BG, label: "Opacity", from: 0, to: 1, step: 0.01, unit: "%" },
+      { type: "section", text: "Shadow" },
+      { type: "toggle", key: "background.desktopLyrics.shadow.enabled", when: LYRICS_ON, label: "Enable shadow" },
+      { type: "slider", key: "background.desktopLyrics.shadow.opacity", when: LYRICS_SHADOW, label: "Opacity", from: 0, to: 1, step: 0.01, unit: "%" },
+      { type: "slider", key: "background.desktopLyrics.shadow.blur", when: LYRICS_SHADOW, label: "Blur strength", from: 0, to: 1, step: 0.01, unit: "%" }
     ]
   },
-  {
-    id: "region", label: "Language & region", icon: "globe", category: "shell",
-    description: "Clock format, weather location, units",
+  // The fork's pages/background/VisualiserPage.qml.
+  visualiser: {
+    title: "Background visualiser",
     rows: [
-      { type: "section", text: "Clock" },
-      { type: "toggle", key: "general.clock24", invert: true, label: "12-hour clock", subtext: "AM/PM everywhere: bar, dashboard, weather, notifications, keep awake, recordings" },
-      { type: "section", text: "Weather" },
-      { type: "text", key: "general.weatherLocation", label: "Location", subtext: "City name; empty detects it from your IP", placeholder: "City" },
-      { type: "select", key: "general.units", label: "Units", subtext: "Temperature units", options: [
-        { value: "metric", label: "Celsius", icon: "thermometer" },
-        { value: "imperial", label: "Fahrenheit", icon: "thermostat" }
-      ] }
+      { type: "custom", comp: "visualiserPreview" },
+      { type: "section", text: "General" },
+      { type: "toggle", key: "background.visualiser.enabled", label: "Enable background visualiser" },
+      { type: "toggle", key: "background.visualiser.autoHide", when: VIS_ON, label: "Auto-hide visualiser", subtext: "Hide visualiser when a tiled window is open" },
+      { type: "toggle", key: "background.visualiser.blur", when: VIS_ON, label: "Blur background", subtext: "Blur the wallpaper behind the visualiser" },
+      { type: "section", text: "Style & Options" },
+      { type: "select", key: "background.visualiser.style", when: VIS_ON, label: "Visualiser style", options: [
+        { value: "aurora", label: "Aurora Waves" },
+        { value: "bars", label: "Bars" },
+        { value: "wave", label: "Smooth Wave" },
+        { value: "dots", label: "Floating Dots" },
+        { value: "glow", label: "Ambient Edge Glow" }
+      ] },
+      { type: "stepper", key: "background.visualiser.options.auroraLayers", when: visStyle("aurora"), hide: true, label: "Ribbon layers", from: 2, to: 4, step: 1 },
+      { type: "slider", key: "background.visualiser.options.auroraSpeed", when: visStyle("aurora"), hide: true, label: "Flow speed", from: 0.2, to: 2.5, step: 0.01, unit: "x", decimals: 2 },
+      { type: "slider", key: "background.visualiser.options.auroraShimmer", when: visStyle("aurora"), hide: true, label: "Curtain shimmer", from: 0, to: 1, step: 0.01, unit: "%" },
+      { type: "slider", key: "background.visualiser.rounding", when: visStyle("bars"), hide: true, label: "Rounding", from: 0, to: 10, step: 0.1, decimals: 1 },
+      { type: "slider", key: "background.visualiser.spacing", when: visStyle("bars"), hide: true, label: "Spacing", from: 0, to: 10, step: 0.1, decimals: 1 },
+      { type: "toggle", key: "background.visualiser.options.peakCaps", when: visStyle("bars"), hide: true, label: "Peak-hold caps", subtext: "Floating caps that ease down with gravity" },
+      { type: "stepper", key: "background.visualiser.options.waveLayers", when: visStyle("wave"), hide: true, label: "Wave layers", from: 1, to: 3, step: 1 },
+      { type: "slider", key: "background.visualiser.options.waveFill", when: visStyle("wave"), hide: true, label: "Fill opacity", from: 0.1, to: 0.95, step: 0.01, unit: "%" },
+      { type: "slider", key: "background.visualiser.options.waveCrest", when: visStyle("wave"), hide: true, label: "Crest thickness", from: 0.5, to: 6, step: 0.1, unit: "px", decimals: 1 },
+      { type: "slider", key: "background.visualiser.options.dotSize", when: visStyle("dots"), hide: true, label: "Dot size", from: 0.4, to: 2.5, step: 0.1, unit: "x", decimals: 1 },
+      { type: "toggle", key: "background.visualiser.options.dotTrails", when: visStyle("dots"), hide: true, label: "Vertical trails", subtext: "Soft vertical light trails below each orb" },
+      { type: "slider", key: "background.visualiser.options.glowSpread", when: visStyle("glow"), hide: true, label: "Glow spread", from: 0.25, to: 1.5, step: 0.01, unit: "x", decimals: 2 },
+      { type: "toggle", key: "background.visualiser.options.glowAllEdges", when: visStyle("glow"), hide: true, label: "All-edges frame", subtext: "Wrap reactive glow around all four screen edges" },
+      { type: "stepper", key: "services.visualiserBars", label: "Visualiser bars", subtext: "Frequency resolution across all audio visualisers", from: 10, to: 120, step: 2 },
+      { type: "section", text: "Layout & Positioning" },
+      { type: "select", key: "background.visualiser.position", when: VIS_ON, label: "Position", options: [
+        { value: "bottom", label: "Bottom" }, { value: "top", label: "Top" }, { value: "left", label: "Left" }, { value: "right", label: "Right" }, { value: "center", label: "Center" }
+      ] },
+      { type: "select", key: "background.visualiser.layout", when: VIS_ON, label: "Arrangement", options: [
+        { value: "split", label: "Split (Center gap)" }, { value: "symmetric", label: "Symmetric (No gap)" }, { value: "full", label: "Full width" }
+      ] },
+      { type: "slider", key: "background.visualiser.centerGap", when: [VIS_ON, { key: "background.visualiser.layout", value: "split" }], hide: true, label: "Center gap", from: 0, to: 0.8, step: 0.01, unit: "%" },
+      { type: "toggle", key: "background.visualiser.mirrored", when: VIS_FLAT, label: "Mirrored symmetry", subtext: "Mirror displacement symmetrically across the baseline" },
+      { type: "slider", key: "background.visualiser.heightScale", when: VIS_ON, label: "Height / Reach", from: 0.1, to: 0.7, step: 0.01, unit: "%" },
+      { type: "slider", key: "background.visualiser.opacity", when: VIS_ON, label: "Opacity", from: 0.1, to: 1, step: 0.01, unit: "%" },
+      { type: "section", text: "Colors & Polish" },
+      { type: "select", key: "background.visualiser.gradientMode", when: VIS_ON, label: "Gradient mode", options: [
+        { value: "tritone", label: "Tri-Tone Blend" }, { value: "vertical", label: "Vertical" }, { value: "horizontal", label: "Horizontal" }, { value: "amplitude", label: "Amplitude" }
+      ] },
+      { type: "select", key: "background.visualiser.primaryColorRole", when: VIS_ON, label: "Primary M3 color", options: VIS_ROLES },
+      { type: "select", key: "background.visualiser.secondaryColorRole", when: VIS_ON, label: "Secondary M3 color", options: VIS_ROLES },
+      { type: "select", key: "background.visualiser.accentColorRole", when: VIS_ON, label: "Accent M3 color", options: VIS_ROLES },
+      { type: "slider", key: "background.visualiser.glow", when: VIS_ON, label: "Glow intensity", from: 0, to: 1, step: 0.01, unit: "%" },
+      { type: "section", text: "Audio Physics & Idle" },
+      { type: "slider", key: "background.visualiser.sensitivity", when: VIS_ON, label: "Sensitivity", from: 0.2, to: 3, step: 0.01, unit: "x", decimals: 2 },
+      { type: "slider", key: "background.visualiser.attackMs", when: VIS_ON, label: "Attack speed", from: 15, to: 250, step: 1, unit: "ms", decimals: 0 },
+      { type: "slider", key: "background.visualiser.decayMs", when: VIS_ON, label: "Decay speed", from: 60, to: 600, step: 1, unit: "ms", decimals: 0 },
+      { type: "slider", key: "background.visualiser.beatReactivity", when: VIS_ON, label: "Beat reactivity", from: 0, to: 1, step: 0.01, unit: "%" },
+      { type: "toggle", key: "background.visualiser.monstercat", when: VIS_ON, label: "Monstercat smoothing", subtext: "Blend adjacent frequency bars into smoother envelopes" },
+      { type: "select", key: "background.visualiser.idleMode", when: VIS_ON, label: "Idle behavior", options: [
+        { value: "ambient", label: "Match style (Ambient drift)" }, { value: "fade", label: "Fade out" }, { value: "flat", label: "Flat resting" }
+      ] },
+      { type: "slider", key: "background.visualiser.idleTimeout", when: [VIS_ON, { key: "background.visualiser.idleMode", values: ["ambient", "fade"] }], hide: true, label: "Silence delay", from: 1, to: 15, step: 0.1, unit: "s", decimals: 1 },
+      { type: "custom", comp: "resetButton", when: VIS_ON, label: "Reset to defaults", prefix: "background.visualiser", except: ["enabled"] }
     ]
   },
-  {
-    id: "keybinds", label: "Keybinds", icon: "keyboard", category: "system",
-    description: "Omarchy-style bindings to copy",
-    rows: [ { type: "custom", comp: "keybinds" } ]
+  // The fork's pages/background/DesktopWidgetsPage.qml.
+  deskWidgets: {
+    title: "Desktop widgets",
+    rows: [
+      { type: "section", text: "General" },
+      { type: "toggle", key: "background.desktopWidgets.enabled", label: "Enabled", subtext: "Show widget cards on the desktop" },
+      { type: "custom", comp: "arrange", when: WIDGETS_ON, label: "Edit layout on desktop", subtext: "Unlock widgets on the desktop to drag and resize them directly" },
+      { type: "toggle", key: "background.desktopWidgets.hideWithWindows", when: WIDGETS_ON, label: "Hide when windows are open", subtext: "Fade the widget cards out while the workspace has windows on it" },
+      { type: "select", key: "background.desktopWidgets.surfaceStyle", when: WIDGETS_ON, label: "Surface style", options: [
+        { value: "glass", label: "Glass" },
+        { value: "blur", label: "Blur" },
+        { value: "material", label: "Material" }
+      ] },
+      { type: "toggle", key: "background.desktopWidgets.blur", when: WIDGETS_ON, label: "Blur background", subtext: "Blur the wallpaper behind Glass cards" },
+      { type: "stepper", key: "background.desktopWidgets.opacity", when: WIDGETS_ON, label: "Card opacity", subtext: "How opaque the card backgrounds are (%)", from: 10, to: 100, step: 5, scale: 100 },
+      { type: "slider", key: "background.desktopWidgets.scale", when: WIDGETS_ON, label: "Widget scale", from: 0.7, to: 1.5, step: 0.05, unit: "x", decimals: 2, commit: "release" },
+      { type: "select", key: "background.desktopWidgets.position", when: WIDGETS_ON, label: "Default corner position", options: [
+        { value: "top-left", label: "Top left" },
+        { value: "top-right", label: "Top right" },
+        { value: "bottom-left", label: "Bottom left" },
+        { value: "bottom-right", label: "Bottom right" }
+      ] },
+      { type: "stepper", key: "background.desktopWidgets.columns", when: WIDGETS_ON, label: "Columns", subtext: "Number of widget columns when unplaced", from: 1, to: 6, step: 1 },
+      { type: "custom", comp: "resetButton", when: WIDGETS_ON, label: "Reset all positions", widgets: true },
+      { type: "section", text: "Widget list" },
+      { type: "custom", comp: "widgetList", when: WIDGETS_ON },
+      { type: "custom", comp: "widgetOptions", when: WIDGETS_ON }
+    ]
   },
-  {
-    id: "looknfeel", label: "Look'n'feel", icon: "auto_awesome", category: "system",
-    description: "Caelestia's Hyprland styling to load",
-    rows: [ { type: "custom", comp: "looknfeel" } ]
-  },
-  {
-    id: "about", label: "About", icon: "info", category: "about",
-    description: "Omacale, system, reset",
-    rows: [ { type: "custom", comp: "about" } ]
-  }
-]
-
-var subpages = {
   // ---- Settings › Display's sub-pages (pages/Display*.qml); every display
   // setting lives here, other pages link to them.
   displayProfiles: { title: "Profiles", rows: [
@@ -412,11 +754,11 @@ var subpages = {
   displayNight: { title: "Night light", rows: [
     { type: "custom", comp: "displayNight" },
     { type: "section", text: "Schedule" },
-    { type: "select", key: "display.nightSchedule", label: "Schedule", icon: "schedule", subtext: "Switching it by hand holds until the schedule's next change", options: [
-      { value: "off", label: "Off", icon: "block" }, { value: "sun", label: "Sunset to sunrise", icon: "wb_twilight" }, { value: "custom", label: "Custom times", icon: "schedule" }
+    { type: "select", key: "display.nightSchedule", label: "Schedule", subtext: "Switching it by hand holds until the schedule's next change", options: [
+      { value: "off", label: "Off" }, { value: "sun", label: "Sunset to sunrise" }, { value: "custom", label: "Custom times" }
     ] },
-    { type: "select", key: "display.nightFrom", when: { key: "display.nightSchedule", value: "custom" }, label: "From", icon: "bedtime", options: halfHours() },
-    { type: "select", key: "display.nightTo", when: { key: "display.nightSchedule", value: "custom" }, label: "To", icon: "wb_sunny", options: halfHours() }
+    { type: "select", key: "display.nightFrom", when: { key: "display.nightSchedule", value: "custom" }, label: "From", options: halfHours() },
+    { type: "select", key: "display.nightTo", when: { key: "display.nightSchedule", value: "custom" }, label: "To", options: halfHours() }
   ] },
   displayShell: { title: "Shell on each screen", rows: [
     { type: "section", text: "Taskbar" },
@@ -432,23 +774,21 @@ var subpages = {
     { type: "section", text: "Cursor" },
     // Real cursor theme sizes; a stepper from 0 started at an unusable 4px.
     { type: "select", key: "display.cursorSize", label: "Cursor size", subtext: "Hyprland draws it at this size times each screen's scale, so it matches on every screen; apps started earlier keep the old size until restarted", options: [
-      { value: "0", label: "Omarchy's", icon: "arrow_selector_tool" },
-      { value: "16", label: "16 px", icon: "arrow_selector_tool" },
-      { value: "20", label: "20 px", icon: "arrow_selector_tool" },
-      { value: "24", label: "24 px", icon: "arrow_selector_tool" },
-      { value: "32", label: "32 px", icon: "arrow_selector_tool" },
-      { value: "40", label: "40 px", icon: "arrow_selector_tool" },
-      { value: "48", label: "48 px", icon: "arrow_selector_tool" },
-      { value: "64", label: "64 px", icon: "arrow_selector_tool" }
+      { value: "0", label: "Omarchy's" },
+      { value: "16", label: "16 px" },
+      { value: "20", label: "20 px" },
+      { value: "24", label: "24 px" },
+      { value: "32", label: "32 px" },
+      { value: "40", label: "40 px" },
+      { value: "48", label: "48 px" },
+      { value: "64", label: "64 px" }
     ] },
     { type: "select", key: "display.zeroScaling", label: "X11 app scaling", subtext: "Zero scaling keeps X11 apps sharp but small on scaled screens. Needs omacale.lua loaded; lines after it in looknfeel.lua win", options: [
-      { value: "auto", label: "Leave as set", icon: "sync_alt" },
-      { value: "on", label: "Zero scaling (sharp)", icon: "texture" },
-      { value: "off", label: "Scaled (blurry, right size)", icon: "zoom_in" }
+      { value: "auto", label: "Leave as set" },
+      { value: "on", label: "Zero scaling (sharp)" },
+      { value: "off", label: "Scaled (blurry, right size)" }
     ] }
   ] },
-  wallpapers: { title: "Wallpapers", rows: [ { type: "custom", comp: "wallpapers" } ] },
-  themes: { title: "Themes", rows: [ { type: "custom", comp: "wallpapers", themes: true } ] },
   allApps: { title: "All apps", rows: [ { type: "custom", comp: "allApps" } ] },
   taskbarAppPicker: { title: "Choose apps", rows: [ { type: "custom", comp: "taskbarAppPicker" } ] },
   appInfo: { title: "App info", rows: [ { type: "custom", comp: "appInfo" } ] },
@@ -460,7 +800,7 @@ var subpages = {
       { type: "custom", comp: "notifs" },
       { type: "nav", icon: "monitor", label: "Screens", subtext: "Which screens show the popups: in Display › Shell on each screen", page: "displayShell" },
       { type: "toggle", key: "notifs.popups.enabled", label: "Show popups", subtext: "Draw arriving notifications as Caelestia-style toasts, on top of everything including fullscreen windows. Off, Omarchy draws its own" },
-      { type: "slider", key: "notifs.popups.width", label: "Popup width (at 100% scale)", icon: "notifications", from: 320, to: 600, step: 10, unit: "px" },
+      { type: "slider", key: "notifs.popups.width", label: "Popup width (at 100% scale)", from: 320, to: 600, step: 10, unit: "px" },
       { type: "section", text: "Toasts" },
       { type: "stepper", key: "utilities.maxToasts", label: "Toasts shown", subtext: "Small toasts over the utilities corner; more wait their turn", from: 1, to: 10, step: 1 },
       { type: "toggle", key: "utilities.toasts.chargingChanged", label: "Charger changes", subtext: "When the charger is plugged in or out" },
@@ -478,16 +818,17 @@ var subpages = {
   btPair: { title: "Pair new device", rows: [ { type: "custom", comp: "btPair" } ] },
   btDevice: { title: "Device", rows: [ { type: "custom", comp: "btDevice" } ] },
   appVolumes: { title: "App volumes", rows: [ { type: "custom", comp: "appVolumes" } ] },
+  // ---- Panels
   taskbar: {
     title: "Taskbar",
     rows: [
       { type: "section", text: "Behaviour" },
       { type: "select", key: "bar.position", label: "Position", subtext: "Which edge of the screen the bar sits on. Omarchy follows Style \u203a Bar \u203a Position", options: [
-        { value: "left", label: "Left", icon: "align_horizontal_left" },
-        { value: "right", label: "Right", icon: "align_horizontal_right" },
-        { value: "top", label: "Top", icon: "vertical_align_top" },
-        { value: "bottom", label: "Bottom", icon: "vertical_align_bottom" },
-        { value: "omarchy", label: "Omarchy", icon: "sync_alt" }
+        { value: "left", label: "Left" },
+        { value: "right", label: "Right" },
+        { value: "top", label: "Top" },
+        { value: "bottom", label: "Bottom" },
+        { value: "omarchy", label: "Omarchy" }
       ] },
       { type: "toggle", key: "bar.persistent", label: "Persistent", subtext: "Keep the bar visible at all times" },
       { type: "toggle", key: "bar.showOnHover", label: "Show on hover", subtext: "Reveal the bar when the cursor reaches its edge" },
@@ -520,8 +861,8 @@ var subpages = {
     rows: [
       { type: "stepper", key: "bar.workspaces.shown", label: "Shown", subtext: "Number of workspaces displayed", from: 1, to: 10, step: 1 },
       { type: "select", key: "bar.workspaces.display", label: "Display", subtext: "How each workspace is drawn", options: [
-        { value: "shapes", label: "Shapes", icon: "category" },
-        { value: "numbers", label: "Numbers", icon: "pin" }
+        { value: "shapes", label: "Shapes" },
+        { value: "numbers", label: "Numbers" }
       ] },
       { type: "toggle", key: "bar.workspaces.activeIndicator", label: "Active indicator" },
       { type: "toggle", key: "bar.workspaces.activeTrail", label: "Active trail", subtext: "The indicator's trailing edge lags behind" },
@@ -530,10 +871,10 @@ var subpages = {
       { type: "stepper", key: "bar.workspaces.maxWindowIcons", label: "Max window icons", from: 0, to: 10, step: 1 },
       { type: "section", text: "Special workspaces" },
       { type: "select", key: "bar.workspaces.specialDisplay", label: "Display", subtext: "How the scratchpad and other special workspaces are drawn while one is open", options: [
-        { value: "icons", label: "Icons", icon: "star" },
-        { value: "star", label: "Star only", icon: "grade" },
-        { value: "letters", label: "Letters", icon: "text_fields" },
-        { value: "shapes", label: "Shapes", icon: "category" }
+        { value: "icons", label: "Icons" },
+        { value: "star", label: "Star only" },
+        { value: "letters", label: "Letters" },
+        { value: "shapes", label: "Shapes" }
       ] },
       { type: "toggle", key: "bar.workspaces.specialShowWindows", label: "Show windows", subtext: "Show icons of open windows on each special workspace" }
     ]
@@ -543,17 +884,17 @@ var subpages = {
     rows: [
       { type: "toggle", key: "overview.enabled", label: "Enabled", subtext: "A grid of the workspaces on this monitor, with live window previews. Bind it from Settings \u203a Keybinds" },
       { type: "select", key: "overview.position", label: "Position", subtext: "Float in the middle of the screen, or grow out of the top or bottom edge", options: [
-        { value: "top", label: "Top", icon: "vertical_align_top" },
-        { value: "middle", label: "Middle", icon: "vertical_align_center" },
-        { value: "bottom", label: "Bottom", icon: "vertical_align_bottom" }
+        { value: "top", label: "Top" },
+        { value: "middle", label: "Middle" },
+        { value: "bottom", label: "Bottom" }
       ] },
       { type: "toggle", key: "overview.detached", label: "Detached", subtext: "At the top or bottom, float a little off the edge like the middle position, instead of growing out of the frame" },
-      { type: "slider", key: "overview.gap", when: { key: "overview.detached", value: true }, label: "Detached gap", icon: "height", from: 0, to: 200, step: 4, unit: "px" },
+      { type: "slider", key: "overview.gap", when: { key: "overview.detached", value: true }, label: "Detached gap", from: 0, to: 200, step: 4, unit: "px" },
       { type: "section", text: "Grid" },
       { type: "stepper", key: "overview.rows", label: "Rows", from: 1, to: 6, step: 1 },
       { type: "stepper", key: "overview.columns", label: "Columns", from: 1, to: 10, step: 1 },
       { type: "toggle", key: "overview.hideEmptyRows", label: "Hide empty rows", subtext: "Only draw rows that hold a window or the active workspace" },
-      { type: "slider", key: "overview.scale", label: "Tile size", icon: "grid_view", from: 0.08, to: 0.3, step: 0.01, unit: "%" },
+      { type: "slider", key: "overview.scale", label: "Tile size", from: 0.08, to: 0.3, step: 0.01, unit: "%" },
       { type: "section", text: "Windows" },
       { type: "toggle", key: "overview.previews", label: "Live previews", subtext: "Draw each window's own surface in its tile" },
       { type: "toggle", key: "overview.showIcons", label: "App icons", subtext: "Show the app icon over each window" }
@@ -619,32 +960,35 @@ var subpages = {
       { type: "toggle", key: "bar.clock.showSeconds", when: { key: "bar.clock.enabled", value: true }, label: "Show seconds" }
     ]
   },
+  // The fork's pages/panels/DashboardPanel.qml.
   dashboard: {
     title: "Dashboard",
     rows: [
       { type: "section", text: "General" },
       { type: "toggle", key: "dashboard.enabled", label: "Enabled" },
-      { type: "toggle", key: "dashboard.showOnHover", label: "Show on hover", subtext: "Reveal when the cursor reaches the top edge" },
+      { type: "toggle", key: "dashboard.showOnHover", label: "Show on hover", subtext: "Reveal when the cursor reaches the screen edge" },
+      { type: "custom", comp: "shapePicker", key: "dashboard.profileShape", label: "Dashboard profile picture shape" },
       { type: "toggle", key: "dashboard.clockSeconds", label: "Show clock seconds", subtext: "Display seconds for the clock in the main panel" },
-      { type: "toggle", key: "dashboard.splash", label: "Hyprland splash", subtext: "Show Hyprland's splash line in the user card bubble" },
-      { type: "custom", comp: "shapePicker", key: "dashboard.profileShape", label: "Profile picture shape" },
-      { type: "section", text: "Media" },
-      { type: "toggle", key: "dashboard.mediaGif", label: "Bongo cat", subtext: "Dance along while media plays" },
-      { type: "toggle", key: "dashboard.gifColour", when: { key: "dashboard.mediaShapes", value: false }, label: "Tint bongo cat", subtext: "Recolour the bongo cat in the primary colour" },
-      { type: "toggle", key: "dashboard.mediaShapes", label: "Morphing shapes", subtext: "A shape that reacts to music in place of the cat" },
-      { type: "toggle", key: "dashboard.mediaShapeColours", when: { key: "dashboard.mediaShapes", value: true }, label: "Random shape colours", subtext: "Pick a new theme colour on each morph" },
-      { type: "toggle", key: "dashboard.mediaVisuals", label: "Visuals in Media tab", subtext: "Show the cat or shape in place of the lyrics" },
-      { type: "toggle", key: "dashboard.lyrics", label: "Lyrics", subtext: "Synced lyrics from lrclib.net" },
-      { type: "toggle", key: "dashboard.visualiser", label: "Visualiser", subtext: "Audio bars around the cover art (needs cava)" },
+      { type: "nav", icon: "timer", label: "Focus tab", subtext: "Study sessions, breaks and subjects", page: "focus" },
       { type: "section", text: "Tabs" },
       { type: "custom", comp: "dashboardTabs", search: [
         { type: "toggle", key: "dashboard.tabs.dashboard", label: "Dashboard" },
         { type: "toggle", key: "dashboard.tabs.media", label: "Media" },
         { type: "toggle", key: "dashboard.tabs.performance", label: "Performance" },
         { type: "toggle", key: "dashboard.tabs.weather", label: "Weather" },
-        { type: "toggle", key: "dashboard.tabs.focus", label: "Focus", subtext: "The focus timer, study history, countdowns and screen time" },
+        { type: "toggle", key: "dashboard.tabs.focus", label: "Focus timer", subtext: "The focus timer, study history, countdowns and screen time" },
         { type: "toggle", key: "dashboard.tabs.notes", label: "Notes", subtext: "Notes in Markdown, to-dos and daily habits" }
       ] },
+      { type: "section", text: "General" },
+      { type: "toggle", key: "dashboard.splash", label: "Hyprland splash", subtext: "Show the current Hyprland splash text" },
+      { type: "section", text: "Media" },
+      { type: "toggle", key: "dashboard.mediaGif", label: "Media GIF", subtext: "Dance along while media plays" },
+      { type: "toggle", key: "dashboard.gifColour", when: { key: "dashboard.mediaShapes", value: false }, label: "Recolor media GIF", subtext: "Apply system theme colors to the media GIF" },
+      { type: "toggle", key: "dashboard.mediaShapes", label: "Use material shapes", subtext: "Replace the media GIF with audio-reactive material shapes" },
+      { type: "toggle", key: "dashboard.mediaShapeColours", when: { key: "dashboard.mediaShapes", value: true }, label: "Randomize shape colors", subtext: "Randomly shift shape colors while morphing" },
+      { type: "toggle", key: "dashboard.mediaVisuals", label: "Replace lyrics with visuals", subtext: "Show the GIF/shapes in the media tab instead of lyrics" },
+      { type: "toggle", key: "dashboard.lyrics", label: "Lyrics", subtext: "Synced lyrics from lrclib.net" },
+      { type: "toggle", key: "dashboard.visualiser", label: "Visualiser", subtext: "Audio bars around the cover art (needs cava)" },
       { type: "section", text: "Performance widgets" },
       { type: "toggle", key: "dashboard.performance.showBattery", label: "Battery" },
       { type: "toggle", key: "dashboard.performance.showGpu", label: "GPU" },
@@ -683,21 +1027,21 @@ var subpages = {
     title: "Session",
     rows: [
       { type: "toggle", key: "session.enabled", label: "Enabled" },
-      { type: "select", key: "session.menu", label: "Menu", subtext: "What the session key opens (Settings › Keybinds has the optional Super+Esc and power-key binds)", options: [
-        { value: "omacale", label: "Omacale session", icon: "power_settings_new" },
-        { value: "omarchy", label: "Omarchy menu", icon: "menu" }
+      { type: "select", key: "session.menu", label: "Menu", subtext: "What the session key opens (Hyprland › Keybinds has the optional Super+Esc and power-key binds)", options: [
+        { value: "omacale", label: "Omacale session" },
+        { value: "omarchy", label: "Omarchy menu" }
       ] },
       { type: "select", key: "session.extraStyle", label: "Lock & screensaver style", subtext: "Lock and Screensaver offer everything Omarchy's System menu does: as two small buttons side by side, or full size like the others", options: [
-        { value: "compact", label: "Compact", icon: "view_column" },
-        { value: "full", label: "Full size", icon: "crop_square" }
+        { value: "compact", label: "Compact" },
+        { value: "full", label: "Full size" }
       ] },
-      { type: "custom", comp: "sessionPicture", when: { key: "session.gif", value: true } },
-      { type: "slider", key: "session.gifSpeed", when: { key: "session.gif", value: true }, label: "Animation speed", icon: "speed", from: 0.1, to: 2, step: 0.05, unit: "x", commit: "release" },
+      { type: "custom", comp: "asset", key: "session.gifPath", bundled: "assets/kurukuru.gif", when: { key: "session.gif", value: true }, label: "Picture", subtext: "Shown between the buttons", title: "Select a session picture" },
+      { type: "slider", key: "session.gifSpeed", when: { key: "session.gif", value: true }, label: "Animation speed", from: 0.1, to: 2, step: 0.05, unit: "x", commit: "release" },
       { type: "toggle", key: "session.vimKeybinds", label: "Vim keybinds", subtext: "Move between buttons with Ctrl+J / Ctrl+K" },
       { type: "stepper", key: "session.dragThreshold", label: "Drag threshold", subtext: "Pixels dragged in from the right edge before it opens", from: 10, to: 200, step: 5 },
       { type: "select", key: "session.sleepAction", label: "Third button", subtext: "What the download-arrow button does. Falls back to the other one when Omarchy says yours is unavailable, and folds away when neither is", options: [
-        { value: "hibernate", label: "Hibernate", icon: "downloading" },
-        { value: "suspend", label: "Suspend", icon: "bedtime" }
+        { value: "hibernate", label: "Hibernate" },
+        { value: "suspend", label: "Suspend" }
       ] },
       { type: "section", text: "Buttons" },
       { type: "custom", comp: "sessionButtons" },
@@ -750,43 +1094,44 @@ var subpages = {
   notch: {
     title: "Notch",
     rows: [
-      { type: "toggle", key: "notch.enabled", label: "Notch", subtext: "A pill at the top of the screen for the playing track and the clock" },
+      { type: "section", text: "General" },
+      { type: "toggle", key: "notch.enabled", label: "Enabled", subtext: "Show a dynamic notch pill for media, clock, and focus timer" },
       { type: "section", text: "Standing notch" },
-      { type: "toggle", key: "notch.showOnEmptyWorkspace", when: NOTCH_ON, label: "On empty workspaces", subtext: "Keep the notch out while no tiled windows are open" },
-      { type: "toggle", key: "notch.showWithWindows", when: NOTCH_ON, label: "With windows open", subtext: "Keep the notch out on workspaces that have windows too" },
-      { type: "toggle", key: "notch.alwaysCompact", when: NOTCH_ON, label: "Always compact", subtext: "Use the small pill everywhere" },
-      { type: "toggle", key: "notch.compactWithWindows", when: [NOTCH_ON, { key: "notch.alwaysCompact", value: false }], label: "Compact with windows", subtext: "Use the small pill while windows are open" },
-      { type: "section", text: "Music" },
-      { type: "toggle", key: "notch.showMusic", when: NOTCH_ON, label: "Music", subtext: "Keep the playing track and its cover in the notch; off, it only appears when the track changes" },
-      { type: "toggle", key: "notch.showArtist", when: NOTCH_ON, label: "Artist", subtext: "Show the artist beside the title" },
-      { type: "toggle", key: "notch.artistFirst", when: [NOTCH_ON, { key: "notch.showArtist", value: true }], label: "Artist first", subtext: "Artist, then title" },
-      { type: "stepper", key: "notch.maxTitleWidth", when: NOTCH_ON, label: "Longest title", subtext: "How wide a title gets before it is cut off (px)", from: 80, to: 600, step: 20 },
-      { type: "stepper", key: "notch.showDuration", when: NOTCH_ON, label: "Track change", subtext: "How long the notch stays out for a new track (ms)", from: 1000, to: 15000, step: 500 },
-      { type: "section", text: "Focus timer" },
-      { type: "toggle", key: "notch.showFocus", when: NOTCH_ON, label: "Focus timer", subtext: "Show the timer in the notch while a session is under way" },
-      { type: "section", text: "Clock" },
-      { type: "toggle", key: "notch.showClock", when: NOTCH_ON, label: "Clock", subtext: "Show the time in the notch" },
-      { type: "toggle", key: "notch.showDate", when: NOTCH_CLOCK, label: "Date", subtext: "Show the date with the time" },
-      { type: "toggle", key: "notch.showClockSeconds", when: NOTCH_CLOCK, label: "Seconds" },
-      { type: "select", key: "notch.clockLayout", when: NOTCH_CLOCK, label: "Layout", options: [
-        { value: "stacked", label: "Stacked", icon: "view_agenda" },
-        { value: "inline", label: "Inline", icon: "view_column" }
-      ] },
-      { type: "select", key: "notch.dateFormat", when: NOTCH_CLOCK, label: "Date format", options: [
-        { value: "ddd d MMM", label: "Wed 23 Dec", icon: "calendar_today" },
-        { value: "ddd, MMM d", label: "Wed, Dec 23", icon: "calendar_today" },
-        { value: "dd/MM", label: "23/12", icon: "calendar_today" },
-        { value: "MM/dd", label: "12/23", icon: "calendar_today" },
-        { value: "yyyy-MM-dd", label: "2026-12-23", icon: "calendar_today" }
-      ] },
+      { type: "toggle", key: "notch.showOnEmptyWorkspace", when: NOTCH_ON, label: "Show on empty workspace", subtext: "Keep the notch visible while no tiled windows are open" },
+      { type: "toggle", key: "notch.showWithWindows", when: NOTCH_ON, label: "Show on workspaces with windows", subtext: "Keep the notch visible on workspaces that have windows too" },
+      { type: "toggle", key: "notch.alwaysCompact", when: NOTCH_ON, label: "Always compact", subtext: "Always use smaller dimensions even when no windows are open" },
+      { type: "toggle", key: "notch.compactWithWindows", when: NOTCH_ON, label: "Compact when windows are open", subtext: "Use smaller dimensions when windows are open to preserve screen space" },
+      { type: "toggle", key: "notch.showClock", when: NOTCH_ON, label: "Show clock", subtext: "Show the time and date in the notch" },
+      { type: "toggle", key: "notch.showMusic", when: NOTCH_ON, label: "Show music", subtext: "Show the playing track and album art in the notch" },
+      { type: "toggle", key: "notch.showFocus", when: NOTCH_ON, label: "Show focus timer", subtext: "Show Pomodoro focus timer countdown and progress ring" },
       { type: "section", text: "Quick controls" },
-      { type: "select", key: "notch.expandMode", when: NOTCH_ON, label: "Expand controls", subtext: "How the buttons come out of the notch", options: [
-        { value: "hover", label: "Hover", icon: "arrow_selector_tool" },
-        { value: "click", label: "Click", icon: "left_click" },
-        { value: "none", label: "Never", icon: "block" }
+      { type: "select", key: "notch.expandMode", when: NOTCH_ON, label: "Expand controls", subtext: "How quick controls are revealed from the notch", options: [
+        { value: "hover", label: "Hover" },
+        { value: "click", label: "Click" },
+        { value: "none", label: "Never" }
       ] },
-      { type: "toggle", key: "notch.showMediaControls", when: NOTCH_ON, label: "Media controls", subtext: "Previous, play and next" },
-      { type: "toggle", key: "notch.showFocusControls", when: NOTCH_ON, label: "Focus timer controls", subtext: "Pause, 5 more minutes, skip, subject and reset" }
+      { type: "toggle", key: "notch.showMediaControls", when: NOTCH_ON, label: "Show media controls", subtext: "Show previous, play/pause, and next track buttons when expanded" },
+      { type: "toggle", key: "notch.showFocusControls", when: NOTCH_ON, label: "Show focus timer controls", subtext: "Show pause, skip, and reset buttons when a focus session is active" },
+      { type: "section", text: "Behaviour" },
+      { type: "stepper", key: "notch.showDuration", when: NOTCH_ON, label: "Show duration", subtext: "How long the transient pill stays up after track or phase change (ms)", from: 1000, to: 10000, step: 500 },
+      { type: "section", text: "Content" },
+      { type: "toggle", key: "notch.showArtist", when: NOTCH_ON, label: "Show artist", subtext: "Include the artist name alongside the track title" },
+      { type: "toggle", key: "notch.artistFirst", when: [NOTCH_ON, { key: "notch.showArtist", value: true }], label: "Artist first", subtext: "\"Artist - Title\" instead of \"Title - Artist\"" },
+      { type: "stepper", key: "notch.maxTitleWidth", when: NOTCH_ON, label: "Max title width", subtext: "How wide the title can grow before eliding (px)", from: 100, to: 600, step: 20 },
+      { type: "section", text: "Clock" },
+      { type: "toggle", key: "notch.showDate", when: NOTCH_CLOCK, label: "Show date", subtext: "Show the date alongside the time in the notch" },
+      { type: "toggle", key: "notch.showClockSeconds", when: NOTCH_CLOCK, label: "Show seconds", subtext: "Include seconds in the notch clock display" },
+      { type: "select", key: "notch.clockLayout", when: NOTCH_CLOCK, label: "Clock layout", subtext: "Stack date under time or display them side by side", options: [
+        { value: "stacked", label: "Stacked" },
+        { value: "inline", label: "Inline" }
+      ] },
+      { type: "select", key: "notch.dateFormat", when: NOTCH_CLOCK, label: "Date format", subtext: "Format used for the date shown in the notch clock", options: [
+        { value: "ddd d MMM", label: "Wed 23 Dec" },
+        { value: "ddd, MMM d", label: "Wed, Dec 23" },
+        { value: "dd/MM", label: "23/12" },
+        { value: "MM/dd", label: "12/23" },
+        { value: "yyyy-MM-dd", label: "2026-12-23" }
+      ] }
     ]
   },
   // The fork's modules/nexus/pages/panels/FocusPanel.qml.
@@ -814,7 +1159,7 @@ var subpages = {
       { type: "nav", icon: "toolbar", label: "Notch", subtext: "Shows the running timer and its buttons", page: "notch" }
     ]
   },
-  // Caelestia osdconfig.hpp; Caelestia has no Nexus page for it.
+  // Caelestia osdconfig.hpp.
   osd: {
     title: "OSD",
     rows: [
@@ -829,250 +1174,63 @@ var subpages = {
       { type: "toggle", key: "osd.toasts", when: { key: "osd.enabled", value: true }, label: "Other OSD messages", subtext: "Media, microphone, keyboard backlight, input devices, power and the rest as toasts; off, Omarchy draws them" }
     ]
   },
-  // Caelestia backgroundconfig.hpp; Caelestia has no Nexus page for it.
-  desktop: {
-    title: "Desktop",
-    rows: [
-      { type: "nav", icon: "monitor", label: "Screens", subtext: "Which screens show the clock, widgets and visualiser: in Display › Shell on each screen", page: "displayShell" },
-      { type: "section", text: "Desktop clock" },
-      { type: "toggle", key: "background.desktopClock.enabled", label: "Desktop clock", subtext: "A large clock and date drawn on the wallpaper" },
-      { type: "select", key: "background.desktopClock.style", when: CLOCK_ON, label: "Style", subtext: "Which clock design is drawn on the wallpaper", options: [
-        { value: "classic", label: "Classic", icon: "schedule" },
-        { value: "cookie", label: "Cookie", icon: "cookie" },
-        { value: "pixel", label: "Pixel", icon: "grid_view" },
-        { value: "stacked", label: "Stacked", icon: "view_agenda" },
-        { value: "smooth", label: "Smooth", icon: "rounded_corner" }
-      ] },
-      { type: "select", key: "background.desktopClock.position", reset: { "background.desktopClock.x": -1, "background.desktopClock.y": -1 }, when: CLOCK_ON, label: "Position", subtext: "Where on the screen the clock sits", options: [
-        { value: "top-left", label: "Top left", icon: "north_west" },
-        { value: "top-center", label: "Top centre", icon: "north" },
-        { value: "top-right", label: "Top right", icon: "north_east" },
-        { value: "middle-left", label: "Middle left", icon: "west" },
-        { value: "middle-center", label: "Centre", icon: "filter_center_focus" },
-        { value: "middle-right", label: "Middle right", icon: "east" },
-        { value: "bottom-left", label: "Bottom left", icon: "south_west" },
-        { value: "bottom-center", label: "Bottom centre", icon: "south" },
-        { value: "bottom-right", label: "Bottom right", icon: "south_east" }
-      ] },
-      { type: "slider", key: "background.desktopClock.scale", when: CLOCK_ON, label: "Scale", icon: "aspect_ratio", from: 0.5, to: 2, step: 0.05, unit: "x" },
-      { type: "toggle", key: "background.desktopClock.invertColors", when: CLOCK_ON, label: "Invert colours", subtext: "Use the container colours, for a clock over a bright (or, in light mode, dark) wallpaper" },
-      { type: "toggle", key: "background.desktopClock.options.showSeconds", when: CLOCK_SECONDS, hide: true, label: "Show seconds" },
-      { type: "toggle", key: "background.desktopClock.options.showDate", when: CLOCK_DATE, hide: true, label: "Show date" },
-      { type: "select", key: "background.desktopClock.options.colorRole", when: CLOCK_CLASSIC, hide: true, label: "Accent colour", options: CLOCK_CLASSIC_ROLES },
-      { type: "select", key: "background.desktopClock.options.shape", when: CLOCK_COOKIE, hide: true, label: "Shape", options: COOKIE_SHAPES },
-      { type: "select", key: "background.desktopClock.surfaceStyle", when: CLOCK_COOKIE, hide: true, label: "Dial", subtext: "What the dial is made of; Background opacity sets how clear it is", options: [
-        { value: "glass", label: "Glass" },
-        { value: "blur", label: "Blur" },
-        { value: "material", label: "Solid colour" }
-      ] },
-      { type: "toggle", key: "background.desktopClock.options.constantlyRotate", when: CLOCK_COOKIE, hide: true, label: "Rotate shape", subtext: "Slowly turn the dial shape (stops in Game Mode or under tiled windows)" },
-      { type: "toggle", key: "background.desktopClock.options.timeIndicators", when: CLOCK_COOKIE, hide: true, label: "Digital backdrop", subtext: "Large faint hours and minutes behind the hands" },
-      { type: "select", key: "background.desktopClock.options.dialNumberStyle", when: CLOCK_COOKIE, hide: true, label: "Dial markings", options: [
-        { value: "full", label: "Full ticks" },
-        { value: "dots", label: "Dots" },
-        { value: "numbers", label: "Numbers" },
-        { value: "none", label: "None" }
-      ] },
-      { type: "select", key: "background.desktopClock.options.hourHandStyle", when: CLOCK_COOKIE, hide: true, label: "Hour hand", options: [
-        { value: "classic", label: "Classic" },
-        { value: "fill", label: "Fill" },
-        { value: "hollow", label: "Hollow" },
-        { value: "hide", label: "Hidden" }
-      ] },
-      { type: "select", key: "background.desktopClock.options.minuteHandStyle", when: CLOCK_COOKIE, hide: true, label: "Minute hand", options: [
-        { value: "classic", label: "Classic" },
-        { value: "thin", label: "Thin" },
-        { value: "medium", label: "Medium" },
-        { value: "bold", label: "Bold" },
-        { value: "hide", label: "Hidden" }
-      ] },
-      { type: "select", key: "background.desktopClock.options.secondHandStyle", when: CLOCK_COOKIE, hide: true, label: "Second hand", options: [
-        { value: "line", label: "Line" },
-        { value: "dot", label: "Dot" },
-        { value: "both", label: "Line and dot" },
-        { value: "hide", label: "Hidden" }
-      ] },
-      { type: "select", key: "background.desktopClock.options.dateStyle", when: CLOCK_COOKIE, hide: true, label: "Date badge", options: [
-        { value: "bubble", label: "Bubble" },
-        { value: "rect", label: "Filled pill" },
-        { value: "border", label: "Outlined pill" },
-        { value: "hide", label: "Hidden" }
-      ] },
-      { type: "select", key: "background.desktopClock.options.orientation", when: CLOCK_PIXEL, hide: true, label: "Orientation", options: [
-        { value: "vertical", label: "Vertical", icon: "view_agenda" },
-        { value: "horizontal", label: "Horizontal", icon: "view_column" }
-      ] },
-      { type: "select", key: "background.desktopClock.options.font", when: CLOCK_PIXEL, hide: true, label: "Font", options: [
-        { value: "gsans", label: "Google Sans Flex" },
-        { value: "clock", label: "Rubik" }
-      ] },
-      { type: "select", key: "background.desktopClock.options.boldColor", when: CLOCK_PIXEL, hide: true, label: "Bold digit colour", options: CLOCK_ROLES },
-      { type: "select", key: "background.desktopClock.options.softColor", when: CLOCK_PIXEL, hide: true, label: "Soft digit colour", options: CLOCK_ROLES },
-      { type: "select", key: "background.desktopClock.options.alignment", when: CLOCK_STACKED, hide: true, label: "Alignment", options: [
-        { value: "left", label: "Left", icon: "format_align_left" },
-        { value: "center", label: "Centre", icon: "format_align_center" },
-        { value: "right", label: "Right", icon: "format_align_right" }
-      ] },
-      { type: "select", key: "background.desktopClock.options.weight", when: CLOCK_STACKED, hide: true, label: "Time weight", options: CLOCK_WEIGHTS },
-      { type: "select", key: "background.desktopClock.options.labelFontWeight", when: CLOCK_STACKED, hide: true, label: "Date weight", options: CLOCK_WEIGHTS },
-      { type: "select", key: "background.desktopClock.options.timeColor", when: CLOCK_STACKED, hide: true, label: "Time colour", subtext: "Colour role for the stacked time", options: CLOCK_ROLES },
-      { type: "select", key: "background.desktopClock.options.labelColor", when: CLOCK_STACKED, hide: true, label: "Date colour", options: CLOCK_ROLES },
-      { type: "stepper", key: "background.desktopClock.options.fontSize", when: CLOCK_STACKED, hide: true, label: "Time size", from: 36, to: 160, step: 4 },
-      { type: "stepper", key: "background.desktopClock.options.labelFontSize", when: CLOCK_STACKED, hide: true, label: "Date size", from: 16, to: 96, step: 2 },
-      { type: "toggle", key: "background.desktopClock.options.showDateAndWeather", when: CLOCK_SMOOTH, hide: true, label: "Date and weather" },
-      { type: "select", key: "background.desktopClock.options.timeColor", when: CLOCK_SMOOTH, hide: true, label: "Time colour", subtext: "Colour role for the smooth time", options: CLOCK_SMOOTH_ROLES },
-      { type: "toggle", key: "background.desktopClock.background.enabled", when: CLOCK_ON, label: "Background", subtext: "Draw the clock on a rounded plate" },
-      { type: "slider", key: "background.desktopClock.background.opacity", when: { key: "background.desktopClock.background.enabled", value: true }, label: "Background opacity", icon: "opacity", from: 0, to: 1, step: 0.01, unit: "%" },
-      { type: "toggle", key: "background.desktopClock.background.blur", when: { key: "background.desktopClock.background.enabled", value: true }, label: "Blur", subtext: "Blur the wallpaper behind the plate" },
-      { type: "toggle", key: "background.desktopClock.shadow.enabled", when: CLOCK_ON, label: "Shadow", subtext: "A soft drop shadow under the clock" },
-      { type: "slider", key: "background.desktopClock.shadow.opacity", when: { key: "background.desktopClock.shadow.enabled", value: true }, label: "Shadow opacity", icon: "opacity", from: 0, to: 1, step: 0.01, unit: "%" },
-      { type: "slider", key: "background.desktopClock.shadow.blur", when: { key: "background.desktopClock.shadow.enabled", value: true }, label: "Shadow blur", icon: "blur_on", from: 0, to: 1, step: 0.01, unit: "%" },
-      { type: "section", text: "Desktop lyrics" },
-      { type: "toggle", key: "background.desktopLyrics.enabled", label: "Desktop lyrics", subtext: "Synced lyrics from lrclib.net drawn on the wallpaper" },
-      { type: "toggle", key: "background.desktopLyrics.overlay", when: LYRICS_ON, label: "Overlay above windows", subtext: "Draw above all windows and always pass clicks through" },
-      { type: "toggle", key: "background.desktopLyrics.autoHideFullscreen", when: LYRICS_ON, label: "Hide for fullscreen windows" },
-      { type: "toggle", key: "background.desktopLyrics.autoHideTiled", when: LYRICS_ON, label: "Hide for tiled windows" },
-      { type: "select", key: "background.desktopLyrics.style", when: LYRICS_ON, label: "Style", options: [
-        { value: "apple", label: "Apple flow", icon: "lyrics" },
-        { value: "neon", label: "Neon glow", icon: "auto_awesome" },
-        { value: "minimal", label: "Minimal", icon: "short_text" },
-        { value: "editorial", label: "Editorial", icon: "menu_book" }
-      ] },
-      { type: "select", key: "background.desktopLyrics.position", reset: { "background.desktopLyrics.x": -1, "background.desktopLyrics.y": -1 }, when: LYRICS_ON, label: "Position", subtext: "Where on the screen the lyrics sit", options: [
-        { value: "top-left", label: "Top left", icon: "north_west" },
-        { value: "top-center", label: "Top centre", icon: "north" },
-        { value: "top-right", label: "Top right", icon: "north_east" },
-        { value: "middle-left", label: "Middle left", icon: "west" },
-        { value: "middle-center", label: "Centre", icon: "filter_center_focus" },
-        { value: "middle-right", label: "Middle right", icon: "east" },
-        { value: "bottom-left", label: "Bottom left", icon: "south_west" },
-        { value: "bottom-center", label: "Bottom centre", icon: "south" },
-        { value: "bottom-right", label: "Bottom right", icon: "south_east" }
-      ] },
-      { type: "select", key: "background.desktopLyrics.alignment", when: LYRICS_ON, label: "Text alignment", options: [
-        { value: "0", label: "Left", icon: "format_align_left" },
-        { value: "1", label: "Centre", icon: "format_align_center" },
-        { value: "2", label: "Right", icon: "format_align_right" }
-      ] },
-      { type: "select", key: "background.desktopLyrics.options.lineCount", when: LYRICS_ON, label: "Visible lines", options: [
-        { value: "0", label: "Auto (by style)" },
-        { value: "1", label: "1 line" },
-        { value: "3", label: "3 lines" },
-        { value: "5", label: "5 lines" }
-      ] },
-      { type: "select", key: "background.desktopLyrics.options.fontWeight", when: LYRICS_ON, label: "Font weight", options: [
-        { value: "regular", label: "Regular" },
-        { value: "medium", label: "Medium" },
-        { value: "demibold", label: "DemiBold" },
-        { value: "bold", label: "Bold" },
-        { value: "black", label: "Black" }
-      ] },
-      { type: "stepper", key: "background.desktopLyrics.width", when: LYRICS_ON, label: "Box width", subtext: "Width of the lyrics box (px)", from: 260, to: 1100, step: 20 },
-      { type: "slider", key: "background.desktopLyrics.scale", when: LYRICS_ON, label: "Scale", icon: "aspect_ratio", from: 0.6, to: 2.4, step: 0.05, unit: "x" },
-      { type: "toggle", key: "background.desktopLyrics.options.lineSyncedSweep", when: LYRICS_ON, label: "Sweep across current line", subtext: "Progressively colour the current line as it plays" },
-      { type: "toggle", key: "background.desktopLyrics.options.showInstrumentalDots", when: LYRICS_ON, label: "Instrumental dots", subtext: "Show pulsing dots during long instrumental gaps" },
-      { type: "toggle", key: "background.desktopLyrics.options.fadeEdges", when: LYRICS_ON, label: "Fade edges", subtext: "Fade lines softly at the top and bottom edges" },
-      { type: "toggle", key: "background.desktopLyrics.invertColors", when: LYRICS_ON, label: "Invert colours", subtext: "Use the container colours over a bright (or, in light mode, dark) wallpaper" },
-      { type: "toggle", key: "background.desktopLyrics.background.enabled", when: LYRICS_ON, label: "Background", subtext: "Draw the lyrics on a rounded plate" },
-      { type: "slider", key: "background.desktopLyrics.background.opacity", when: LYRICS_BG, label: "Background opacity", icon: "opacity", from: 0, to: 1, step: 0.01, unit: "%" },
-      { type: "toggle", key: "background.desktopLyrics.shadow.enabled", when: LYRICS_ON, label: "Shadow", subtext: "A soft drop shadow under the lyrics or plate" },
-      { type: "slider", key: "background.desktopLyrics.shadow.opacity", when: LYRICS_SHADOW, label: "Shadow opacity", icon: "opacity", from: 0, to: 1, step: 0.01, unit: "%" },
-      { type: "slider", key: "background.desktopLyrics.shadow.blur", when: LYRICS_SHADOW, label: "Shadow blur", icon: "blur_on", from: 0, to: 1, step: 0.01, unit: "%" },
-      { type: "section", text: "Desktop widgets" },
-      { type: "toggle", key: "background.desktopWidgets.enabled", label: "Desktop widgets", subtext: "Cards on the wallpaper, such as the weather and a calendar" },
-      { type: "custom", comp: "widgetList", when: { key: "background.desktopWidgets.enabled", value: true } },
-      { type: "toggle", key: "background.desktopWidgets.hideWithWindows", when: { key: "background.desktopWidgets.enabled", value: true }, label: "Hide behind windows", subtext: "Only show them while no tiled window covers the desktop" },
-      { type: "select", key: "background.desktopWidgets.position", when: { key: "background.desktopWidgets.enabled", value: true }, label: "Corner", subtext: "Where widgets that were never moved line up from", options: [
-        { value: "top-left", label: "Top left", icon: "north_west" },
-        { value: "top-right", label: "Top right", icon: "north_east" },
-        { value: "bottom-left", label: "Bottom left", icon: "south_west" },
-        { value: "bottom-right", label: "Bottom right", icon: "south_east" }
-      ] },
-      { type: "stepper", key: "background.desktopWidgets.columns", when: { key: "background.desktopWidgets.enabled", value: true }, label: "Columns", subtext: "How many cells wide they line up", from: 1, to: 6, step: 1 },
-      { type: "slider", key: "background.desktopWidgets.scale", when: { key: "background.desktopWidgets.enabled", value: true }, label: "Scale", icon: "aspect_ratio", from: 0.7, to: 1.5, step: 0.05, unit: "x", commit: "release" },
-      { type: "select", key: "background.desktopWidgets.surfaceStyle", when: { key: "background.desktopWidgets.enabled", value: true }, label: "Card style", subtext: "What the cards are made of; each can have its own", options: [
-        { value: "glass", label: "Glass", icon: "blur_on" },
-        { value: "blur", label: "Blur", icon: "blur_linear" },
-        { value: "material", label: "Solid", icon: "rectangle" }
-      ] },
-      { type: "slider", key: "background.desktopWidgets.opacity", when: { key: "background.desktopWidgets.enabled", value: true }, label: "Card opacity", icon: "opacity", from: 0, to: 1, step: 0.01, unit: "%" },
-      { type: "toggle", key: "background.desktopWidgets.blur", when: { key: "background.desktopWidgets.enabled", value: true }, label: "Blur", subtext: "Blur the wallpaper behind glass and blur cards" },
-      { type: "section", text: "Audio visualiser" },
-      { type: "toggle", key: "background.visualiser.enabled", label: "Audio visualiser", subtext: "Moves with the sound on the wallpaper (needs cava)" },
-      { type: "toggle", key: "background.visualiser.autoHide", when: VIS_ON, label: "Auto-hide", subtext: "Only show it while no tiled window covers the desktop" },
-      { type: "toggle", key: "background.visualiser.blur", when: VIS_ON, label: "Blur", subtext: "Blur the wallpaper behind it" },
-      { type: "select", key: "background.visualiser.style", when: VIS_ON, label: "Style", options: [
-        { value: "aurora", label: "Aurora waves" },
-        { value: "bars", label: "Bars" },
-        { value: "wave", label: "Smooth wave" },
-        { value: "dots", label: "Floating dots" },
-        { value: "glow", label: "Ambient edge glow" }
-      ] },
-      { type: "stepper", key: "background.visualiser.options.auroraLayers", when: visStyle("aurora"), hide: true, label: "Ribbon layers", from: 2, to: 4, step: 1 },
-      { type: "slider", key: "background.visualiser.options.auroraSpeed", when: visStyle("aurora"), hide: true, label: "Flow speed", icon: "speed", from: 0.2, to: 2.5, step: 0.05, unit: "x" },
-      { type: "slider", key: "background.visualiser.options.auroraShimmer", when: visStyle("aurora"), hide: true, label: "Curtain shimmer", icon: "flare", from: 0, to: 1, step: 0.01, unit: "%" },
-      { type: "slider", key: "background.visualiser.rounding", when: visStyle("bars"), hide: true, label: "Bar rounding", icon: "rounded_corner", from: 0, to: 2, step: 0.05, unit: "x" },
-      { type: "slider", key: "background.visualiser.spacing", when: visStyle("bars"), hide: true, label: "Bar spacing", icon: "space_bar", from: 0, to: 3, step: 0.05, unit: "x" },
-      { type: "toggle", key: "background.visualiser.options.peakCaps", when: visStyle("bars"), hide: true, label: "Peak-hold caps", subtext: "Floating caps that ease down after a peak" },
-      { type: "stepper", key: "background.visualiser.options.waveLayers", when: visStyle("wave"), hide: true, label: "Wave layers", from: 1, to: 3, step: 1 },
-      { type: "slider", key: "background.visualiser.options.waveFill", when: visStyle("wave"), hide: true, label: "Fill opacity", icon: "opacity", from: 0.1, to: 0.95, step: 0.01, unit: "%" },
-      { type: "slider", key: "background.visualiser.options.waveCrest", when: visStyle("wave"), hide: true, label: "Crest thickness", icon: "line_weight", from: 0.5, to: 6, step: 0.5, unit: "px" },
-      { type: "slider", key: "background.visualiser.options.dotSize", when: visStyle("dots"), hide: true, label: "Dot size", icon: "circle", from: 0.4, to: 2.5, step: 0.1, unit: "x" },
-      { type: "toggle", key: "background.visualiser.options.dotTrails", when: visStyle("dots"), hide: true, label: "Vertical trails", subtext: "Soft light trails below each dot" },
-      { type: "slider", key: "background.visualiser.options.glowSpread", when: visStyle("glow"), hide: true, label: "Glow spread", icon: "blur_on", from: 0.25, to: 1.5, step: 0.05, unit: "x" },
-      { type: "toggle", key: "background.visualiser.options.glowAllEdges", when: visStyle("glow"), hide: true, label: "All-edges frame", subtext: "Wrap the glow around all four screen edges" },
-      { type: "select", key: "background.visualiser.position", when: VIS_ON, label: "Position", options: [
-        { value: "bottom", label: "Bottom" }, { value: "top", label: "Top" }, { value: "left", label: "Left" }, { value: "right", label: "Right" }, { value: "center", label: "Centre" }
-      ] },
-      { type: "select", key: "background.visualiser.layout", when: VIS_ON, label: "Arrangement", options: [
-        { value: "split", label: "Split (centre gap)" }, { value: "symmetric", label: "Symmetric (no gap)" }, { value: "full", label: "Full width" }
-      ] },
-      { type: "slider", key: "background.visualiser.centerGap", when: [VIS_ON, { key: "background.visualiser.layout", value: "split" }], hide: true, label: "Centre gap", icon: "width", from: 0, to: 0.8, step: 0.01, unit: "%" },
-      { type: "toggle", key: "background.visualiser.mirrored", when: VIS_ON, label: "Mirrored", subtext: "Mirror it across its baseline" },
-      { type: "slider", key: "background.visualiser.heightScale", when: VIS_ON, label: "Height", icon: "height", from: 0.1, to: 0.7, step: 0.01, unit: "%" },
-      { type: "slider", key: "background.visualiser.opacity", when: VIS_ON, label: "Opacity", icon: "opacity", from: 0.1, to: 1, step: 0.01, unit: "%" },
-      { type: "select", key: "background.visualiser.gradientMode", when: VIS_ON, label: "Gradient", options: [
-        { value: "tritone", label: "Three tones" }, { value: "vertical", label: "Vertical" }, { value: "horizontal", label: "Horizontal" }, { value: "amplitude", label: "Loudness" }
-      ] },
-      { type: "select", key: "background.visualiser.primaryColorRole", when: VIS_ON, label: "First colour", options: VIS_ROLES },
-      { type: "select", key: "background.visualiser.secondaryColorRole", when: VIS_ON, label: "Second colour", options: VIS_ROLES },
-      { type: "select", key: "background.visualiser.accentColorRole", when: VIS_ON, label: "Accent colour", options: VIS_ROLES },
-      { type: "slider", key: "background.visualiser.glow", when: VIS_ON, label: "Glow", icon: "flare", from: 0, to: 1, step: 0.01, unit: "%" },
-      { type: "slider", key: "background.visualiser.sensitivity", when: VIS_ON, label: "Sensitivity", icon: "graphic_eq", from: 0.2, to: 3, step: 0.05, unit: "x" },
-      { type: "stepper", key: "background.visualiser.attackMs", when: VIS_ON, label: "Rise time", subtext: "Milliseconds", from: 5, to: 200, step: 5 },
-      { type: "stepper", key: "background.visualiser.decayMs", when: VIS_ON, label: "Fall time", subtext: "Milliseconds", from: 20, to: 800, step: 20 },
-      { type: "slider", key: "background.visualiser.beatReactivity", when: VIS_ON, label: "Beat reaction", icon: "favorite", from: 0, to: 1, step: 0.01, unit: "%" },
-      { type: "toggle", key: "background.visualiser.monstercat", when: VIS_ON, label: "Smooth neighbouring bars" },
-      { type: "select", key: "background.visualiser.idleMode", when: VIS_ON, label: "When nothing plays", options: [
-        { value: "ambient", label: "Drift slowly" }, { value: "fade", label: "Fade out" }, { value: "flat", label: "Rest flat" }
-      ] },
-      { type: "stepper", key: "background.visualiser.idleTimeout", when: VIS_ON, label: "Silence delay", subtext: "Seconds of silence before that", from: 1, to: 15, step: 1 }
-    ]
-  },
   sidebar: {
     title: "Sidebar",
     rows: [
       { type: "section", text: "General" },
       { type: "toggle", key: "sidebar.enabled", label: "Enabled", subtext: "Enable notification sidebar drawer" },
-      { type: "slider", key: "sidebar.width", label: "Sidebar width (at 100% scale)", icon: "dock_to_right", from: 320, to: 600, step: 10, unit: "px" }
+      { type: "slider", key: "sidebar.width", label: "Sidebar width (at 100% scale)", from: 320, to: 600, step: 10, unit: "px" }
     ]
   },
+  // The fork's pages/panels/UtilitiesPanel.qml.
   utilities: {
     title: "Utilities",
     rows: [
       { type: "section", text: "General" },
-      { type: "toggle", key: "utilities.enabled", label: "Enabled", subtext: "Enable quick toggles and utilities drawer" },
-      { type: "slider", key: "utilities.width", label: "Utilities width (at 100% scale)", icon: "tune", from: 320, to: 600, step: 10, unit: "px" },
+      { type: "toggle", key: "utilities.enabled", label: "Enabled", subtext: "Show the utilities panel" },
+      { type: "section", text: "Cards" },
+      { type: "toggle", key: "utilities.cards.keepAwake", when: UTIL_ON, label: "Keep awake", subtext: "Show the idle inhibitor card" },
+      { type: "toggle", key: "utilities.cards.recorder", when: UTIL_ON, label: "Screen recorder", subtext: "Show the screen recorder card" },
+      { type: "toggle", key: "utilities.cards.quickToggles", when: UTIL_ON, label: "Quick toggles", subtext: "Show the quick toggles card" },
       { type: "section", text: "Quick toggles" },
-      { type: "toggle", key: "utilities.toggles.wifi", label: "Wi-Fi" },
-      { type: "toggle", key: "utilities.toggles.bluetooth", label: "Bluetooth" },
-      { type: "toggle", key: "utilities.toggles.mic", label: "Microphone" },
-      { type: "toggle", key: "utilities.toggles.settings", label: "Settings", subtext: "Opens Omacale settings" },
-      { type: "toggle", key: "utilities.toggles.gameMode", label: "Game mode" },
-      { type: "toggle", key: "utilities.toggles.dnd", label: "Do not disturb" },
-      { type: "toggle", key: "utilities.toggles.nightlight", label: "Night light", subtext: "Omarchy's night light; more than six toggles wrap onto a second row" }
+      { type: "custom", comp: "quickToggleList", when: UTIL_ON, search: [
+        { type: "toggle", key: "utilities.toggles.wifi", label: "Wi-Fi" },
+        { type: "toggle", key: "utilities.toggles.bluetooth", label: "Bluetooth" },
+        { type: "toggle", key: "utilities.toggles.mic", label: "Microphone" },
+        { type: "toggle", key: "utilities.toggles.settings", label: "Settings", subtext: "Opens Omacale settings" },
+        { type: "toggle", key: "utilities.toggles.gameMode", label: "Game mode" },
+        { type: "toggle", key: "utilities.toggles.dnd", label: "Do not disturb" },
+        { type: "toggle", key: "utilities.toggles.nightlight", label: "Night light" },
+        { type: "toggle", key: "utilities.toggles.focus", label: "Focus timer" }
+      ] },
+      { type: "section", text: "Size" },
+      { type: "slider", key: "utilities.width", label: "Utilities width (at 100% scale)", from: 320, to: 600, step: 10, unit: "px" }
     ]
   }
+}
+
+// Where each sub-page hangs, so opening one by its id (IPC, a popout's
+// button) opens the page it belongs to with a way back.
+var PARENTS = {
+  wallpapers: "style", colours: "style", themes: "colours",
+  deskClock: "background", deskLyrics: "background", visualiser: "background", deskWidgets: "background",
+  frame: "tokens", glass: "tokens", liquid: "tokens",
+  networkDetail: "network", btPair: "bluetooth", btDevice: "bluetooth", appVolumes: "audio",
+  displayProfiles: "display", displayWorkspaces: "display", displayBrightness: "display", displayNight: "display", displayShell: "display", displayText: "display",
+  pluginInfo: "plugins", allApps: "apps", appInfo: "allApps",
+  dashboard: "panels", taskbar: "panels", launcher: "panels", sidebar: "panels", utilities: "panels", notch: "panels", osd: "panels",
+  session: "panels", lock: "panels", overview: "panels", focus: "panels",
+  taskbarApps: "taskbar", taskbarAppPicker: "taskbarApps", workspaces: "taskbar", activeWindow: "taskbar", tray: "taskbar", barButtons: "taskbar", status: "taskbar", clock: "taskbar",
+  keybinds: "hyprland", looknfeel: "hyprland",
+  notifications: "services"
+}
+// Ids that were pages of their own, which binds and scripts may still name.
+var MOVED = { desktop: "background" }
+
+function pathTo(id) {
+  var at = MOVED[id] || id, stack = []
+  while (PARENTS[at]) { stack.unshift(at); at = PARENTS[at] }
+  return { page: at, stack: stack }
 }
 
 function pageById(id) {

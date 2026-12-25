@@ -5,9 +5,10 @@ import Quickshell
 import Quickshell.Io
 import "../../.."
 
-// Caelestia's wallpaper card, upgraded: the current wallpaper with a live
-// miniature of Omacale on top, drawn by the same blob shader as the real
-// frame, so every colour/border/rounding change is previewed instantly.
+// The top of the fork's nexus/pages/WallpaperAndStyle.qml: the wallpaper, and
+// the ways to its two pages. On Colours (`row.shell`) a live miniature of
+// Omacale is on top of it, drawn by the same blob shader as the real frame, so
+// every colour change is previewed instantly.
 ColumnLayout {
   id: root
   property var settings
@@ -23,6 +24,7 @@ ColumnLayout {
   }
   property bool first
   property bool last
+  readonly property bool mini: !!row && !!row.shell
   spacing: Tk.spacing.large
 
   // The card shows the current background, so it keeps it live while open.
@@ -37,8 +39,10 @@ ColumnLayout {
   Item {
     id: card
     Layout.alignment: Qt.AlignHCenter
-    Layout.fillWidth: true
-    implicitHeight: Math.round(width / root.sw * root.sh)
+    // WallpaperAndStyle.qml: at most two fifths of the page's width high.
+    readonly property real tall: Math.min(Math.round(root.width * 0.4), root.width / root.sw * root.sh)
+    implicitWidth: root.mini ? root.width : Math.round(tall / root.sh * root.sw)
+    implicitHeight: Math.round(implicitWidth / root.sw * root.sh)
     readonly property real s: width / root.sw
     // The miniature UI at Omacale's scale; the frame (border, rounding) is px, so `s`.
     readonly property real u: s * Tk.uiScale
@@ -68,6 +72,7 @@ ColumnLayout {
 
       // Miniature shell
       Item {
+        visible: root.mini
         anchors.fill: parent
         readonly property real s: card.s
         readonly property real u: card.u
@@ -179,12 +184,31 @@ ColumnLayout {
     }
   }
 
+  ButtonRow {
+    visible: !root.mini
+    Layout.alignment: Qt.AlignHCenter
+    spacing: Tk.spacing.small
+    component Way: IconTextButton {
+      property string page
+      type: "tonal"
+      isRound: true
+      shapeMorph: true
+      fontSize: Tk.body.large
+      horizontalPadding: Tk.padding.extraLarge
+      verticalPadding: Tk.padding.medium
+      onClicked: root.settings.push(page)
+    }
+    Way { icon: "wallpaper"; text: "Wallpapers"; page: "wallpapers" }
+    Way { icon: "palette"; text: "Colours"; page: "colours" }
+  }
+
   // Theme actions (Caelestia's "Wallpapers" / "Colours" buttons): a
   // ButtonRow of tonal pills that bulge when pressed. Sized as the other
   // Settings action buttons (body.medium, padding large/small): Caelestia's
   // body.large with extra-large padding came out bigger than anything else
   // on the page, with three buttons where Caelestia has two.
   ButtonRow {
+    visible: root.mini
     Layout.alignment: Qt.AlignHCenter
     // As far from the rows under it as from the picture above it: the
     // Wallpapers / Themes rows follow straight on and the pills touched them.

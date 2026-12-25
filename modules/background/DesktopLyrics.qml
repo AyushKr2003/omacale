@@ -7,9 +7,9 @@ import "../../core/LyricsModel.js" as LM
 
 // Port of the fork's modules/background/DesktopLyrics.qml and lyrics/*.qml
 // using Omacale's Sys.lyrics (lrclib.net LRC lines [{ time, text }]).
-// Differences: no wallpaper blur, frosted surface, word-level/TTML sync,
-// backing vocals, duet alignment, subtitles, font picker, custom colour role
-// overrides, loading spinner or popover; the box keeps a stable height.
+// Differences: no frosted surface, word-level/TTML sync, backing vocals, duet
+// alignment, subtitles or loading spinner; the box keeps a stable height. Its
+// popover is widgets/LyricsEditor.qml.
 Item {
   id: root
 
@@ -51,10 +51,14 @@ Item {
   readonly property color safeTertiary: useLightSet ? Colours.m3tertiaryContainer : Colours.m3tertiary
   readonly property color safeOnSurface: invertColors ? Colours.m3inverseOnSurface : Colours.m3onSurface
 
-  readonly property color activeCol: roleCol(spec.activeRole)
-  readonly property color unsungCol: Qt.alpha(roleCol(spec.unsungRole), spec.unsungAlpha)
-  readonly property color inactiveCol: Qt.alpha(roleCol(spec.inactiveRole), spec.inactiveAlpha)
-  readonly property color glowCol: safePrimary
+  // A colour picked by role is that colour, whatever the style and inverting.
+  function picked(role, auto) { return role && role !== "auto" && Colours["m3" + role] ? Colours["m3" + role] : auto }
+  readonly property color activeCol: picked(opts.activeColor, roleCol(spec.activeRole))
+  readonly property color unsungCol: picked(opts.unsungColor, Qt.alpha(roleCol(spec.unsungRole), spec.unsungAlpha))
+  readonly property color inactiveCol: picked(opts.inactiveColor, Qt.alpha(roleCol(spec.inactiveRole), spec.inactiveAlpha))
+  readonly property color glowCol: lyricsStyle === "minimal" || lyricsStyle === "editorial" ? safePrimary : activeCol
+  readonly property string family: opts.fontFamily === "clock" ? Tk.clock : opts.fontFamily === "mono" ? Tk.mono : Tk.sans
+  readonly property real anchorAt: LM.anchorRatio(opts.verticalAnchor, lineCount)
 
   readonly property real activePt: tokenPt(spec.activeToken) * spec.activeMul * lyricsScale
   readonly property real inactivePt: tokenPt(spec.inactiveToken) * spec.inactiveMul * lyricsScale
@@ -107,7 +111,7 @@ Item {
     const raw = p ? Number(p.position) : 0
     _lastRawPos = -1
     smoothPos = isFinite(raw) ? raw : 0
-    Qt.callLater(() => { if (lyricList.count > 0) lyricList.positionViewAtIndex(root.scrollIndex, ListView.Center) })
+    Qt.callLater(() => { if (lyricList.count > 0) lyricList.positionViewAtIndex(root.scrollIndex, root.anchorAt < 0.5 ? ListView.Beginning : root.anchorAt > 0.5 ? ListView.End : ListView.Center) })
   }
   function syncFromPlayer() {
     const p = root.player
@@ -170,22 +174,20 @@ Item {
     function onPositionChanged() { if (!root._polling) root.syncFromPlayer() }
   }
 
-  // Optional plate background with shadow.
-  Item {
+  // Optional plate, with Hyprland's blur behind it (Bar.applyDesktopBlur).
+  Loader {
     anchors.fill: parent
-    visible: root.bgEnabled
-    layer.enabled: root.bgEnabled && root.shadowEnabled && !GameMode.enabled && width > 0 && height > 0
-    layer.effect: MultiEffect {
-      shadowEnabled: true
-      shadowColor: Colours.m3shadow
-      shadowOpacity: root.shadowOpacity
-      shadowBlur: root.shadowBlur
-    }
-    Rectangle {
-      anchors.fill: parent
+    active: root.bgEnabled
+    sourceComponent: GlassPlate {
+      style: root.cfg.surfaceStyle
+      blurred: !GameMode.enabled
+      strength: root.cfg.background.opacity
+      least: 0.32
       radius: Tk.rounding.large * root.lyricsScale
-      opacity: root.cfg.background.opacity
-      color: Colours.palette.m3surface
+      shadow: root.shadowEnabled
+      shadowOpacity: root.shadowOpacity
+      shadowBlur: root.shadowBlur / 2
+      shadowOffset: 0
     }
   }
 
@@ -224,8 +226,8 @@ Item {
       layer.enabled: fadeBox.layer.enabled
       gradient: Gradient {
         GradientStop { position: 0.0; color: "transparent" }
-        GradientStop { position: root.lineCount >= 5 ? 0.15 : 0.20; color: "white" }
-        GradientStop { position: root.lineCount >= 5 ? 0.85 : 0.80; color: "white" }
+        GradientStop { position: root.anchorAt < 0.5 ? 0.08 : root.lineCount >= 5 ? 0.15 : 0.20; color: "white" }
+        GradientStop { position: root.anchorAt > 0.5 ? 0.92 : root.lineCount >= 5 ? 0.85 : 0.80; color: "white" }
         GradientStop { position: 1.0; color: "transparent" }
       }
     }
@@ -250,8 +252,8 @@ Item {
       readonly property real wantedH: currentItem ? currentItem.height : 0
       function recentre() { currentH = wantedH }
       onWantedHChanged: Qt.callLater(recentre)
-      preferredHighlightBegin: Math.round((height - currentH) / 2)
-      preferredHighlightEnd: Math.round((height + currentH) / 2)
+      preferredHighlightBegin: Math.round(height * root.anchorAt - currentH / 2)
+      preferredHighlightEnd: Math.round(height * root.anchorAt + currentH / 2)
       highlightMoveDuration: GameMode.enabled ? 0 : Tk.durations.defaultSpatial
       highlightMoveVelocity: -1
 
@@ -307,6 +309,7 @@ Item {
             text: slot.isInst ? "" : String(slot.modelData.text || "")
             wrapMode: Text.WordWrap
             horizontalAlignment: root.qtAlign
+            font.family: root.family
             font.pointSize: root.activePt
             weight: root.fontWght
             color: slot.sweeping ? root.unsungCol : (slot.isCur && root.activeIndex >= 0 ? root.activeCol : root.inactiveCol)
@@ -333,6 +336,7 @@ Item {
                 text: baseText.text
                 wrapMode: Text.WordWrap
                 horizontalAlignment: root.qtAlign
+                font.family: root.family
                 font.pointSize: root.activePt
                 weight: root.fontWght
                 color: root.activeCol

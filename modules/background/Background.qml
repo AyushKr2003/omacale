@@ -30,7 +30,7 @@ Scope {
   // it is on.
   property real barZone: 0
   property string barPos: "left"
-  signal dashboardRequested(string tab)
+  signal drawerRequested(string name, string arg)
   readonly property var cfg: Config.o.background
   readonly property var monitor: Hyprland.monitorFor(screen)
 
@@ -220,7 +220,7 @@ Scope {
       clockMargin: root.clockMargin
       barExtra: root.barExtra
       covered: !root.allFloating
-      onDashboardRequested: tab => root.dashboardRequested(tab)
+      onDrawerRequested: (name, arg) => root.drawerRequested(name, arg)
     }
   }
 

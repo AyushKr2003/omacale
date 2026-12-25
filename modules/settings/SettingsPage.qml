@@ -15,10 +15,23 @@ ColumnLayout {
   // A new page starts at its top; the old position would leave a short
   // sub-page opened from the bottom of a long one scrolled out of view.
   onPageChanged: flick.contentY = -flick.topMargin
+  // What a dialog opens over (common/DialogRowButton.qml).
+  readonly property alias flick: flick
 
-  function groupable(r) { return r.type !== "section" && (r.type !== "custom" || r.comp === "seeds" || r.comp === "logoPicker" || r.comp === "shapePicker" || r.comp === "launcherUsage" || r.comp === "sessionPicture" || r.comp === "screenSelect" || r.comp === "liquidPreset" || r.comp === "motionStyle" || r.comp === "widgetList") }
-  function isFirst(i) { return i === 0 || !groupable(rows[i - 1]) }
-  function isLast(i) { return i === rows.length - 1 || !groupable(rows[i + 1]) }
+  // The cards that join the rows beside them into one rounded group.
+  readonly property var joined: ["seeds", "logoPicker", "shapePicker", "launcherUsage", "screenSelect", "liquidPreset", "motionStyle", "asset", "arrange", "dashboardTabs", "quickToggleList", "widgetList"]
+  function groupable(r) { return !!r && r.type !== "section" && (r.type !== "custom" || joined.indexOf(r.comp) >= 0) }
+  // The nearest row that shows, above (-1) or below (1): one left out of the
+  // page leaves its neighbours joined, with the group's corners.
+  function beside(i, by) {
+    for (let j = i + by; j >= 0 && j < rows.length; j += by) {
+      const r = rows[j]
+      if (r && (!r.hide || holds(r))) return r
+    }
+    return null
+  }
+  function isFirst(i) { return !groupable(beside(i, -1)) }
+  function isLast(i) { return !groupable(beside(i, 1)) }
   function holds(r) { return Model.whenHolds(r.when, k => Config.get(k)) }
   readonly property var files: ({
     toggle: "rows/RowToggle.qml", stepper: "rows/RowStepper.qml", slider: "rows/RowSlider.qml", select: "rows/RowSelect.qml",
@@ -31,7 +44,9 @@ ColumnLayout {
     plugins: "pages/PluginsPage.qml", pluginInfo: "pages/PluginInfo.qml",
     taskbarApps: "pages/TaskbarAppsPage.qml", taskbarAppPicker: "pages/TaskbarAppPicker.qml",
     widgetList: "cards/WidgetList.qml", trayIcons: "pages/TrayIcons.qml", peripheralList: "pages/PeripheralList.qml", barLayout: "pages/LayoutPage.qml",
-    sessionPicture: "cards/SessionPicture.qml", sessionButtons: "cards/SessionButtons.qml",
+    sessionButtons: "cards/SessionButtons.qml", asset: "cards/AssetRow.qml", arrange: "rows/RowArrange.qml", resetButton: "rows/ResetAll.qml",
+    wallpaperActions: "cards/WallpaperActions.qml", visualiserPreview: "cards/VisualiserPreview.qml", widgetOptions: "cards/WidgetOptions.qml",
+    quickToggleList: "cards/QuickToggleList.qml", updates: "pages/UpdatesPage.qml",
     dashboardTabs: "cards/DashboardTabs.qml", shapePicker: "cards/ShapePicker.qml", launcherUsage: "../launcher/UsageClearRow.qml",
     screens: "pages/ScreensCard.qml", screenSelect: "rows/ScreenSelect.qml",
     display: "pages/DisplayPage.qml", displayProfiles: "pages/DisplayProfiles.qml", displayWorkspaces: "pages/DisplayWorkspaces.qml",
@@ -65,7 +80,8 @@ ColumnLayout {
     Layout.topMargin: -topMargin
     topMargin: Tk.padding.large
     bottomMargin: Tk.padding.extraLarge
-    fadeSize: Tk.px(28)
+    // A dialog in it (dialogHost) isn't faded with the rows.
+    fadeSize: root.settings && root.settings.dialog ? 1 : height * fadeAmount
     contentHeight: col.implicitHeight
 
     ColumnLayout {
@@ -91,6 +107,10 @@ ColumnLayout {
             // Only a page's first header drops its top gap (Caelestia pages
             // set `first` on that one alone); a header after a card keeps it.
             if (f) setSource(Qt.resolvedUrl(f), { row: modelData, settings: root.settings, first: modelData.type === "section" ? index === 0 : root.isFirst(index), last: root.isLast(index) })
+          }
+          onLoaded: if (modelData.type !== "section") {
+            item.first = Qt.binding(() => root.isFirst(index))
+            item.last = Qt.binding(() => root.isLast(index))
           }
         }
       }

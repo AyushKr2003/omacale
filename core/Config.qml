@@ -37,18 +37,19 @@ QtObject {
     }
   }
   function defaultOf(key) { return D.get(D.values, key) }
-  function isDefault(key) { return get(key) === defaultOf(key) }
+  // By value: the adapter hands lists back as its own sequences.
+  function same(a, b) {
+    if (a === b) return true
+    if (!a || !b || typeof a !== "object" || typeof b !== "object") return false
+    return JSON.stringify(Array.from(a)) === JSON.stringify(Array.from(b))
+  }
+  function isDefault(key) { return same(get(key), defaultOf(key)) }
+  function reset(key) { set(key, defaultOf(key)) }
+  function keysUnder(prefix) { return D.keysUnder(prefix) }
 
   // Put every key back to its default.
   function resetAll() {
-    const walk = (defs, prefix) => {
-      for (const k in defs) {
-        const key = prefix ? prefix + "." + k : k
-        if (typeof defs[k] === "object" && !Array.isArray(defs[k])) walk(defs[k], key)
-        else set(key, defs[k])
-      }
-    }
-    walk(D.values, "")
+    for (const k of D.keysUnder("")) reset(k)
   }
 
   // Coalesce bursts of changes (sliders) into one write.
@@ -104,6 +105,7 @@ QtObject {
           property bool tuneBlur: true
           property int blurSize: 8
           property int blurPasses: 2
+          property real blurBrightness: 0.8172
         }
       }
       property JsonObject border: JsonObject {
@@ -121,6 +123,7 @@ QtObject {
         property list<string> screenPositions: []
         property bool persistent: true
         property bool showOnHover: true
+        property int innerWidth: 40
         property bool logo: true
         property string logoIcon: "omarchy"
         property bool power: true
@@ -235,6 +238,8 @@ QtObject {
         property bool showOnHover: true
         property bool clockSeconds: false
         property bool mediaGif: true
+        // A GIF or picture of the user's own in the bongo cat's place.
+        property string mediaGifPath: ""
         property bool lyrics: true
         property bool visualiser: true
         property JsonObject tabs: JsonObject {
@@ -246,6 +251,8 @@ QtObject {
           property bool focus: false
         }
         property list<string> tabOrder: ["dashboard", "media", "performance", "weather", "focus", "notes"]
+        // Tabs taken off Settings' list with their bin ("Add tab" lists them).
+        property list<string> removedTabs: []
         property string profileShape: "pill"
         property bool splash: false
         property bool gifColour: false
@@ -368,6 +375,16 @@ QtObject {
           property bool nightlight: false
           property bool focus: false
         }
+        // Their order (core/ListOrder.js; empty is the built-in one), and the
+        // ones taken off Settings' list ("Add entry" lists them).
+        property list<string> toggleOrder: []
+        property list<string> removedToggles: []
+        // The fork's utilities.cards (utilitiesconfig.hpp).
+        property JsonObject cards: JsonObject {
+          property bool keepAwake: true
+          property bool recorder: true
+          property bool quickToggles: true
+        }
       }
       property JsonObject notch: JsonObject {
         property bool enabled: true
@@ -488,6 +505,7 @@ QtObject {
           property int y: -1
           property int width: 480
           property int alignment: 1
+          property string surfaceStyle: "glass"
           property bool invertColors: false
           property JsonObject background: JsonObject {
             property bool enabled: false
@@ -504,6 +522,11 @@ QtObject {
             property bool showInstrumentalDots: true
             property bool lineSyncedSweep: false
             property bool fadeEdges: true
+            property string fontFamily: "body"
+            property string verticalAnchor: "center"
+            property string activeColor: "auto"
+            property string unsungColor: "auto"
+            property string inactiveColor: "auto"
           }
         }
         property JsonObject desktopWidgets: JsonObject {
@@ -559,10 +582,16 @@ QtObject {
           }
         }
       }
+      property JsonObject updates: JsonObject {
+        property bool auto: true
+        property int interval: 6
+      }
       property JsonObject general: JsonObject {
         property bool clock24: true
         property string weatherLocation: ""
         property string units: "metric"
+        // Settings opens as a window of its own, as the fork's, not a drawer.
+        property bool settingsWindow: false
       }
       property JsonObject notifs: JsonObject {
         // Where the toasts show: "all" | "focused" | a screen's name.
