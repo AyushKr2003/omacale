@@ -2,6 +2,14 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.73.3 - 2026-12-25
+
+### Changed
+- **bar**: the idle indicator stack is a clean stack of chips with one sharp icon in front, instead of three icons showing through each other
+
+### Fixed
+- **bar**: panels of hosted Omarchy widgets (Agents, ...) are blurred behind while the shell is transparent, so they can be read over a window
+
 ## 0.73.2 - 2026-12-25
 
 ### Fixed

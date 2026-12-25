@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Shapes
 import Quickshell
 import qs.Commons
 import "../.."
@@ -196,10 +197,11 @@ Item {
   readonly property real stackCell: Style.bar.statusSlot
   readonly property int stackCount: idleStack ? Math.round((vertical ? naturalHeight : naturalWidth) / stackCell) : 0
   readonly property real chipLen: stackCell * iconScale
-  // Chips shown while stacked, the last in front: round discs in a cascade,
-  // as GitHub Primer's AvatarStack -- the disc behind the front one shows
-  // half of itself, the ones further back a sliver, each a step fainter and
-  // smaller, parted by a ring in the pill's colour.
+  // Chips shown while stacked, the last in front: round discs tinted in the
+  // status icons' colour in a cascade, as GitHub Primer's AvatarStack -- each
+  // disc behind the front one has the next chip cut out of it with a clean gap
+  // so translucent discs never overlap, each a fainter tint and slightly
+  // smaller. Only the front disc shows its glyph while stacked.
   readonly property int stackShown: Math.min(stackCount, 3)
   readonly property real chipDisc: Math.round(Tk.barInner * 0.82)
   readonly property real stackNear: Math.round(chipDisc * 0.55)
@@ -457,11 +459,12 @@ Item {
     restoreMode: Binding.RestoreNone
   }
 
-  // Caelestia M3 Surface Container styling
+  // Caelestia M3 surface styling. While transparency is on, use the drawers'
+  // own surface so the card clears the blur floor matched by Bar.applyBlur.
   Binding {
     target: root.compatibilityCard
     property: "color"
-    value: Colours.m3surfaceContainer
+    value: Colours.transparent ? Colours.m3surface : Colours.m3surfaceContainer
     when: root.cardSurfaceActive
     restoreMode: Binding.RestoreNone
   }
@@ -541,10 +544,12 @@ Item {
     restoreMode: Binding.RestoreNone
   }
 
-  // The idle stack: the last few cells of the revealed widget, read off the
-  // stage, drawn larger and in the status icons' colour rather than Omarchy's
-  // dim, the very last one in front and the ones before it behind. The rest
-  // wait under the farthest one and come out as the stack spreads.
+  // The idle stack: an avatar stack of translucent discs tinted in the status
+  // icons' colour while stacked, each cut out where the next one sits so they
+  // never overlap; the last cell is in front with its dim icon recoloured to
+  // the status icons' colour and plain crescents peeking out behind it. The
+  // rest wait hidden under the farthest disc and fade in via `raw` as the
+  // stack spreads.
   Item {
     id: stackView
     anchors.fill: parent
@@ -552,6 +557,11 @@ Item {
     readonly property real sp: Math.min(1, root.spread)
     // Stacked chips are drawn at the status icons' size; spread out, at the widget's own.
     readonly property real grow: 1 + 0.1 * Math.max(0, 1 - root.spread)
+    // Position of chip i along the stack (centred on its disc while stacked).
+    function chipAt(i) {
+      const slot = i - (root.stackCount - root.stackShown)
+      return ((slot < 0 ? 0 : root.stackPos(slot)) - (root.chipLen - root.chipDisc) / 2) * (1 - sp) + i * root.chipLen * sp
+    }
 
     Repeater {
       model: stackView.visible ? root.stackCount : 0
@@ -565,14 +575,17 @@ Item {
         // 0 for the front chip, 1 for the one behind it, ...
         readonly property int depth: extra ? root.stackShown : root.stackShown - 1 - slot
         // The cell is centred on its disc while stacked.
-        readonly property real at: ((extra ? 0 : root.stackPos(slot)) - (root.chipLen - root.chipDisc) / 2) * (1 - stackView.sp) + index * root.chipLen * stackView.sp
-        readonly property real fade: [1, 0.7, 0.55, 0][Math.min(depth, 3)]
+        readonly property real at: stackView.chipAt(index)
+        readonly property real next: stackView.chipAt(index + 1)
         x: root.vertical ? 0 : at
         y: root.vertical ? at : 0
         width: root.vertical ? stackView.width : root.chipLen
         height: root.vertical ? root.chipLen : stackView.height
         z: extra ? -1 : slot
-        opacity: fade + (1 - fade) * stackView.sp
+        // Shown chips stay at full opacity while stacked (each disc is cut out
+        // where the next sits, so translucent tints don't overlap); extra chips
+        // start hidden and fade in as the stack spreads.
+        opacity: extra ? stackView.sp : 1
         scale: 1 - Math.min(depth, 2) * 0.08 * (1 - stackView.sp)
 
         ShaderEffectSource {
@@ -589,33 +602,71 @@ Item {
           // Only the mask; the cell is drawn by `raw` and the fill below.
           visible: false
           layer.enabled: true
+          layer.smooth: true
+          layer.textureSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2))
         }
         ShaderEffectSource {
           anchors.fill: cell
           sourceItem: cell
           opacity: stackView.sp
         }
-        Rectangle {
+        Shape {
+          id: disc
           anchors.centerIn: parent
           width: root.chipDisc
           height: width
-          radius: width / 2
-          color: Colours.m3surfaceContainerHighest
-          border.width: Math.max(1.5, Tk.px(1.5))
-          border.color: Colours.m3surfaceContainer
+          visible: !chip.extra && opacity > 0
           opacity: 1 - stackView.sp
+          // Drawn as a column; a row's chips peek out to the left.
+          rotation: root.vertical ? 0 : -90
+          preferredRendererType: Shape.CurveRenderer
+          // The next chip, in this one's own (scaled) units: how far along it sits and
+          // its radius with the gap. They meet at `along` from this disc's centre.
+          readonly property real r: width / 2
+          readonly property real step: (chip.next - chip.at) / chip.scale
+          readonly property real cutR: r * (1 - Math.max(0, chip.depth - 1) * 0.08 * (1 - stackView.sp)) / chip.scale + Tk.px(2)
+          readonly property real along: step > 0 ? (step * step + r * r - cutR * cutR) / (2 * step) : r
+          readonly property bool cut: chip.depth > 0 && Math.abs(along) < r
+          readonly property real half: cut ? Math.sqrt(r * r - along * along) : 0
+          ShapePath {
+            strokeWidth: -1
+            fillColor: Qt.alpha(Colours.m3secondary, chip.depth === 0 ? 0.26 : chip.depth === 1 ? 0.17 : 0.10)
+            startX: disc.cut ? disc.r - disc.half : 0
+            startY: disc.cut ? disc.r + disc.along : disc.r
+            PathArc { // over the top, clockwise
+              x: disc.cut ? disc.r + disc.half : disc.width
+              y: disc.cut ? disc.r + disc.along : disc.r
+              radiusX: disc.r; radiusY: disc.r
+              useLargeArc: disc.cut && disc.along > 0
+              direction: PathArc.Clockwise
+            }
+            PathArc { // back along the next chip's edge, or round the bottom
+              x: disc.cut ? disc.r - disc.half : 0
+              y: disc.cut ? disc.r + disc.along : disc.r
+              radiusX: disc.cut ? disc.cutR : disc.r; radiusY: radiusX
+              useLargeArc: false
+              direction: disc.cut ? PathArc.Counterclockwise : PathArc.Clockwise
+            }
+          }
         }
-        // The cell's dim icon filled with the status icons' colour (as ColouredIcon).
+        // Only the front chip shows a glyph while stacked; the discs behind it
+        // are plain translucent crescents. Its dim icon (alpha ~0.4-0.6) is filled
+        // with the status icons' colour (as ColouredIcon), supersampled at 2x.
+        // Qt maps threshold t and spread s to [t*(1+s)-s, t*(1+s)], so 1/3 and
+        // 0.5 ramp from 0 to 0.5: transparent stays clear and the body fills.
         Rectangle {
           anchors.fill: cell
+          visible: chip.depth === 0
           color: Colours.m3secondary
           opacity: 1 - stackView.sp
-          layer.enabled: true
+          layer.enabled: visible
+          layer.smooth: true
+          layer.textureSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2))
           layer.effect: MultiEffect {
             maskEnabled: true
             maskSource: cell
-            maskThresholdMin: 0.2
-            maskSpreadAtMin: 0.2
+            maskThresholdMin: 1 / 3
+            maskSpreadAtMin: 0.5
           }
         }
       }

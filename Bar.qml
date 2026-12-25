@@ -49,7 +49,7 @@ Item {
   readonly property bool capsLock: Sys.capsLock
   readonly property bool numLock: Sys.numLock
 
-  readonly property string version: manifest && manifest.version ? manifest.version : "0.73.2"
+  readonly property string version: manifest && manifest.version ? manifest.version : "0.73.3"
 
   signal toggleRequested(string name, string screenName, string arg)
 
@@ -772,9 +772,10 @@ Item {
   readonly property bool blur: Config.o.appearance.transparency.enabled || (Glass.enabled && !Glass.lens)
   readonly property bool toastBlur: Config.o.appearance.transparency.enabled || Glass.enabled
   readonly property real ignoreAlpha: Glass.enabled ? Glass.blurFloor : Math.max(0, Config.o.appearance.transparency.layers - 0.05)
-  // The toasts are a second surface (overlay layer, so a fullscreen window
-  // can't cover them), and they take the same translucent surface colours as
-  // the frame -- so they need the same blur behind them.
+  // The toasts (overlay layer, so a fullscreen window can't cover them) and
+  // hosted Omarchy panels (KeyboardPanel) are separate surfaces that take the
+  // same translucent surface colours as the frame -- so they need the same
+  // blur behind them.
   // Named, so each call replaces the last: Hyprland adds an unnamed Lua rule
   // beside the old ones, and `blur = false` never undid an earlier `true`.
   function applyBlur() {
@@ -782,6 +783,8 @@ Item {
       'hl.layer_rule({ name = "omacale-blur", match = { namespace = "^omacale$" }, blur = ' + (blur ? "true" : "false") +
       ', ignore_alpha = ' + ignoreAlpha.toFixed(2) + ' }); ' +
       'hl.layer_rule({ name = "omacale-blur-toasts", match = { namespace = "^omacale-notifications$" }, blur = ' + (toastBlur ? "true" : "false") +
+      ', ignore_alpha = ' + ignoreAlpha.toFixed(2) + ' }); ' +
+      'hl.layer_rule({ name = "omacale-blur-panels", match = { namespace = "^omarchy-keyboard-panel$" }, blur = ' + (toastBlur ? "true" : "false") +
       ', ignore_alpha = ' + ignoreAlpha.toFixed(2) + ' })'])
   }
   onBlurChanged: applyBlur()
