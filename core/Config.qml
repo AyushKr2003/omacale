@@ -36,12 +36,18 @@ QtObject {
         saveTimer.restart()
     }
   }
-  function defaultOf(key) { return D.get(D.values, key) }
-  // By value: the adapter hands lists back as its own sequences.
+  function defaultOf(key) {
+    const v = D.get(D.values, key)
+    return v && typeof v === "object" ? JSON.parse(JSON.stringify(v)) : v
+  }
+  // By value: the adapter hands lists back as its own sequences; plain objects
+  // (like appearance.tunes) compare by JSON instead of Array.from([]).
   function same(a, b) {
     if (a === b) return true
     if (!a || !b || typeof a !== "object" || typeof b !== "object") return false
-    return JSON.stringify(Array.from(a)) === JSON.stringify(Array.from(b))
+    if (Array.isArray(b) || (typeof a.length === "number" && typeof b.length === "number"))
+      return JSON.stringify(Array.from(a)) === JSON.stringify(Array.from(b))
+    return JSON.stringify(a) === JSON.stringify(b)
   }
   function isDefault(key) { return same(get(key), defaultOf(key)) }
   function reset(key) { set(key, defaultOf(key)) }
@@ -82,6 +88,8 @@ QtObject {
         property bool seedFollowsTheme: true
         property bool omarchySurfaces: false
         property bool pureBlack: false
+        // Theme name -> normalised ColourTune.js tune (replaced whole).
+        property var tunes: ({})
         property real animScale: 1.0
         property real deformScale: 1.0
         property real scrollSpeed: 1.0

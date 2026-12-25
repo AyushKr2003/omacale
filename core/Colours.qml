@@ -8,6 +8,7 @@ import qs.Commons
 import qs.Commons as Commons
 import ".."
 import "ThemeMode.js" as ThemeMode
+import "ColourTune.js" as ColourTune
 
 // Material 3 "tonal spot" scheme, the same scheme Caelestia generates from
 // the wallpaper. Here the seed is the active Omarchy theme's accent, so the
@@ -76,8 +77,23 @@ QtObject {
   }
   // Omarchy pushes theme switches over IPC; re-read colors.toml when the
   // theme's colours move (the seed alone misses it when a custom seed is set).
+  // Suppress any saved tune briefly until themeName catches up, so the
+  // outgoing theme's tune never flashes on the new theme's colours.
+  property bool themePending: false
+  property Timer themePendingTimer: Timer {
+    interval: 200
+    onTriggered: root.themePending = false
+  }
   readonly property string themeKey: String(Commons.Color.accent) + String(Commons.Color.background) + String(Commons.Color.foreground)
-  onThemeKeyChanged: { themeColors.reload(); themeLightMode.reload(); themeRolesFile.reload() }
+  onThemeKeyChanged: {
+    tuneDraft = null
+    themePending = true
+    themePendingTimer.restart()
+    themeColors.reload()
+    themeLightMode.reload()
+    themeRolesFile.reload()
+    themeNameFile.reload()
+  }
 
   // A theme can name its Material roles itself, in an omacale.toml beside its
   // colors.toml (`surfaceContainer = "#0b0d11"`, by the names in `om` below):
@@ -108,13 +124,15 @@ QtObject {
     watchChanges: true
     printErrors: false
     onFileChanged: reload()
-    onLoaded: root.themeName = text().trim()
+    onLoaded: { root.themeName = text().trim(); root.themePending = false; root.themePendingTimer.stop() }
+    onLoadFailed: { root.themePending = false; root.themePendingTimer.stop() }
   }
   function setSeed(value) {
     Config.set("appearance.seed", value)
     Config.set("appearance.seedTheme", value ? themeName : "")
   }
   onThemeNameChanged: {
+    tuneDraft = null
     themeRolesFile.reload()
     const a = Config.o.appearance
     if (themeName && a.seedFollowsTheme && a.seed && a.seedTheme && a.seedTheme !== themeName) setSeed("")
@@ -210,6 +228,80 @@ QtObject {
   function mix(a, b, f) { return Qt.rgba(a.r + (b.r - a.r) * f, a.g + (b.g - a.g) * f, a.b + (b.b - a.b) * f, 1) }
   function lum(c) { return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b }
   function hex(h) { return Qt.rgba(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255, 1) }
+  function byteHex(n) { const v = Math.round(Math.max(0, Math.min(1, n)) * 255); return (v < 16 ? "0" : "") + v.toString(16) }
+  function toHex(c) { return "#" + byteHex(c.r) + byteHex(c.g) + byteHex(c.b) }
+
+  // ------------------------------------------------------- per-theme tune
+  property var tuneDraft: null
+  function tunesMap() {
+    const raw = Config.o.appearance.tunes
+    return (raw && typeof raw === "object" && !Array.isArray(raw)) ? raw : ({})
+  }
+  readonly property var savedTune: {
+    if (!themeName || themePending) return null
+    const map = tunesMap()
+    if (!Object.prototype.hasOwnProperty.call(map, themeName)) return null
+    const entry = map[themeName]
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null
+    return ColourTune.normalise(entry)
+  }
+  readonly property var tune: tuneDraft ? ColourTune.normalise(tuneDraft) : savedTune
+  readonly property var tuneInput: {
+    const raw = themeRaw
+    return {
+      bg: toHex(Commons.Color.popups.background),
+      fg: toHex(Commons.Color.popups.text),
+      accent: toHex(Commons.Color.accent),
+      urgent: toHex(Commons.Color.urgent),
+      magenta: raw.magenta || raw.color5 || "",
+      green: raw.green || raw.color2 || "",
+      light: themeLight
+    }
+  }
+  // Computed once per change, never per role lookup.
+  readonly property var tuned: {
+    if (!omarchy || !tune) return null
+    const raw = ColourTune.roles(tuneInput, tune)
+    const out = {}
+    for (const k in raw) out[k] = hex(raw[k])
+    return out
+  }
+  function copyTunesWithout(name) {
+    const map = tunesMap(), out = {}
+    for (const k in map) {
+      if (!Object.prototype.hasOwnProperty.call(map, k) || k === name) continue
+      const v = map[k]
+      if (v && typeof v === "object" && !Array.isArray(v)) out[k] = ColourTune.normalise(v)
+    }
+    return out
+  }
+  function startTune() {
+    if (!themeName) return
+    const out = copyTunesWithout(themeName)
+    out[themeName] = ColourTune.auto(tuneInput, wallLuminance)
+    tuneDraft = null
+    Config.set("appearance.tunes", out)
+  }
+  function setTune(patch, commit) {
+    if (!themeName) return
+    const base = tune || ColourTune.auto(tuneInput, wallLuminance)
+    const next = ColourTune.normalise(Object.assign({}, base, patch || {}))
+    if (!commit) {
+      tuneDraft = next
+      return
+    }
+    const out = copyTunesWithout(themeName)
+    out[themeName] = next
+    tuneDraft = null
+    Config.set("appearance.tunes", out)
+  }
+  function resetTune() {
+    tuneDraft = null
+    if (!themeName) return
+    const map = tunesMap()
+    if (!Object.prototype.hasOwnProperty.call(map, themeName)) return
+    Config.set("appearance.tunes", copyTunesWithout(themeName))
+  }
   readonly property var om: {
     // The surfaces Omarchy draws its own panels in (the theme's shell.toml
     // [popups]: the theme's background and foreground unless the theme says
@@ -264,7 +356,7 @@ QtObject {
   })
   function role(name, pal, darkTone, lightTone) {
     if (pureBlack && blackSurfaces[name] !== undefined) return grey(blackSurfaces[name])
-    return omarchy ? themeRoles[name] || om[name] : t(pal, darkTone, lightTone)
+    return omarchy ? (tuned ? tuned[name] : themeRoles[name]) || om[name] : t(pal, darkTone, lightTone)
   }
 
   // --------------------------------------------------------------- roles

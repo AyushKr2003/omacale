@@ -127,6 +127,7 @@ RowToggle 1.0 modules/settings/rows/RowToggle.qml
 ScreenScope 1.0 modules/drawers/ScreenScope.qml
 GlassBackdrop 1.0 modules/drawers/GlassBackdrop.qml
 SectionHeader 1.0 components/SectionHeader.qml
+ColourTune 1.0 modules/settings/cards/ColourTune.qml
 SeedPicker 1.0 modules/settings/cards/SeedPicker.qml
 Session 1.0 modules/session/Session.qml
 SleepProbe 1.0 modules/session/SleepProbe.qml

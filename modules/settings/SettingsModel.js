@@ -342,6 +342,9 @@ var subpages = {
         { value: "omarchy", label: "Omarchy" }
       ] },
       { type: "custom", comp: "seeds", when: { key: "appearance.palette", value: "material" } },
+      { type: "custom", comp: "colourTune", when: { key: "appearance.palette", value: "omarchy" }, search: [
+        { type: "colourTune", when: { key: "appearance.palette", value: "omarchy" }, label: "Tune colours", subtext: "Panel darkness, panel tint, accent softness, accent colour, second accent, auto-tune and reset for the active Omarchy theme" }
+      ] },
       { type: "toggle", key: "appearance.seedFollowsTheme", when: { key: "appearance.palette", value: "material" }, label: "Follow theme switches", subtext: "Switching Omarchy theme drops a custom seed picked under another theme" },
       { type: "toggle", key: "appearance.omarchySurfaces", when: { key: "appearance.palette", value: "material" }, label: "Colour Omarchy's menus too", subtext: "Omarchy's own menus, popups, notifications and pickers in these colours (a marked block in ~/.config/omarchy/shell.toml, removed when off). Their accent stays the theme's" },
       { type: "select", key: "appearance.variant", when: { key: "appearance.palette", value: "material" }, label: "Scheme", subtext: "How the palette is built from the seed colour", options: [

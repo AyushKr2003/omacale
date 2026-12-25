@@ -76,7 +76,7 @@ ColumnLayout {
   }
 
   // The cards that join the rows beside them into one rounded group.
-  readonly property var joined: ["seeds", "logoPicker", "shapePicker", "launcherUsage", "screenSelect", "liquidPreset", "motionStyle", "asset", "arrange", "dashboardTabs", "quickToggleList", "widgetList"]
+  readonly property var joined: ["seeds", "colourTune", "logoPicker", "shapePicker", "launcherUsage", "screenSelect", "liquidPreset", "motionStyle", "asset", "arrange", "dashboardTabs", "quickToggleList", "widgetList"]
   function groupable(r) { return !!r && r.type !== "section" && (r.type !== "custom" || joined.indexOf(r.comp) >= 0) }
   // The nearest row that shows, above (-1) or below (1): one left out of the
   // page leaves its neighbours joined, with the group's corners.
@@ -106,7 +106,7 @@ ColumnLayout {
   readonly property var files: ({
     toggle: "rows/RowToggle.qml", stepper: "rows/RowStepper.qml", slider: "rows/RowSlider.qml", select: "rows/RowSelect.qml",
     text: "rows/RowText.qml", nav: "rows/RowNav.qml", section: "../../components/SectionHeader.qml",
-    preview: "cards/StylePreview.qml", liquidPreview: "cards/LiquidPreview.qml", liquidPreset: "cards/LiquidPreset.qml", motionStyle: "cards/MotionStyle.qml", seeds: "cards/SeedPicker.qml", logoPicker: "cards/LogoPicker.qml", keybinds: "cards/KeybindsCard.qml", lock: "cards/LockCard.qml", notifs: "cards/NotifCard.qml", osd: "cards/OsdCard.qml", looknfeel: "cards/LookNFeelCard.qml", about: "cards/AboutCard.qml",
+    preview: "cards/StylePreview.qml", liquidPreview: "cards/LiquidPreview.qml", liquidPreset: "cards/LiquidPreset.qml", motionStyle: "cards/MotionStyle.qml", seeds: "cards/SeedPicker.qml", colourTune: "cards/ColourTune.qml", logoPicker: "cards/LogoPicker.qml", keybinds: "cards/KeybindsCard.qml", lock: "cards/LockCard.qml", notifs: "cards/NotifCard.qml", osd: "cards/OsdCard.qml", looknfeel: "cards/LookNFeelCard.qml", about: "cards/AboutCard.qml",
     network: "pages/NetworkPage.qml", networkDetail: "pages/NetworkDetail.qml",
     bluetooth: "pages/BluetoothPage.qml", btPair: "pages/BtPairing.qml", btDevice: "pages/BtDevice.qml",
     audio: "pages/AudioPage.qml", appVolumes: "pages/AppVolumes.qml",

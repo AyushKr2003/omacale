@@ -232,5 +232,21 @@ test("session style rows match Defaults.js and Config.qml", () => {
   assert.strictEqual(M.whenHolds(sRows.find(r => r.key === "session.extraStyle").when, dialCfg("drawer")), true)
   assert.strictEqual(M.whenHolds(sRows.find(r => r.key === "session.extraStyle").when, dialCfg("dial")), false)
 })
+test("colourTune is on Colours under Palette, searchable, and matches Defaults/Config", () => {
+  const defSrc = fs.readFileSync(path.join(__dirname, "../core/Defaults.js"), "utf8").replace(/^\.pragma.*$/m, "")
+  const dCtx = {}
+  vm.runInNewContext(defSrc + "\nthis.D = { values, get, keysUnder }", dCtx)
+  const cfgSrc = fs.readFileSync(path.join(__dirname, "../core/Config.qml"), "utf8")
+  assert.deepStrictEqual(Object.assign({}, dCtx.D.get(dCtx.D.values, "appearance.tunes")), {})
+  assert.ok(dCtx.D.keysUnder("appearance").includes("appearance.tunes"), "appearance.tunes missing from keysUnder")
+  assert.ok(/property\s+var\s+tunes\s*:/.test(cfgSrc), "missing property var tunes in Config.qml")
+  const cols = M.pageById("colours").rows
+  const ct = cols.find(r => r.comp === "colourTune")
+  assert.ok(ct, "colourTune row missing from Colours page")
+  assert.strictEqual(M.whenHolds(ct.when, k => k === "appearance.palette" ? "omarchy" : "material"), true)
+  assert.strictEqual(M.whenHolds(ct.when, k => k === "appearance.palette" ? "material" : "omarchy"), false)
+  assert.ok(found("tune colours").some(([h, l]) => h === "Wallpaper & style › Colours › Palette" && l === "Tune colours"))
+  assert.ok(found("panel darkness").some(([h, l]) => h === "Wallpaper & style › Colours › Palette" && l === "Tune colours"))
+})
 console.log(failed ? `${failed} failed` : "all passed")
 process.exit(failed ? 1 : 0)

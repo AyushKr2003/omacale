@@ -12,6 +12,7 @@ var values = {
     seedFollowsTheme: true,  // a theme switch drops a seed picked under another theme
     omarchySurfaces: false,  // Material colours on Omarchy's own menus too (a block in ~/.config/omarchy/shell.toml)
     pureBlack: false,        // dark only: panels and drawers pure #000 (cards a hair lighter), to match a black-bezel monitor
+    tunes: {},               // theme name -> ColourTune.js tune (Omarchy palette only)
     animScale: 1.0,
     // Caelestia appearance.deformScale: how much drawers stretch as they
     // move (0 turns the jelly off).
@@ -293,7 +294,7 @@ function keysUnder(prefix) {
   function walk(defs, at) {
     for (var k in defs) {
       var key = at ? at + "." + k : k
-      if (defs[k] && typeof defs[k] === "object" && !Array.isArray(defs[k])) walk(defs[k], key)
+      if (defs[k] && typeof defs[k] === "object" && !Array.isArray(defs[k]) && Object.keys(defs[k]).length > 0) walk(defs[k], key)
       else out.push(key)
     }
   }
