@@ -300,7 +300,7 @@ var pages = [
       { type: "section", text: "Input increments" },
       { type: "stepper", key: "services.volumeStep", label: "Volume step", subtext: "Amount the volume changes per scroll (%)", from: 1, to: 50, step: 1 },
       { type: "section", text: "Lyrics" },
-      { type: "select", key: "services.lyricsBackend", label: "Lyrics backend", subtext: "Auto asks lyrics-api.boidu.dev and LyricsPlus for word-by-word lyrics, falling back to lrclib.net", options: [
+      { type: "select", key: "services.lyricsBackend", label: "Lyrics backend", subtext: "Auto adds word-by-word lyrics, and also sends what is playing to lyrics-api.boidu.dev and LyricsPlus", options: [
         { value: "auto", label: "Auto" },
         { value: "lrclib", label: "LRCLIB only" }
       ] }

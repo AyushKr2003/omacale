@@ -525,7 +525,7 @@ QtObject {
   property string _lyricsKey: ""
   property int _lyricsLength: 0
   readonly property int lyricsLength: player && player.length > 0 && player.length < 36000 ? Math.round(player.length) : 0
-  readonly property string lyricsBackend: Config.o.services.lyricsBackend || "auto"
+  readonly property string lyricsBackend: Config.o.services.lyricsBackend || "lrclib"
   readonly property string lyricsKey: player && (Config.o.dashboard.lyrics || Config.o.background.desktopLyrics.enabled) ? (player.trackArtist + "\u0001" + player.trackTitle) : ""
   onLyricsKeyChanged: lyricsDebounce.restart()
   // Browsers often publish the title before the real length (or keep the old track's).

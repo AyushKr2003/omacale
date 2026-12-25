@@ -2,6 +2,11 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.76.1 - 2026-12-25
+
+### Changed
+- **lyrics**: only lrclib.net is asked by default. Word-by-word lyrics, which also ask lyrics-api.boidu.dev and LyricsPlus, are turned on with Settings › Services › Lyrics backend › Auto
+
 ## 0.76.0 - 2026-12-25
 
 ### Added

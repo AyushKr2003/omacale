@@ -621,7 +621,7 @@ QtObject {
         property int volumeStep: 5
         property int brightnessStep: 5
         property int visualiserBars: 60
-        property string lyricsBackend: "auto"
+        property string lyricsBackend: "lrclib"
       }
       property JsonObject liquid: JsonObject {
         property bool enabled: false
