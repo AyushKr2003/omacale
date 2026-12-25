@@ -198,6 +198,7 @@ LockFetch 1.0 modules/lock/LockFetch.qml
 LockMedia 1.0 modules/lock/LockMedia.qml
 LockResources 1.0 modules/lock/LockResources.qml
 LockNotifs 1.0 modules/lock/LockNotifs.qml
+LockDinoGame 1.0 modules/lock/DinoGame.qml
 LockCard 1.0 modules/settings/cards/LockCard.qml
 NotifCard 1.0 modules/settings/cards/NotifCard.qml
 OsdCard 1.0 modules/settings/cards/OsdCard.qml

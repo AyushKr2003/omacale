@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Services.Mpris
 import ".."
+import "../core/WeatherMath.js" as WM
 
 // System probes shared by the bar and drawers (network, resources, uptime,
 // weather). Polling only runs while something visible asks for it.
@@ -300,6 +301,10 @@ QtObject {
       if (h) parts.push(h + (h === 1 ? " hour" : " hours"))
       if (!d && m) parts.push(m + (m === 1 ? " minute" : " minutes"))
       root.uptime = parts.join(", ") || "just now"
+      // Every IANA timezone offset is a multiple of 15 min, so stepping by
+      // 900s keeps hourlyForecast on the location's current hour without a new timer.
+      const q = Math.floor(Date.now() / 900000)
+      if (q !== root._nowQuarter) root._nowQuarter = q
     }
   }
 
@@ -319,6 +324,10 @@ QtObject {
   readonly property string sunset: fmtTime(sunsetIso)
   property var forecast: []
   property var hourly: []
+  property var weatherUtcOffset: null
+  property string weatherCurrentTime: ""
+  property int _nowQuarter: Math.floor(Date.now() / 900000)
+  readonly property var hourlyForecast: WM.upcomingHours(hourly, _nowQuarter * 900000, weatherUtcOffset, weatherCurrentTime)
   readonly property string weatherLocation: Config.o.general.weatherLocation
   readonly property bool imperial: Config.o.general.units === "imperial"
   readonly property var wmoIcons: ({
@@ -363,6 +372,9 @@ QtObject {
           root.weatherDesc = root.wmoText[String(c.weather_code)] || "Unknown"
           root.forecast = j.daily
           root.hourly = j.hourly || []
+          root.weatherUtcOffset = typeof j.utcOffset === "number" ? j.utcOffset : null
+          root.weatherCurrentTime = c && c.time ? String(c.time) : ""
+          root._nowQuarter = Math.floor(Date.now() / 900000)
           if (j.daily.length) { root.sunriseIso = j.daily[0].sunrise || ""; root.sunsetIso = j.daily[0].sunset || "" }
         } catch (e) {}
       }

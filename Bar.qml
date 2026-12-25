@@ -49,7 +49,7 @@ Item {
   readonly property bool capsLock: Sys.capsLock
   readonly property bool numLock: Sys.numLock
 
-  readonly property string version: manifest && manifest.version ? manifest.version : "0.74.0"
+  readonly property string version: manifest && manifest.version ? manifest.version : "0.75.0"
 
   signal toggleRequested(string name, string screenName, string arg)
 
@@ -552,10 +552,6 @@ Item {
     }
   }
 
-  // Bundled fonts (Caelestia's Google Sans Flex and Rubik).
-  FontLoader { source: Qt.resolvedUrl("assets/fonts/GoogleSansFlex.ttf") }
-  FontLoader { source: Qt.resolvedUrl("assets/fonts/Rubik.ttf") }
-  FontLoader { source: Qt.resolvedUrl("assets/fonts/TitanOne.ttf") }
   // The icon font is a system package; say so when it is missing (#38).
   IconFontCheck {}
 

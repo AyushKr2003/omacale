@@ -16,6 +16,30 @@ function parts(time) {
 
 function hourOf(e) { const p = e && parts(e.time); return p ? p.h : -1 }
 
+// Comparable key for local "YYYY-MM-DDTHH:00" strings without host TZ rules.
+function hourKey(p) { return Date.UTC(p.y, p.m - 1, p.d, p.h) }
+
+// Entries from the location's current hour onward (keeping the hour under way
+// as "Now"). Uses Open-Meteo's utc_offset_seconds with UTC nowMs; falls back
+// to fallbackLocalTime (e.g. current.time) when an older payload lacks it.
+function upcomingHours(entries, nowMs, utcOffsetSeconds, fallbackLocalTime) {
+  if (!entries || !entries.length) return []
+  let cut = null
+  if (typeof utcOffsetSeconds === "number" && isFinite(utcOffsetSeconds)
+      && typeof nowMs === "number" && isFinite(nowMs)) {
+    const d = new Date(nowMs + utcOffsetSeconds * 1000)
+    cut = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours())
+  } else {
+    const p = parts(fallbackLocalTime)
+    if (p) cut = hourKey(p)
+  }
+  return entries.filter(e => {
+    const p = e && parts(e.time)
+    if (!p) return false
+    return cut === null || hourKey(p) >= cut
+  })
+}
+
 function formatHour(h, h12) {
   if (h12) return (h % 12 === 0 ? 12 : h % 12) + (h >= 12 ? "PM" : "AM")
   return String(h).padStart(2, "0") + ":00"

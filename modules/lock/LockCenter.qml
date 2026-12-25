@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import "../.."
+import "../../components/shapes/ShapeGeom.js" as ShapeGeom
 
 // The middle column of the lock card (Caelestia modules/lock/Center.qml and
 // its center/ components): the split clock, the date, the profile picture,
@@ -134,20 +135,24 @@ ColumnLayout {
   }
 
   // ---------------------------------------------------- profile picture
-  // Caelestia center/ProfilePic.qml: ~/.face in a clam-shell shape, or a
-  // person icon on the same shape when there is no picture.
+  // The fork's center/ProfilePic.qml: ~/.face in lock.profilePicShape (default
+  // clamShell), or a person icon on the same shape when there is no picture.
   Item {
     id: profile
+
+    readonly property string wantedShape: Config.o.lock.profilePicShape || "clamShell"
+    readonly property string shapeName: ShapeGeom.hasShape(wantedShape) ? wantedShape : "clamShell"
 
     Layout.alignment: Qt.AlignHCenter
     Layout.topMargin: Tk.spacing.extraExtraLarge * root.centerScale
     Layout.bottomMargin: Tk.spacing.extraLarge * root.centerScale
 
     implicitWidth: Math.round(root.centerWidth * 0.7)
-    // Caelestia sizes the item to the clam shell's path bounds, not to its
-    // square radius box; reserving the full width here pushed the lock's
-    // centre column past the card and squeezed the right-hand column out.
+    // The fork sizes the item to the shape's path bounds, not to its square
+    // radius box; reserving the full width here pushed the lock's centre
+    // column past the card and squeezed the right-hand column out.
     implicitHeight: {
+      void(shape.height)
       const h = shape.pathBounds().height
       return h > 0 ? h : implicitWidth
     }
@@ -157,12 +162,12 @@ ColumnLayout {
 
       anchors.centerIn: parent
       implicitSize: profile.implicitWidth
-      shape: "clamShell"
+      shape: profile.shapeName
       color: Colours.m3surfaceContainerHighest
     }
 
     // The mask is the full square MShape, not the shorter profile item:
-    // size the picture layer to the shape or the clam outline stretches.
+    // size the picture layer to the shape or the outline stretches.
     Item {
       anchors.centerIn: parent
       width: shape.width

@@ -1,14 +1,13 @@
 import QtQuick
 import QtQuick.Layouts
 import "../.."
+import "../../core/WeatherMath.js" as WM
 
-// The weather card at the top left of the lock (Caelestia lock/WeatherInfo.qml
+// The weather card at the top left of the lock (the fork's lock/WeatherInfo.qml
 // with its weather/BriefInfo.qml and weather/Forecast.qml). Conditions, the
 // temperature and the icon always; feels-like and today's high/low on a taller
-// screen; the daily forecast only on a very tall one, as Caelestia does.
-//
-// Omacale's forecast is Open-Meteo's daily one (Sys.forecast), not Caelestia's
-// hourly, so the row reads as days.
+// screen; the hourly forecast only on a very tall one (falling back to the
+// daily row when an old cached answer lacks hourly entries).
 Rectangle {
   id: root
 
@@ -16,6 +15,7 @@ Rectangle {
 
   readonly property bool showDetails: rootHeight > Tk.sizes.lockWeatherDetailsHeight
   readonly property bool showForecast: rootHeight >= Tk.sizes.lockForecastHeight
+  readonly property bool hasHourly: Sys.hourlyForecast.length > 0
 
   implicitHeight: {
     const base = brief.implicitHeight + Tk.padding.extraLarge
@@ -23,7 +23,7 @@ Rectangle {
       return base + Tk.spacing.largeIncreased + forecast.implicitHeight + Tk.padding.large * 2
     return base + Tk.padding.extraLarge
   }
-  radius: Tk.rounding.extraExtraLarge
+  radius: Tk.rounding.extraLarge
   color: Colours.m3surfaceContainer
 
   // Whether the lock surface holding this card is on screen (LockUi.onScreen).
@@ -117,7 +117,7 @@ Rectangle {
     sourceComponent: Rectangle {
       color: Colours.layer(Colours.palette.m3surfaceContainerHigh, 2)
       radius: Tk.rounding.extraLargeIncreased
-      implicitHeight: header.implicitHeight + Tk.spacing.medium + days.implicitHeight + Tk.padding.largeIncreased * 2
+      implicitHeight: header.implicitHeight + Tk.spacing.medium + items.implicitHeight + Tk.padding.largeIncreased * 2
 
       RowLayout {
         id: header
@@ -129,20 +129,21 @@ Rectangle {
         spacing: Tk.spacing.small
 
         MIcon {
-          text: "calendar_month"
+          Layout.topMargin: Math.round(size * 0.12)
+          text: root.hasHourly ? "schedule" : "calendar_month"
           size: Tk.iconSize.medium
           weight: Font.Medium
         }
 
         MText {
-          text: "Forecast"
+          text: root.hasHourly ? "Hourly forecast" : "Forecast"
           font.pointSize: Tk.title.medium
           weight: Font.Medium
         }
       }
 
       RowLayout {
-        id: days
+        id: items
 
         anchors.left: parent.left
         anchors.right: parent.right
@@ -153,13 +154,17 @@ Rectangle {
         spacing: Tk.spacing.small
 
         Repeater {
-          model: Math.max(0, Math.min(Math.floor((days.width + days.spacing) / (Tk.sizes.lockForecastItemWidth + days.spacing)), Sys.forecast.length))
+          model: {
+            const list = root.hasHourly ? Sys.hourlyForecast : Sys.forecast
+            return Math.max(0, Math.min(Math.floor((items.width + items.spacing) / (Tk.sizes.lockForecastItemWidth + items.spacing)), list.length))
+          }
 
           ColumnLayout {
-            id: day
+            id: slot
 
             required property int index
-            readonly property var cond: Sys.forecast[index]
+            readonly property bool hourly: root.hasHourly
+            readonly property var cond: (hourly ? Sys.hourlyForecast : Sys.forecast)[index]
 
             Layout.fillWidth: true
             spacing: Tk.spacing.extraSmall
@@ -168,14 +173,14 @@ Rectangle {
               Layout.alignment: Qt.AlignHCenter
               implicitSize: temp.implicitHeight + Tk.padding.medium * 2
               shape: "cookie4"
-              color: Qt.alpha(Colours.m3primary, day.index === 0 ? 1 : 0)
+              color: Qt.alpha(Colours.m3primary, slot.index === 0 ? 1 : 0)
 
               MText {
                 id: temp
 
                 anchors.centerIn: parent
-                text: Sys.fmtTemp(day.cond.max).replace(/°[CF]$/, "°")
-                color: day.index === 0 ? Colours.m3onPrimary : Colours.m3onSurface
+                text: slot.cond ? Sys.fmtTemp(slot.hourly ? slot.cond.temp : slot.cond.max).replace(/°[CF]$/, "°") : "--°"
+                color: slot.index === 0 ? Colours.m3onPrimary : Colours.m3onSurface
                 font.pointSize: Tk.title.medium
                 weight: Font.Medium
               }
@@ -183,15 +188,28 @@ Rectangle {
 
             MIcon {
               Layout.alignment: Qt.AlignHCenter
-              text: Sys.weatherIconFor(day.cond.code, 1)
+              text: slot.cond ? Sys.weatherIconFor(slot.cond.code, slot.hourly ? slot.cond.day : 1) : "cloud"
               color: Colours.m3secondary
               size: Tk.iconSize.large
             }
 
             MText {
+              Layout.alignment: Qt.AlignHCenter
+              visible: slot.hourly
+              text: `${Math.round(WM.rainOf(slot.cond))}%`
+              color: Colours.m3primary
+            }
+
+            MText {
               Layout.topMargin: Tk.spacing.extraSmall
               Layout.alignment: Qt.AlignHCenter
-              text: day.index === 0 ? "Today" : Qt.formatDateTime(new Date(day.cond.date + "T12:00:00"), "ddd")
+              text: {
+                if (!slot.cond)
+                  return ""
+                if (slot.hourly)
+                  return slot.index === 0 ? "Now" : WM.formatHour(WM.hourOf(slot.cond), Sys.h12)
+                return slot.index === 0 ? "Today" : Qt.formatDateTime(new Date(slot.cond.date + "T12:00:00"), "ddd")
+              }
               color: Colours.m3onSurfaceVariant
               font.pointSize: Tk.body.medium
             }

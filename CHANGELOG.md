@@ -2,6 +2,19 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.75.0 - 2026-12-25
+
+### Added
+- **lock**: with no notifications to show, Caelestia's dino picture; click it to play. Space and the up and down arrows play while the password is empty, any other key goes to the password as always
+- **lock**: Settings › Lock screen › Profile picture shape
+- **lock**: the forecast on tall screens reads by the hour
+
+### Changed
+- **lock**: the weather card's corners match the other cards
+
+### Fixed
+- small text could draw as gibberish until the next restart ("Lsk ljai" for "Num lock"): the bundled fonts now load before any text is laid out
+
 ## 0.74.0 - 2026-12-25
 
 ### Added

@@ -1,7 +1,7 @@
 // node tests/test-shapes.js -- the Material shapes in components/shapes/ShapeGeom.js.
 const fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert")
 const src = fs.readFileSync(path.join(__dirname, "../components/shapes/ShapeGeom.js"), "utf8").replace(".pragma library", "")
-const S = vm.runInNewContext(src + "\n;({ radii, outline, CORNERS })", { Math, Infinity })
+const S = vm.runInNewContext(src + "\n;({ radii, outline, hasShape, CORNERS })", { Math, Infinity })
 const names = Object.keys(S.CORNERS)
 const N = 360
 const close = (a, b, e, m) => assert(Math.abs(a - b) <= e, m + ": " + a + " is not " + b)
@@ -49,4 +49,10 @@ assert(at("pill", 315) > 1.05 && at("pill", 45) < 0.88, "pill leans right: " + a
 assert(at("heart", 270) < at("heart", 300), "heart's dent")
 assert(at("clamShell", 90) < 0.85, "clam shell is flat")
 assert.strictEqual(S.radii("nonsense", 8).join(), "1,1,1,1,1,1,1,1")
+assert.strictEqual(S.hasShape("clamShell"), true)
+assert.strictEqual(S.hasShape("circle"), true)
+assert.strictEqual(S.hasShape("nonsense"), false)
+assert.strictEqual(S.hasShape("__proto__"), false)
+assert.strictEqual(S.hasShape(""), false)
+assert.strictEqual(S.hasShape(null), false)
 console.log("ok: " + names.length + " shapes")

@@ -69,6 +69,9 @@ PanelWindow {
     property bool fingerprintRejected: false
     property int failedAttempts: 0
     property string failureMessage: ""
+    property bool dinoActive: false
+    property var dinoModel: null
+    property int dinoRev: 0
     function wake() {
       if (root.following)
         root.ui.wake()
@@ -76,6 +79,22 @@ PanelWindow {
     function submit() {
       if (root.following)
         root.ui.submit()
+    }
+    function setDinoActive(on) {
+      if (root.following)
+        root.ui.setDinoActive(on)
+    }
+    function dinoJump() {
+      if (root.following)
+        root.ui.dinoJump()
+    }
+    function dinoDuck(on) {
+      if (root.following)
+        root.ui.dinoDuck(on)
+    }
+    function setDinoWidth(w) {
+      if (root.following)
+        root.ui.setDinoWidth(w)
     }
   }
 
@@ -92,6 +111,9 @@ PanelWindow {
   Mirror { property: "fingerprint"; value: root.ui ? root.ui.fingerprint : false }
   Mirror { property: "failedAttempts"; value: root.ui ? root.ui.failedAttempts : 0 }
   Mirror { property: "failureMessage"; value: root.ui ? root.ui.failureMessage : "" }
+  Mirror { property: "dinoActive"; value: root.ui ? root.ui.dinoActive : false }
+  Mirror { property: "dinoModel"; value: root.ui ? root.ui.dinoModel : null }
+  Mirror { property: "dinoRev"; value: root.ui ? root.ui.dinoRev : 0 }
 
   Connections {
     target: root.following ? root.ui : null

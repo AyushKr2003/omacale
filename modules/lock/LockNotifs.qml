@@ -1,16 +1,23 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
+import QtQuick.Window
 import "../.."
 
-// The notification dock on the lock (Caelestia lock/NotifDock.qml): the count
+// The notification dock on the lock (the fork's lock/NotifDock.qml): the count
 // over a list of the same grouped cards the sidebar shows. Settings › Panels
 // › Lock screen can hide the contents ("Unlock for notifications") for a lock
-// screen that gives nothing away while it is showing.
+// screen that gives nothing away while it is showing. Clicking the empty-state
+// dino picture starts LockDinoGame when the surface takes input.
 ColumnLayout {
   id: root
 
+  property var lock: null
+
   readonly property bool hidden: Config.o.lock.hideNotifs
   readonly property var groups: NotifService.groups
+  readonly property bool gameActive: !!root.lock && root.lock.dinoActive === true
+  readonly property bool canPlay: !!root.lock && root.lock.onScreen && root.lock.inputEnabled && !root.lock.authenticating
 
   spacing: Tk.spacing.medium
 
@@ -25,18 +32,20 @@ ColumnLayout {
   }
 
   Item {
+    id: clipRect
+
     Layout.fillWidth: true
     Layout.fillHeight: true
     clip: true
 
-    // Caelestia's empty state, with Omacale's own wording from the sidebar.
-    ColumnLayout {
+    // The fork's empty state: dino picture coloured outlineVariant, clickable
+    // to start the game while the lock accepts input.
+    Loader {
+      z: 1
       anchors.centerIn: parent
-      width: parent.width
-
-      opacity: root.hidden || root.groups.length === 0 ? 1 : 0
-      visible: opacity > 0
-      spacing: Tk.spacing.largeIncreased
+      active: opacity > 0
+      enabled: !root.gameActive
+      opacity: (root.hidden || root.groups.length === 0) && !root.gameActive ? 1 : 0
 
       Behavior on opacity {
         Anim {
@@ -44,20 +53,46 @@ ColumnLayout {
         }
       }
 
-      MIcon {
-        Layout.alignment: Qt.AlignHCenter
-        text: root.hidden ? "lock" : "notifications_off"
-        color: Colours.m3outlineVariant
-        size: Tk.iconSize.extraLarge * 2
-      }
+      sourceComponent: ColumnLayout {
+        spacing: Tk.spacing.largeIncreased
 
-      MText {
-        Layout.alignment: Qt.AlignHCenter
-        text: root.hidden ? "Unlock for notifications" : "All up to date!"
-        color: Colours.m3outlineVariant
-        font.family: Tk.mono
-        font.pointSize: Tk.body.large
-        weight: Font.Medium
+        Item {
+          Layout.alignment: Qt.AlignHCenter
+          implicitWidth: dino.implicitWidth
+          implicitHeight: dino.implicitHeight
+
+          Image {
+            id: dino
+            anchors.fill: parent
+            source: Qt.resolvedUrl("../../assets/dino.png")
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+            sourceSize.width: Math.max(1, Math.round(clipRect.width * 0.8 * Screen.devicePixelRatio))
+
+            layer.enabled: true
+            layer.effect: MultiEffect {
+              colorization: 1
+              brightness: 1
+              colorizationColor: Colours.m3outlineVariant
+            }
+          }
+
+          MouseArea {
+            anchors.fill: parent
+            enabled: root.canPlay
+            cursorShape: root.canPlay ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: if (root.lock) root.lock.setDinoActive(true)
+          }
+        }
+
+        MText {
+          Layout.alignment: Qt.AlignHCenter
+          text: root.hidden ? "Unlock for notifications" : "No notifications"
+          color: Colours.m3outlineVariant
+          font.family: Tk.mono
+          font.pointSize: Tk.body.large
+          weight: Font.Medium
+        }
       }
     }
 
@@ -65,7 +100,7 @@ ColumnLayout {
       id: list
 
       anchors.fill: parent
-      visible: !root.hidden
+      visible: !root.hidden && !root.gameActive
       spacing: Tk.spacing.small
       clip: true
 
@@ -118,6 +153,18 @@ ColumnLayout {
         Anim {
           property: "y"
         }
+      }
+    }
+
+    Loader {
+      z: 2
+      anchors.fill: parent
+      active: root.gameActive
+      visible: active
+
+      sourceComponent: LockDinoGame {
+        lock: root.lock
+        onExit: if (root.lock) root.lock.setDinoActive(false)
       }
     }
   }

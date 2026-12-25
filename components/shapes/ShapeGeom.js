@@ -177,6 +177,9 @@ function outline(name) {
 
 // ------------------------------------------------------------ distances
 const cache = {}
+function hasShape(name) {
+  return typeof name === "string" && Object.prototype.hasOwnProperty.call(CORNERS, name)
+}
 // The outline's distance from the centre at `samples` even angles from 0
 // (right) clockwise, 1 being half the item. Every shape here is one a ray
 // from the centre leaves only once.

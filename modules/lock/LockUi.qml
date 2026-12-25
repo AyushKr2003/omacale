@@ -4,6 +4,7 @@ import QtQuick.Window
 import Quickshell
 import Quickshell.Wayland
 import "../.."
+import "../../core/DinoModel.js" as Dino
 
 // Omacale's lock screen — a port of Caelestia's modules/lock/LockSurface.qml.
 //
@@ -53,8 +54,71 @@ Item {
 
   // A lock that comes back from a blanked screen, or a second monitor's
   // surface taking focus, must still type into the field.
-  onInputEnabledChanged: if (inputEnabled)
-    Qt.callLater(() => keys.forceActiveFocus())
+  onInputEnabledChanged: {
+    if (inputEnabled)
+      Qt.callLater(() => keys.forceActiveFocus())
+    else
+      setDinoActive(false)
+  }
+
+  // ------------------------------------------------------------- dino game
+  // Owned here rather than in LockNotifs so the key handler keeps focus,
+  // nothing ticks while idle, and the LockUnlockFx overlay mirror renders
+  // the exact same state.
+  property bool dinoActive: false
+  property var dinoModel: null
+  property int dinoRev: 0
+  property real dinoWidth: Tk.px(300)
+  readonly property bool dinoPlaying: { void(dinoRev); return dinoActive && !!dinoModel && dinoModel.state === "playing" }
+  readonly property bool lockNotifsEnabled: Config.o.lock.notifs
+  readonly property bool lockNotifsVisible: lockNotifsEnabled && !Config.o.lock.hideNotifs && NotifService.groups.length > 0
+
+  onOnScreenChanged: if (!onScreen) setDinoActive(false)
+  onAuthenticatingChanged: if (authenticating) setDinoActive(false)
+  onPasswordChanged: if (password.length > 0 && dinoActive) setDinoActive(false)
+  onLockNotifsVisibleChanged: if (lockNotifsVisible && dinoActive) setDinoActive(false)
+  onLockNotifsEnabledChanged: if (!lockNotifsEnabled && dinoActive) setDinoActive(false)
+
+  function setDinoActive(on) {
+    if (on) {
+      if (!onScreen || !inputEnabled || authenticating || !lockNotifsEnabled || lockNotifsVisible || password.length > 0)
+        return
+      if (!dinoModel)
+        dinoModel = Dino.create()
+      dinoActive = true
+      dinoRev++
+    } else if (dinoActive || dinoModel) {
+      dinoActive = false
+      dinoModel = null
+      dinoRev++
+    }
+  }
+  function dinoJump() {
+    if (!dinoActive || !dinoModel)
+      return
+    Dino.jump(dinoModel)
+    dinoRev++
+  }
+  function dinoDuck(on) {
+    if (!dinoActive || !dinoModel)
+      return
+    Dino.duck(dinoModel, on)
+    dinoRev++
+  }
+  function setDinoWidth(w) {
+    if (w > 0)
+      dinoWidth = w
+  }
+
+  FrameAnimation {
+    running: root.dinoActive && root.dinoPlaying && root.onScreen && root.inputEnabled
+    onTriggered: {
+      if (!root.dinoModel)
+        return
+      Dino.step(root.dinoModel, frameTime, root.dinoWidth, Math.random)
+      root.dinoRev++
+    }
+  }
 
   // Both preview (`omarchy-shell lock preview`) and the real surface measure
   // from the window, which is the screen either way.
@@ -280,18 +344,55 @@ Item {
       if (!root.inputEnabled || root.authenticating)
         return
 
-      if (event.key === Qt.Key_Enter || event.key === Qt.Key_Return)
+      // While the dino game runs on an empty password field, only Space, Up
+      // and Down drive it; Escape leaves it; any other printable key leaves
+      // it and types into the password as usual.
+      if (root.dinoActive) {
+        if (event.key === Qt.Key_Escape) {
+          root.setDinoActive(false)
+          event.accepted = true
+          return
+        }
+        const plainMod = !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
+        if (root.password.length === 0 && plainMod) {
+          if (event.key === Qt.Key_Space || event.key === Qt.Key_Up) {
+            if (root.dinoPlaying || !event.isAutoRepeat)
+              root.dinoJump()
+            event.accepted = true
+            return
+          }
+          if (event.key === Qt.Key_Down) {
+            root.dinoDuck(true)
+            event.accepted = true
+            return
+          }
+        }
+      }
+
+      if (event.key === Qt.Key_Enter || event.key === Qt.Key_Return) {
+        if (root.dinoActive)
+          root.setDinoActive(false)
         root.submit()
-      else if (event.key === Qt.Key_Escape)
+      } else if (event.key === Qt.Key_Escape) {
         root.erase(true)
-      else if (event.key === Qt.Key_Backspace)
+      } else if (event.key === Qt.Key_Backspace) {
         root.erase(event.modifiers & Qt.ControlModifier)
-      else if (event.key === Qt.Key_U && (event.modifiers & Qt.ControlModifier))
+      } else if (event.key === Qt.Key_U && (event.modifiers & Qt.ControlModifier)) {
         root.erase(true)
-      else if (/^[^\x00-\x1F\x7F-\x9F]+$/.test(event.text))
+      } else if (/^[^\x00-\x1F\x7F-\x9F]+$/.test(event.text)) {
+        if (root.dinoActive)
+          root.setDinoActive(false)
         root.type(event.text)
+      }
 
       event.accepted = true
+    }
+
+    Keys.onReleased: event => {
+      if (root.dinoActive && !event.isAutoRepeat && event.key === Qt.Key_Down) {
+        root.dinoDuck(false)
+        event.accepted = true
+      }
     }
   }
 
@@ -326,6 +427,7 @@ Item {
       passwordSent = false
       LockFx.arm(screenName, root)
     } else {
+      setDinoActive(false)
       if (onScreen && !inputEnabled)
         LockFx.unlock(screenName)
       else

@@ -1100,6 +1100,20 @@ var subpages = {
         { value: "0", label: "Never" }
       ] },
       { type: "section", text: "Appearance" },
+      { type: "select", key: "lock.profilePicShape", when: { key: "lock.enabled", value: true }, label: "Profile picture shape", subtext: "Choose the shape of the profile picture on the lock screen", options: [
+        { value: "circle", label: "Circle" },
+        { value: "square", label: "Square" },
+        { value: "pill", label: "Pill" },
+        { value: "diamond", label: "Diamond" },
+        { value: "clamShell", label: "Clam Shell" },
+        { value: "pentagon", label: "Pentagon" },
+        { value: "gem", label: "Gem" },
+        { value: "cookie4", label: "Cookie 4-Sided" },
+        { value: "cookie6", label: "Cookie 6-Sided" },
+        { value: "cookie7", label: "Cookie 7-Sided" },
+        { value: "cookie9", label: "Cookie 9-Sided" },
+        { value: "cookie12", label: "Cookie 12-Sided" }
+      ] },
       { type: "toggle", key: "lock.useWallpaper", when: { key: "lock.enabled", value: true }, label: "Use the wallpaper", subtext: "Show the wallpaper behind the lock instead of a blurred copy of the screen" },
       { type: "toggle", key: "lock.blur", when: { key: "lock.enabled", value: true }, label: "Blur the wallpaper", subtext: "Blur the wallpaper behind the lock card; the screen copy is always blurred" },
       { type: "toggle", key: "lock.recolourLogo", when: { key: "lock.enabled", value: true }, label: "Recolour the logo", subtext: "Tint the fetch card's logo with the scheme" }

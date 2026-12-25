@@ -78,7 +78,14 @@ QtObject {
     readonly property int extraExtraLarge: tk.even(48, tk.padScale)
   }
 
-  // Families (bundled fonts are loaded by Bar.qml).
+  // Families. The bundled ones are loaded here, so they exist before anything
+  // can ask for them by name: text laid out while Google Sans Flex was still
+  // missing kept the fallback font's glyph numbers and drew as gibberish.
+  readonly property list<QtObject> bundledFonts: [
+    FontLoader { source: Qt.resolvedUrl("../assets/fonts/GoogleSansFlex.ttf") },
+    FontLoader { source: Qt.resolvedUrl("../assets/fonts/Rubik.ttf") },
+    FontLoader { source: Qt.resolvedUrl("../assets/fonts/TitanOne.ttf") }
+  ]
   readonly property string sans: "Google Sans Flex"
   readonly property string clock: "Rubik"
   // The cookie clock's digits, the fork's.

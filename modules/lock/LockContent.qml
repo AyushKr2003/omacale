@@ -79,6 +79,7 @@ RowLayout {
       LockNotifs {
         anchors.fill: parent
         anchors.margins: Tk.padding.large
+        lock: root.lock
       }
     }
 

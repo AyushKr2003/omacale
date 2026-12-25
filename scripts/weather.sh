@@ -38,6 +38,7 @@ w=$(curl -gfsS --max-time 10 "https://api.open-meteo.com/v1/forecast?latitude=$l
 
 jq -c --arg city "$city" --arg units "$units" '{
   city: $city, units: $units,
+  utcOffset: .utc_offset_seconds, timezone: .timezone,
   current: .current,
   daily: [range(0; (.daily.time | length)) as $i | {
     date: .daily.time[$i], code: .daily.weather_code[$i],
