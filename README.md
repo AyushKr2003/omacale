@@ -6,11 +6,7 @@ A [Caelestia](https://github.com/caelestia-dots/shell)-style desktop shell for [
 
 ![Omacale preview](preview.webp)
 
-Theme in the picture: [Thought](https://github.com/AyushKr2003/omarchy-thought-theme). To install it:
-
-```bash
-omarchy theme install https://github.com/AyushKr2003/omarchy-thought-theme
-```
+Theme in the picture: [Thought](https://github.com/AyushKr2003/omarchy-thought-theme).
 
 - One Omarchy bar plugin (`omacale.bar`)
 - Runs inside Omarchy's shell: no daemon, no build step
