@@ -120,9 +120,14 @@ Item {
 
     anchors.centerIn: parent
     text: "lock"
-    size: Tk.iconSize.extraLarge * 4
+    // Rounded once, after the 4x: the rounded token times 4 drifts from the
+    // UI scale (132 for 129.6 at 90%).
+    size: Tk.iconPt(36 * 4)
     weight: Font.Bold
     rotation: 180
+    // Omacale: it grows and shrinks with the card. Caelestia's keeps one size
+    // while the card closes round it, which looks detached.
+    scale: Math.min(root.implicitWidth, root.implicitHeight) / root.size
   }
 
   LockContent {
