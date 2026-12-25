@@ -1651,7 +1651,7 @@ Scope {
               if (scope.popout !== "traymenu" || scope.trayItem !== p.item) { scope.trayItem = p.item; scope.popout = ""; scope.popout = "traymenu" }
             } else scope.popout = p.name
             scope.popoutCenter = p.center
-          } else if (scope.popout !== "traymenu") scope.popout = ""
+          } else scope.popout = ""
         } else if (!inPopout(x, y)) {
           // Off the bar and out of the popout: the tray menu goes too, so a
           // compact tray doesn't stay open behind it.
@@ -1661,14 +1661,15 @@ Scope {
 
       // The pointer leaving the bar is invisible here: the window's input
       // mask means no event arrives, and Qt keeps hover state (containsMouse
-      // never goes false). While a group or the notch is open -- and only
-      // then -- ask
-      // Hyprland where the cursor is; Quickshell has no cursor API.
+      // never goes false). While a group, the tray menu (whose group folds
+      // while the pointer is in the menu) or the notch is open -- and only
+      // then -- ask Hyprland where the cursor is; Quickshell has no cursor API.
+      readonly property bool pointerWatched: bar.pointerWatched || scope.popout === "traymenu"
       Timer {
         id: pointerPoll
         interval: 350
         repeat: true
-        running: bar.pointerWatched || notch.expanded
+        running: interactions.pointerWatched || notch.expanded
         onTriggered: if (!cursorProc.running) cursorProc.running = true
       }
       Process {
@@ -1681,7 +1682,7 @@ Scope {
             const gx = Number(p[0]), gy = Number(p[1])
             if (!isFinite(gx) || !isFinite(gy)) return
             const lx = gx - scope.screen.x, ly = gy - scope.screen.y
-            if (bar.pointerWatched) interactions.updatePointer(lx, ly)
+            if (interactions.pointerWatched) interactions.updatePointer(lx, ly)
             interactions.updateNotch(lx, ly)
           }
         }

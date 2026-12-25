@@ -2,6 +2,11 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.73.1 - 2026-12-25
+
+### Fixed
+- **bar**: a tray menu closes when the pointer moves on to another bar item
+
 ## 0.73.0 - 2026-12-25
 
 ### Added

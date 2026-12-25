@@ -175,7 +175,7 @@ Rectangle {
     if (bar.cfg.popouts.tray && visible && (!compact || expanded) && t >= 0 && t <= bar.alen(trayCol)) {
       for (let i = 0; i < trayRep.count; i++) {
         const it = trayRep.itemAt(i)
-        if (t >= bar.apos(it) - 4 && t <= bar.apos(it) + bar.alen(it) + 4)
+        if (t >= bar.apos(it) - trayCol.spacing / 2 && t <= bar.apos(it) + bar.alen(it) + trayCol.spacing / 2)
           return { name: "traymenu", index: i, item: it.modelData, center: bar.centreOf(it) }
       }
     }
