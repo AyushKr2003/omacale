@@ -40,6 +40,7 @@ Notch 1.0 modules/notch/Notch.qml
 singleton FocusTimer 1.0 services/FocusTimer.qml
 singleton FocusLedger 1.0 services/FocusLedger.qml
 NotchPill 1.0 modules/notch/NotchPill.qml
+singleton LayoutModes 1.0 services/LayoutModes.qml
 IconButton 1.0 components/controls/IconButton.qml
 IconFontCheck 1.0 services/IconFontCheck.qml
 IdleInhibitCard 1.0 modules/utilities/IdleInhibitCard.qml

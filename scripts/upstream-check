@@ -55,6 +55,8 @@ DEPENDS = [
     ("bin/omarchy-capture-screenrecording", "recording state: RecordService marker location (markerProbe)"),
     ("shell/Commons/Style.qml", "UI scale: Tk.omarchyFont / omarchySpacing (fontScale, spacingScale), Bar.pluginIconScale"),
     ("default/omarchy/omarchy-menu.jsonc", "menu ids Omacale acts on: appearance.theme / appearance.background (and older style.*; Launcher.pickerRows) and the system.* entries the session drawer copies"),
+    ("bin/omarchy-hyprland-workspace-layout-current", "workspace layout shape: LayoutModes reads each workspace's mode (dwindle/scrolling/floating)"),
+    ("bin/omarchy-hyprland-workspace-layout-toggle", "workspace layout shape: its `omarchy.workspaces refresh` call, which LayoutModes answers"),
     ("default/hypr/bindings/utilities.lua", "session: SUPER+ESCAPE / XF86PowerOff lines keybinds.lua rebinds and Settings › Keybinds restores on undo"),
 ]
 

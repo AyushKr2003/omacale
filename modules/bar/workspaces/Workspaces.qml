@@ -28,6 +28,21 @@ Rectangle {
   readonly property var focusedShapes: ["slanted", "oval", "pill", "triangle", "arrow", "diamond", "pentagon", "gem",
     "verySunny", "sunny", "cookie4", "cookie6", "cookie7", "cookie9", "cookie12", "clover4", "clover8", "softBurst", "ghostish", "arch"]
 
+  // bar.workspaces.focusedShape "layout": the focused cell shows the
+  // workspace's Omarchy layout in the glyphs of Omarchy's own workspaces
+  // widget -- a circle scrolls, a square tiles, a triangle floats -- and morphs
+  // when Super+L cycles it. "random" is Caelestia's random shape.
+  readonly property bool layoutShape: cfg.focusedShape === "layout"
+  // ...and the click on it that cycles the layout (bar.workspaces.layoutClick:
+  // "right", "left" or "off"); the other one toggles the scratchpad.
+  readonly property int layoutButton: !layoutShape ? Qt.NoButton
+    : cfg.layoutClick === "left" ? Qt.LeftButton : cfg.layoutClick === "right" ? Qt.RightButton : Qt.NoButton
+  readonly property string activeMode: layoutShape ? LayoutModes.modeOf(activeId) : ""
+  function shapeForMode(mode) {
+    if (!mode) return ""
+    return mode === "scrolling" ? "circle" : mode === "floating" ? "triangle" : "square"
+  }
+
   readonly property var special: monitor && monitor.lastIpcObject ? monitor.lastIpcObject.specialWorkspace : null
   readonly property string specialName: special && special.name ? special.name : ""
   readonly property bool inSpecial: specialName !== ""
@@ -191,11 +206,19 @@ Rectangle {
           Behavior on height { enabled: root.vertical; Anim {} }
           Behavior on width { enabled: !root.vertical; Anim {} }
 
+          // Empty while the layout isn't shown here, or not read yet.
+          readonly property string modeShape: focused && root.layoutShape ? root.shapeForMode(root.activeMode) : ""
           function pickShape() {
+            if (focused && root.layoutShape) {
+              // Not read yet: keep the shape it has until it is.
+              if (modeShape) shape.shape = modeShape
+              return
+            }
             shape.shape = focused ? root.focusedShapes[Math.floor(Math.random() * root.focusedShapes.length)]
                                   : (occupied ? "square" : "circle")
           }
           onFocusedChanged: pickShape()
+          onModeShapeChanged: pickShape()
           onOccupiedChanged: if (!focused) pickShape()
           Component.onCompleted: {
             pickShape()
@@ -297,16 +320,23 @@ Rectangle {
     }
 
     // Caelestia: clicking the focused workspace toggles the default special
-    // workspace, which on Omarchy is the scratchpad.
+    // workspace, which on Omarchy is the scratchpad. With the layout shape on,
+    // one click on it (layoutButton, right or left) can cycle the layout, as
+    // Omarchy's own widget does on a left click of its glyph, and the other
+    // click is the scratchpad's. A left click elsewhere switches workspace.
     MouseArea {
       anchors.fill: parent
       cursorShape: Qt.PointingHandCursor
+      acceptedButtons: root.layoutButton !== Qt.NoButton ? Qt.LeftButton | Qt.RightButton : Qt.LeftButton
       onClicked: function(e) {
         const p = mapToItem(list, e.x, e.y)
         const it = list.childAt(p.x, p.y)
         if (!it || it.wsId === undefined) return
-        if (it.wsId !== root.activeId) Sys.workspace(it.wsId)
-        else Sys.toggleSpecial("scratchpad")
+        if (it.wsId !== root.activeId) {
+          if (e.button === Qt.LeftButton) Sys.workspace(it.wsId)
+        } else if (e.button === root.layoutButton) {
+          if (!root.inSpecial) LayoutModes.cycle(root.monitor)
+        } else Sys.toggleSpecial("scratchpad")
       }
       onWheel: function(e) { root.scroll(e.angleDelta.y) }
     }
