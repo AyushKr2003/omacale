@@ -8,7 +8,7 @@ const CM = cmCtx.CM
 
 const lmSrc = fs.readFileSync(path.join(__dirname, "../core/LyricsModel.js"), "utf8").replace(/^\.pragma.*$/m, "")
 const lmCtx = { Math, Number, String, isFinite }
-vm.runInNewContext(lmSrc + "\nthis.LM = { STYLES, DEFAULT_POSITION, GAP_THRESHOLD, resolveStyle, styleSpec, resolveWeight, resolveAlignment, resolveWidth, resolveScale, resolveLineCount, resolvePosition, lyricsPos, boxHeight, buildDisplayLines, nextLineIn, findIndex, sweepProgress, dotsProgress, dotFill, visibleWindow, lineOpacity, inactiveScale, syncPosition }", lmCtx)
+vm.runInNewContext(lmSrc + "\nthis.LM = { STYLES, DEFAULT_POSITION, GAP_THRESHOLD, resolveStyle, styleSpec, resolveWeight, resolveAlignment, resolveWidth, resolveScale, resolveLineCount, resolvePosition, lyricsPos, boxHeight, buildGroupsVariant, wordProgress, buildDisplayLines, nextLineIn, findIndex, sweepProgress, dotsProgress, dotFill, visibleWindow, lineOpacity, inactiveScale, syncPosition }", lmCtx)
 const LM = lmCtx.LM
 
 let failed = 0
@@ -182,6 +182,101 @@ test("nextLineIn only times a line due before the next reading", () => {
   assert.ok(Math.abs(LM.nextLineIn(lines, 0, 11.35, 2, 500) - 250) <= 1)
   assert.ok(Math.abs(LM.nextLineIn(lines, -1, 9.65, 1, 500) - 200) <= 1)
   assert.strictEqual(LM.nextLineIn(lines, 1, 12, 1, 500), -1)
+})
+
+test("buildGroupsVariant groups syllables into words and splits CJK", () => {
+  const syls = [
+    { start: 1.0, end: 1.3, text: "Hel", trailingSpace: false },
+    { start: 1.3, end: 1.6, text: "lo", trailingSpace: true },
+    { start: 1.6, end: 2.0, text: "world", trailingSpace: false }
+  ]
+  const g = LM.buildGroupsVariant(syls)
+  assert.strictEqual(g.length, 2)
+  assert.strictEqual(g[0].text, "Hello")
+  assert.strictEqual(g[0].start, 1.0)
+  assert.strictEqual(g[0].end, 1.6)
+  assert.strictEqual(g[0].trailingSpace, true)
+  assert.strictEqual(g[0].syllables.length, 2)
+  assert.strictEqual(g[1].text, "world")
+  assert.strictEqual(g[1].trailingSpace, false)
+
+  const cjk = LM.buildGroupsVariant([
+    { start: 0.0, end: 0.5, text: "あ", trailingSpace: false },
+    { start: 0.5, end: 1.0, text: "い", trailingSpace: false }
+  ])
+  assert.strictEqual(cjk.length, 2)
+  assert.strictEqual(cjk[0].text, "あ")
+  assert.strictEqual(cjk[1].text, "い")
+  assert.strictEqual(LM.buildGroupsVariant([]).length, 0)
+})
+
+test("buildDisplayLines handles word-synced lines, duet turns and inter-line gaps", () => {
+  const raw = [
+    {
+      time: 4.0, endTime: 5.5, text: "Hey you",
+      words: [
+        { start: 4.2, end: 4.7, text: "Hey", trailingSpace: true },
+        { start: 4.7, end: 5.5, text: "you", trailingSpace: false }
+      ],
+      bgText: "oh",
+      bgWords: [{ start: 4.9, end: 5.4, text: "oh", trailingSpace: false }],
+      translation: "Salut toi",
+      romanization: "",
+      agent: "v1"
+    },
+    {
+      time: 10.0, endTime: 11.2, text: "Hi back",
+      words: [
+        { start: 10.0, end: 10.5, text: "Hi", trailingSpace: true },
+        { start: 10.5, end: 11.2, text: "back", trailingSpace: false }
+      ],
+      bgText: "", bgWords: [], translation: "", romanization: "", agent: "v2"
+    }
+  ]
+  const out = LM.buildDisplayLines(raw, true)
+  assert.strictEqual(out.length, 4) // intro dots, line 1, inter-line gap dots, line 2
+  assert.strictEqual(out[0].isInstrumental, true)
+  assert.ok(Math.abs(out[0].endTime - 4.05) < 0.001)
+  assert.strictEqual(out[1].isWordSynced, true)
+  assert.strictEqual(out[1].oppositeTurn, false)
+  assert.strictEqual(out[1].groups.length, 2)
+  assert.strictEqual(out[1].bgGroups.length, 1)
+  assert.strictEqual(out[1].translation, "Salut toi")
+  assert.strictEqual(out[2].isInstrumental, true)
+  assert.ok(Math.abs(out[2].time - 5.65) < 0.001)
+  assert.ok(Math.abs(out[2].endTime - 9.85) < 0.001)
+  assert.strictEqual(out[3].oppositeTurn, true)
+  assert.strictEqual(out[3].agent, "v2")
+})
+
+test("buildDisplayLines keeps line-only shape when rich fields are empty", () => {
+  const raw = [
+    { time: 1.0, endTime: 0, text: "Plain", words: [], bgText: "", bgWords: [], translation: "", romanization: "", agent: "" }
+  ]
+  const out = LM.buildDisplayLines(raw, false)
+  assert.strictEqual(out.length, 1)
+  assert.deepStrictEqual(Object.keys(out[0]).sort(), ["endTime", "isInstrumental", "text", "time"])
+})
+
+test("wordProgress weights multi-syllable words and respects line state", () => {
+  const g = {
+    text: "moving",
+    start: 1.0,
+    end: 3.0,
+    syllables: [
+      { text: "mov", start: 1.0, end: 2.0 },
+      { text: "ing", start: 2.0, end: 3.0 }
+    ]
+  }
+  assert.strictEqual(LM.wordProgress(g, 0.5, false, false), 0)
+  assert.strictEqual(LM.wordProgress(g, 0.5, false, true), 1)
+  assert.strictEqual(LM.wordProgress(g, 0.9, true, false), 0)
+  assert.ok(Math.abs(LM.wordProgress(g, 1.5, true, false) - 0.25) < 0.001)
+  assert.ok(Math.abs(LM.wordProgress(g, 2.0, true, false) - 0.5) < 0.001)
+  assert.strictEqual(LM.wordProgress(g, 3.0, true, false), 1)
+  assert.strictEqual(LM.wordProgress({ text: "x", start: 2.0, end: 2.0, syllables: [] }, 2.0, true, false), 0)
+  assert.strictEqual(LM.wordProgress({ text: "x", start: 2.0, end: 2.0, syllables: [] }, 2.01, true, false), 1)
+  assert.strictEqual(LM.wordProgress(null, 2.0, true, false), 0)
 })
 
 console.log(failed ? `${failed} failed` : "all passed")

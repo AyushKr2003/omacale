@@ -177,7 +177,7 @@ var values = {
         showDateAndWeather: true
       }
     },
-    // The fork's backgroundconfig.hpp DesktopLyrics (no blur/surfaceStyle/word-level options).
+    // The fork's backgroundconfig.hpp DesktopLyrics (no frosted surface/blur plate).
     desktopLyrics: {
       enabled: false, overlay: false, autoHideFullscreen: true, autoHideTiled: true,
       scale: 1.0, position: "bottom-center", style: "apple", x: -1, y: -1,
@@ -187,7 +187,12 @@ var values = {
       options: {
         lineCount: 0,
         fontWeight: "bold",
+        wordLift: true,
+        depthBlur: true,
         showInstrumentalDots: true,
+        showBackingVocals: true,
+        duetOppositeAlign: true,
+        secondaryTextMode: "auto",
         lineSyncedSweep: false,
         fadeEdges: true,
         fontFamily: "body",
@@ -221,7 +226,7 @@ var values = {
   notifs: { screen: "all", groupPreviewNum: 3, openExpanded: false, popups: { enabled: true, width: 430 }, autoFellBack: false, fellBackVersion: "" },
   // Caelestia services / dashboard polling. Steps are Omarchy's 5%, not
   // Caelestia's 10%, so the bar scrolls like Omarchy's volume keys.
-  services: { mediaUpdateInterval: 500, resourceUpdateInterval: 1000, volumeStep: 5, brightnessStep: 5, visualiserBars: 60 },
+  services: { mediaUpdateInterval: 500, resourceUpdateInterval: 1000, volumeStep: 5, brightnessStep: 5, visualiserBars: 60, lyricsBackend: "auto" },
   // Liquid motion (Settings › Motion): springs, necks and drops on
   // top of Caelestia's drawers. Off, Omacale moves exactly as
   // Caelestia does. `preset` other than "custom" overrides the numbers below

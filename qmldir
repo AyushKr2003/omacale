@@ -229,6 +229,8 @@ PeripheralList 1.0 modules/settings/pages/PeripheralList.qml
 Background 1.0 modules/background/Background.qml
 DesktopClock 1.0 modules/background/DesktopClock.qml
 DesktopLyrics 1.0 modules/background/DesktopLyrics.qml
+KaraokeWord 1.0 modules/background/lyrics/KaraokeWord.qml
+KaraokeLine 1.0 modules/background/lyrics/KaraokeLine.qml
 GlassPlate 1.0 modules/background/GlassPlate.qml
 DeskCard 1.0 modules/background/widgets/DeskCard.qml
 CardHeader 1.0 modules/background/widgets/CardHeader.qml

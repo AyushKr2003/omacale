@@ -3,16 +3,14 @@ import "../../.."
 import "../../../core/LyricsModel.js" as LM
 import "../../../core/EditorModel.js" as E
 
-// The fork's LyricsQuickPopover.qml: the desktop lyrics' options. Its rows for
-// words (Omarchy's lyrics are timed by the line), translations and sources
-// aren't here.
+// The fork's LyricsQuickPopover.qml: the desktop lyrics' options.
 DeskEditor {
   id: root
   readonly property var cfg: DeskWidgets.lyricsCfg
   readonly property string base: "background.desktopLyrics."
   icon: "lyrics"
   title: "Desktop Lyrics"
-  subtitle: E.labelOf(rows[0].options, cfg.style) + (Sys.lyricsState === "ready" ? " \u00b7 Line by line" : "")
+  subtitle: E.labelOf(rows[0].options, cfg.style) + (Sys.lyricsState === "ready" ? (Sys.lyricsSync === "word" ? " \u00b7 Word by word" : " \u00b7 Line by line") : "")
   shape: "rounded"
   page: "deskLyrics"
   custom: cfg.x >= 0 && cfg.y >= 0

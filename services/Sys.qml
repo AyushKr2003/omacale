@@ -499,31 +499,57 @@ QtObject {
   function playerName(p) { return p ? (p.identity || p.desktopEntry || "Player") : "" }
 
   // -------------------------------------------------------------- lyrics
-  // Synced lyrics from lrclib.net (scripts/lyrics.sh), parsed from LRC.
-  // `_rawLyrics` holds the unshifted lines; `lyrics` applies `lyricsOffset` so
-  // DesktopLyrics.qml and MediaWidget.qml follow it without extra plumbing.
+  // Synced lyrics from scripts/lyrics.py (auto: boidu, lyricsplus, lrclib;
+  // or lrclib only). `_rawLyrics` holds the unshifted lines; `lyrics` applies
+  // `lyricsOffset` so every consumer follows it without extra plumbing.
   property var _rawLyrics: []
-  property var lyrics: []             // [{ time, text }]
+  property var lyrics: []             // [{ time, endTime, text, words, bgText, bgWords, translation, romanization, agent }]
   property real lyricsOffset: 0
   property string lyricsState: "none" // loading | ready | none
-  // The lrclib record the lyrics came from: { title, artist, album }.
+  property string lyricsProvider: ""  // boidu | lyricsplus | lrclib | ""
+  property string lyricsSync: "none"  // word | line | none
+  // The matched record the lyrics came from: { title, artist, album }.
   property var lyricsMatch: null
   property string _lyricsKey: ""
+  readonly property string lyricsBackend: Config.o.services.lyricsBackend || "auto"
   readonly property string lyricsKey: player && (Config.o.dashboard.lyrics || Config.o.background.desktopLyrics.enabled) ? (player.trackArtist + "\u0001" + player.trackTitle) : ""
   onLyricsKeyChanged: lyricsDebounce.restart()
+  onLyricsBackendChanged: if (root.lyricsKey && root._lyricsKey === root.lyricsKey) root.refreshLyrics()
   onLyricsOffsetChanged: _applyLyricsOffset()
+  function _shiftWords(words, off) {
+    if (!words || !words.length) return []
+    return words.map(w => ({
+      start: (Number(w.start) || 0) + off,
+      end: (Number(w.end) || 0) + off,
+      text: String(w.text || ""),
+      trailingSpace: Boolean(w.trailingSpace)
+    }))
+  }
   function _applyLyricsOffset() {
-    root.lyrics = root._rawLyrics.map(l => ({ time: l.time + root.lyricsOffset, text: l.text }))
+    const off = root.lyricsOffset
+    root.lyrics = root._rawLyrics.map(l => ({
+      time: (Number(l.time) || 0) + off,
+      endTime: Number(l.endTime) > 0 ? Number(l.endTime) + off : 0,
+      text: String(l.text || ""),
+      words: root._shiftWords(l.words, off),
+      bgText: String(l.bgText || ""),
+      bgWords: root._shiftWords(l.bgWords, off),
+      translation: String(l.translation || ""),
+      romanization: String(l.romanization || ""),
+      agent: String(l.agent || "")
+    }))
   }
   function _fetchLyrics() {
     root._rawLyrics = []
     root.lyrics = []
     root.lyricsMatch = null
+    root.lyricsProvider = ""
+    root.lyricsSync = "none"
     if (!root.lyricsKey || !root.player || !root.player.trackTitle) { root.lyricsState = "none"; return }
     root.lyricsState = "loading"
     root.lyricsProbe.running = false
-    root.lyricsProbe.command = ["bash", Qt.resolvedUrl("../scripts/lyrics.sh").toString().replace("file://", ""),
-      root.player.trackArtist || "", root.player.trackTitle || "", root.player.trackAlbum || "",
+    root.lyricsProbe.command = ["python3", Qt.resolvedUrl("../scripts/lyrics.py").toString().replace("file://", ""),
+      root.lyricsBackend, root.player.trackArtist || "", root.player.trackTitle || "", root.player.trackAlbum || "",
       String(Math.round(root.player.length > 0 && root.player.length < 36000 ? root.player.length : 0))]
     root.lyricsProbe.running = true
   }
@@ -544,18 +570,18 @@ QtObject {
   property Process lyricsProbe: Process {
     stdout: StdioCollector {
       onStreamFinished: {
-        const out = []
-        let match = null
-        String(text).split("\n").forEach(l => {
-          if (l.startsWith("#match\t")) {
-            const f = l.split("\t")
-            match = { title: f[1] || "", artist: f[2] || "", album: f[3] || "" }
-            return
-          }
-          const m = l.match(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/)
-          if (m) out.push({ time: parseInt(m[1]) * 60 + parseFloat(m[2]), text: m[3].trim() })
-        })
-        root.lyricsMatch = out.length ? match : null
+        let data = null
+        try {
+          const s = String(text || "").trim()
+          if (s) data = JSON.parse(s)
+        } catch (e) {
+          data = null
+        }
+        const out = data && Array.isArray(data.lines) ? data.lines : []
+        const m = data && data.match && typeof data.match === "object" ? data.match : null
+        root.lyricsMatch = out.length && m ? { title: m.title || "", artist: m.artist || "", album: m.album || "" } : null
+        root.lyricsProvider = out.length && data && data.provider ? String(data.provider) : ""
+        root.lyricsSync = out.length && data && (data.sync === "word" || data.sync === "line") ? data.sync : (out.length ? "line" : "none")
         root._rawLyrics = out
         root._applyLyricsOffset()
         root.lyricsState = out.length ? "ready" : "none"

@@ -298,7 +298,12 @@ var pages = [
       { type: "stepper", key: "services.mediaUpdateInterval", label: "Media refresh", subtext: "How often the media position updates (ms)", from: 100, to: 2000, step: 50 },
       { type: "stepper", key: "services.resourceUpdateInterval", label: "System stats refresh", subtext: "CPU, memory and GPU update interval (ms)", from: 500, to: 10000, step: 500 },
       { type: "section", text: "Input increments" },
-      { type: "stepper", key: "services.volumeStep", label: "Volume step", subtext: "Amount the volume changes per scroll (%)", from: 1, to: 50, step: 1 }
+      { type: "stepper", key: "services.volumeStep", label: "Volume step", subtext: "Amount the volume changes per scroll (%)", from: 1, to: 50, step: 1 },
+      { type: "section", text: "Lyrics" },
+      { type: "select", key: "services.lyricsBackend", label: "Lyrics backend", subtext: "Auto asks lyrics-api.boidu.dev and LyricsPlus for word-by-word lyrics, falling back to lrclib.net", options: [
+        { value: "auto", label: "Auto" },
+        { value: "lrclib", label: "LRCLIB only" }
+      ] }
     ]
   },
   {
@@ -626,8 +631,18 @@ var subpages = {
       { type: "select", key: "background.desktopLyrics.options.inactiveColor", when: LYRICS_ON, label: "Inactive line color", options: LYRICS_ROLES },
       { type: "toggle", key: "background.desktopLyrics.invertColors", when: LYRICS_ON, label: "Invert colors", subtext: "Use the container colours over a bright (or, in light mode, dark) wallpaper" },
       { type: "section", text: "Karaoke & effects" },
+      { type: "toggle", key: "background.desktopLyrics.options.wordLift", when: LYRICS_ON, label: "Word lift", subtext: "Gently float active words upward while singing" },
+      { type: "toggle", key: "background.desktopLyrics.options.depthBlur", when: LYRICS_ON, label: "Depth blur", subtext: "Softly blur inactive lines for depth" },
       { type: "toggle", key: "background.desktopLyrics.options.fadeEdges", when: LYRICS_ON, label: "Fade top/bottom edges", subtext: "Smoothly fade lyrics near the top and bottom edges" },
       { type: "toggle", key: "background.desktopLyrics.options.showInstrumentalDots", when: LYRICS_ON, label: "Instrumental dots", subtext: "Show pulsing dots during instrumental breaks" },
+      { type: "toggle", key: "background.desktopLyrics.options.showBackingVocals", when: LYRICS_ON, label: "Backing vocals", subtext: "Show parenthetical or secondary vocal lines" },
+      { type: "toggle", key: "background.desktopLyrics.options.duetOppositeAlign", when: LYRICS_ON, label: "Duet opposite alignment", subtext: "Align alternating singers to opposite sides" },
+      { type: "select", key: "background.desktopLyrics.options.secondaryTextMode", when: LYRICS_ON, label: "Secondary subtitle", subtext: "Translation or romanization shown under each line", options: [
+        { value: "off", label: "Off" },
+        { value: "auto", label: "Auto" },
+        { value: "translation", label: "Translation" },
+        { value: "romanization", label: "Romanization" }
+      ] },
       { type: "toggle", key: "background.desktopLyrics.options.lineSyncedSweep", when: LYRICS_ON, label: "Line-synced sweep", subtext: "Simulate a smooth sweep across line-synced lyrics" },
       { type: "section", text: "Background" },
       { type: "toggle", key: "background.desktopLyrics.background.enabled", when: LYRICS_ON, label: "Card background", subtext: "Draw the lyrics on a rounded plate" },
@@ -987,7 +1002,7 @@ var subpages = {
       { type: "toggle", key: "dashboard.mediaShapes", label: "Use material shapes", subtext: "Replace the media GIF with audio-reactive material shapes" },
       { type: "toggle", key: "dashboard.mediaShapeColours", when: { key: "dashboard.mediaShapes", value: true }, label: "Randomize shape colors", subtext: "Randomly shift shape colors while morphing" },
       { type: "toggle", key: "dashboard.mediaVisuals", label: "Replace lyrics with visuals", subtext: "Show the GIF/shapes in the media tab instead of lyrics" },
-      { type: "toggle", key: "dashboard.lyrics", label: "Lyrics", subtext: "Synced lyrics from lrclib.net" },
+      { type: "toggle", key: "dashboard.lyrics", label: "Lyrics", subtext: "Synced lyrics (lyrics-api.boidu.dev, LyricsPlus and lrclib.net)" },
       { type: "toggle", key: "dashboard.visualiser", label: "Visualiser", subtext: "Audio bars around the cover art (needs cava)" },
       { type: "section", text: "Performance widgets" },
       { type: "toggle", key: "dashboard.performance.showBattery", label: "Battery" },

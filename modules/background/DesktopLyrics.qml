@@ -6,10 +6,10 @@ import "../.."
 import "../../core/LyricsModel.js" as LM
 
 // Port of the fork's modules/background/DesktopLyrics.qml and lyrics/*.qml
-// using Omacale's Sys.lyrics (lrclib.net LRC lines [{ time, text }]).
-// Differences: no frosted surface, word-level/TTML sync, backing vocals, duet
-// alignment, subtitles or loading spinner; the box keeps a stable height. Its
-// popover is widgets/LyricsEditor.qml.
+// using Omacale's Sys.lyrics (word- or line-synced from scripts/lyrics.py).
+// Lines without word/karaoke data keep the lightweight line-synced delegate.
+// Difference: no frosted surface; the box keeps a stable height. Its popover
+// is widgets/LyricsEditor.qml.
 Item {
   id: root
 
@@ -42,6 +42,11 @@ Item {
   readonly property bool showDots: opts.showInstrumentalDots !== false
   readonly property bool lineSyncedSweep: !!opts.lineSyncedSweep
   readonly property bool fadeEdges: opts.fadeEdges !== false
+  readonly property bool wordLift: opts.wordLift !== false
+  readonly property bool depthBlur: opts.depthBlur !== false
+  readonly property bool showBackingVocals: opts.showBackingVocals !== false
+  readonly property bool duetOppositeAlign: opts.duetOppositeAlign !== false
+  readonly property string secondaryTextMode: String(opts.secondaryTextMode || "auto")
   readonly property real glowStrength: spec.glowStrength
   readonly property int fontWght: LM.resolveWeight(opts.fontWeight)
 
@@ -77,12 +82,14 @@ Item {
   property real _lastRawPos: -1
   property bool _polling: false
 
-  readonly property int activeIndex: LM.findIndex(displayLines, smoothPos)
+  readonly property bool songWordSynced: Sys.lyricsSync === "word"
+  readonly property int activeIndex: LM.findIndex(displayLines, smoothPos, songWordSynced ? 0.02 : LM.LINE_LEAD)
   readonly property int scrollIndex: displayLines.length ? Math.max(0, Math.min(displayLines.length - 1, activeIndex < 0 ? 0 : activeIndex)) : 0
   readonly property var currentLine: activeIndex >= 0 && activeIndex < displayLines.length ? displayLines[activeIndex] : null
   readonly property bool currentIsInst: !!(currentLine && currentLine.isInstrumental)
+  readonly property bool currentIsWord: !!(currentLine && (currentLine.isWordSynced || (currentLine.bgGroups && currentLine.bgGroups.length > 0)))
   readonly property real activeSweep: currentLine ? LM.sweepProgress(currentLine, smoothPos) : 0
-  readonly property bool continuous: live && (lineSyncedSweep || currentIsInst)
+  readonly property bool continuous: live && (lineSyncedSweep || currentIsInst || currentIsWord)
 
   implicitWidth: boxW
   implicitHeight: boxH
@@ -263,34 +270,76 @@ Item {
         required property int index
 
         readonly property bool isInst: !!modelData.isInstrumental
+        readonly property bool hasWords: !isInst && Boolean(modelData.isWordSynced && modelData.groups && modelData.groups.length > 0)
+        readonly property bool hasBg: !isInst && root.showBackingVocals && String(modelData.bgText || "").trim() !== ""
+        readonly property bool hasSecondary: !isInst && root.secondaryTextMode !== "off" && (
+          root.secondaryTextMode === "translation" ? String(modelData.translation || "").trim() !== "" :
+          root.secondaryTextMode === "romanization" ? String(modelData.romanization || "").trim() !== "" :
+          (String(modelData.translation || "").trim() !== "" || String(modelData.romanization || "").trim() !== "")
+        )
+        readonly property bool isKaraoke: hasWords || hasBg || hasSecondary || (!isInst && root.duetOppositeAlign && Boolean(modelData.oppositeTurn))
         readonly property bool isCur: root.activeIndex >= 0 ? index === root.activeIndex : (root.lineCount === 1 && index === 0)
         readonly property int dist: index - (root.activeIndex >= 0 ? root.activeIndex : 0)
+        readonly property int karaokeDist: root.activeIndex >= 0 ? dist : index + 1
         readonly property bool inWin: Math.abs(dist) <= root.windowHalf
-        readonly property bool sweeping: !isInst && isCur && root.activeIndex >= 0 && root.lineSyncedSweep && !GameMode.enabled
+        readonly property bool sweeping: !isInst && !isKaraoke && isCur && root.activeIndex >= 0 && root.lineSyncedSweep && !GameMode.enabled
         readonly property real targetOpacity: {
           if (root.lineCount === 1 && root.activeIndex < 0) return index === 0 ? 0.6 : 0.0
           return LM.lineOpacity(dist, root.lyricsStyle, root.lineCount)
         }
         readonly property real targetScale: LM.inactiveScale(dist, root.activePt, root.inactivePt)
         readonly property bool hasGlow: isCur && root.activeIndex >= 0 && root.glowStrength > 0.05
-        readonly property bool wantsLayer: !GameMode.enabled && !isInst && (hasGlow || (!root.bgEnabled && root.shadowEnabled && inWin))
+        readonly property bool wantsLayer: !GameMode.enabled && !isInst && !isKaraoke && (hasGlow || (!root.bgEnabled && root.shadowEnabled && inWin))
         readonly property real textStartX: root.alignMode === 0 ? 0 : (root.alignMode === 2 ? Math.max(0, width - baseText.paintedWidth) : Math.max(0, (width - baseText.paintedWidth) / 2))
         readonly property real dotProg: !isInst ? 0 : (dist < 0 ? 1 : (dist > 0 ? 0 : LM.dotsProgress(modelData, root.smoothPos)))
         readonly property int dotSz: Math.max(Tk.px(4), Tk.px(Math.round(8 * root.lyricsScale)))
 
         width: lyricList.width
-        height: Math.max(1, isInst ? Math.round(dotSz * 1.8) : baseText.implicitHeight)
-        opacity: targetOpacity
-        scale: targetScale
+        height: Math.max(1, isInst ? Math.round(dotSz * 1.8) : (isKaraoke ? karaokeLine.implicitHeight : baseText.implicitHeight))
+        opacity: isKaraoke ? (root.lineCount === 1 && !isCur ? 0.0 : 1.0) : targetOpacity
+        scale: isKaraoke ? 1.0 : targetScale
         transformOrigin: root.alignMode === 0 ? Item.Left : (root.alignMode === 2 ? Item.Right : Item.Center)
 
-        Behavior on opacity { enabled: !GameMode.enabled; Anim { type: "effects" } }
-        Behavior on scale { enabled: !GameMode.enabled; Anim { type: "spatial" } }
+        Behavior on opacity { enabled: !GameMode.enabled && !slot.isKaraoke; Anim { type: "effects" } }
+        Behavior on scale { enabled: !GameMode.enabled && !slot.isKaraoke; Anim { type: "spatial" } }
+
+        // Word-synced karaoke line (and rich lines with backing vocals/subtitles/duet).
+        KaraokeLine {
+          id: karaokeLine
+          visible: slot.isKaraoke
+          width: slot.width
+          lineData: slot.modelData
+          currentTime: root.smoothPos
+          distance: slot.karaokeDist
+          stylePreset: root.lyricsStyle
+          alignment: root.alignMode
+          duetOppositeAlign: root.duetOppositeAlign
+          fontFamily: root.family
+          activePointSize: root.activePt
+          inactivePointSize: root.inactivePt
+          fontWeight: root.fontWght
+          activeColor: root.activeCol
+          unsungColor: root.unsungCol
+          inactiveColor: root.inactiveCol
+          glowColor: root.glowCol
+          glowStrength: root.glowStrength
+          wordLift: root.wordLift
+          depthBlur: root.depthBlur
+          showBackingVocals: root.showBackingVocals
+          secondaryTextMode: root.secondaryTextMode
+          lineSyncedSweep: root.lineSyncedSweep
+          lyricsScale: root.lyricsScale
+          maxWidth: slot.width
+          textShadowEnabled: !root.bgEnabled && root.shadowEnabled
+          textShadowOpacity: root.shadowOpacity
+          textShadowBlur: root.shadowBlur
+          inRenderWindow: slot.inWin
+        }
 
         // Text line + optional horizontal sweep overlay on the active line.
         Item {
           id: textWrap
-          visible: !slot.isInst
+          visible: !slot.isInst && !slot.isKaraoke
           width: slot.width
           height: baseText.implicitHeight
           layer.enabled: slot.wantsLayer && width > 0 && height > 0

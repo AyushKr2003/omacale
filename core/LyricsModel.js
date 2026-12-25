@@ -124,49 +124,291 @@ function boxHeight(lineCount, scale, style) {
   return Math.round((ed ? 250 : 230) * s)
 }
 
-// Converts raw LRC lines [{ time, text }] into display entries, treating blank
-// lines (and long intro silence) as real instrumental gaps.
+function isCjkCodePoint(cp) {
+  return (cp >= 0x3040 && cp <= 0x30FF)
+    || (cp >= 0x4E00 && cp <= 0x9FFF)
+    || (cp >= 0x3400 && cp <= 0x4DBF)
+    || (cp >= 0xF900 && cp <= 0xFAFF)
+    || (cp >= 0xAC00 && cp <= 0xD7AF)
+}
+
+function containsCjkOrKana(s) {
+  var str = String(s || "")
+  for (var i = 0; i < str.length; i++) {
+    var u = str.charCodeAt(i)
+    if (isCjkCodePoint(u) && !(u >= 0xAC00 && u <= 0xD7AF)) return true
+  }
+  return false
+}
+
+// Groups timed syllables into renderable words (port of lyrics.cpp buildGroupsVariant).
+function buildGroupsVariant(syls) {
+  var groups = []
+  if (!syls || !syls.length) return groups
+
+  var curSyls = []
+  var curText = ""
+  var curStart = 0.0
+  var curEnd = 0.0
+
+  function flushGroup(trailingSpace) {
+    if (!curSyls.length) return
+    groups.push({
+      text: curText,
+      start: curStart,
+      end: curEnd,
+      trailingSpace: Boolean(trailingSpace),
+      syllables: curSyls
+    })
+    curSyls = []
+    curText = ""
+  }
+
+  for (var i = 0; i < syls.length; i++) {
+    var s = syls[i]
+    if (!s) continue
+    var text = String(s.text || "")
+    var trail = Boolean(s.trailingSpace)
+    if (text === "") {
+      if (trail && curSyls.length) flushGroup(true)
+      continue
+    }
+
+    if (containsCjkOrKana(text) && curSyls.length) {
+      flushGroup(false)
+    }
+
+    var sStart = Number(s.start) || 0
+    var sEnd = isFinite(Number(s.end)) ? Number(s.end) : sStart
+    if (!curSyls.length) {
+      curStart = sStart
+      curEnd = sEnd
+    } else {
+      curStart = Math.min(curStart, sStart)
+      curEnd = Math.max(curEnd, sEnd)
+    }
+    curText += text
+    curSyls.push({ text: text, start: sStart, end: sEnd })
+
+    var breakAfterCjk = containsCjkOrKana(text) && (i + 1 < syls.length)
+    if (trail || breakAfterCjk) {
+      flushGroup(trail)
+    }
+  }
+  flushGroup(false)
+  return groups
+}
+
+function hasRichData(raw) {
+  for (var i = 0; i < raw.length; i++) {
+    var l = raw[i]
+    if (!l) continue
+    if ((l.words && l.words.length) || (l.bgWords && l.bgWords.length)) return true
+    if ((l.groups && l.groups.length) || (l.bgGroups && l.bgGroups.length)) return true
+    if (String(l.bgText || "").trim() !== "") return true
+    if (String(l.translation || "").trim() !== "") return true
+    if (String(l.romanization || "").trim() !== "") return true
+    if (String(l.agent || "").trim() !== "") return true
+    if (l.oppositeTurn) return true
+  }
+  return false
+}
+
+// Port of the fork's KaraokeWord.qml progress calculation.
+function wordProgress(group, t, lineActive, linePast) {
+  if (linePast) return 1.0
+  if (!lineActive || !group) return 0.0
+  var startTime = Number(group.start) || 0
+  var endTime = isFinite(Number(group.end)) ? Number(group.end) : startTime
+  var cur = Number(t) || 0
+  if (cur <= startTime) return 0.0
+  if (cur >= endTime) return 1.0
+
+  var syllables = group.syllables
+  if (syllables && syllables.length > 1) {
+    var totalWeight = 0
+    var doneWeight = 0
+    for (var i = 0; i < syllables.length; i++) {
+      var syl = syllables[i]
+      var w = Math.max(1, String((syl && syl.text) || "").length)
+      var sStart = isFinite(Number(syl && syl.start)) ? Number(syl.start) : startTime
+      var sEnd = isFinite(Number(syl && syl.end)) ? Number(syl.end) : sStart
+      totalWeight += w
+      if (cur >= sEnd) {
+        doneWeight += w
+      } else if (cur > sStart) {
+        var sDur = sEnd - sStart
+        var frac = sDur > 0.001 ? clamp((cur - sStart) / sDur, 0, 1) : 1.0
+        doneWeight += w * frac
+      }
+    }
+    return totalWeight > 0 ? clamp(doneWeight / totalWeight, 0, 1) : 0.0
+  }
+
+  var dur = endTime - startTime
+  if (dur <= 0.001) return cur >= startTime ? 1.0 : 0.0
+  return clamp((cur - startTime) / dur, 0, 1)
+}
+
+function emptyInstLine(start, end) {
+  return {
+    isInstrumental: true,
+    time: start,
+    endTime: end,
+    text: "",
+    bgText: "",
+    groups: [],
+    bgGroups: [],
+    isWordSynced: false,
+    translation: "",
+    romanization: "",
+    agent: "",
+    oppositeTurn: false
+  }
+}
+
+// Converts raw lines into display entries. Line-only input returns the exact
+// { isInstrumental, time, endTime, text } shape; rich/word-synced input follows
+// the fork's DesktopLyrics.qml buildDisplayLines with groups and duet turns.
 function buildDisplayLines(raw, includeDots) {
   var out = []
   if (!raw || !raw.length) return out
 
-  var firstTextIdx = -1
-  for (var f = 0; f < raw.length; f++) {
-    if (String((raw[f] && raw[f].text) || "").trim() !== "") { firstTextIdx = f; break }
-  }
-  if (firstTextIdx < 0) return out
+  if (!hasRichData(raw)) {
+    var firstTextIdx = -1
+    for (var f = 0; f < raw.length; f++) {
+      if (String((raw[f] && raw[f].text) || "").trim() !== "") { firstTextIdx = f; break }
+    }
+    if (firstTextIdx < 0) return out
 
-  var firstTime = Number(raw[firstTextIdx].time) || 0
-  if (includeDots && firstTime >= GAP_THRESHOLD) {
-    out.push({ isInstrumental: true, time: 0.0, endTime: Math.max(0.1, firstTime - GAP_PAD), text: "" })
-  }
+    var firstTime = Number(raw[firstTextIdx].time) || 0
+    if (includeDots && firstTime >= GAP_THRESHOLD) {
+      out.push({ isInstrumental: true, time: 0.0, endTime: Math.max(0.1, firstTime - GAP_PAD), text: "" })
+    }
 
-  for (var i = firstTextIdx; i < raw.length; i++) {
-    var cur = raw[i]
-    if (!cur) continue
-    var curTime = Number(cur.time) || 0
-    var curText = String(cur.text || "").trim()
-    var nxt = i + 1 < raw.length ? raw[i + 1] : null
+    for (var i = firstTextIdx; i < raw.length; i++) {
+      var cur = raw[i]
+      if (!cur) continue
+      var curTime = Number(cur.time) || 0
+      var curText = String(cur.text || "").trim()
+      var nxt = i + 1 < raw.length ? raw[i + 1] : null
 
-    if (curText === "") {
-      // Blank line: collapse consecutive blanks into a single gap measured to the next sung line.
-      var nextTextIdx = -1
-      for (var j = i + 1; j < raw.length; j++) {
-        if (String((raw[j] && raw[j].text) || "").trim() !== "") { nextTextIdx = j; break }
+      if (curText === "") {
+        // Blank line: collapse consecutive blanks into a single gap measured to the next sung line.
+        var nextTextIdx = -1
+        for (var j = i + 1; j < raw.length; j++) {
+          if (String((raw[j] && raw[j].text) || "").trim() !== "") { nextTextIdx = j; break }
+        }
+        if (includeDots && nextTextIdx >= 0) {
+          var nextTextTime = Number(raw[nextTextIdx].time) || 0
+          var gapEnd = Math.max(curTime + 0.1, nextTextTime - GAP_PAD)
+          if (gapEnd - curTime >= GAP_THRESHOLD - GAP_PAD) {
+            out.push({ isInstrumental: true, time: curTime, endTime: gapEnd, text: "" })
+          }
+        }
+        i = nextTextIdx >= 0 ? nextTextIdx - 1 : raw.length
+        continue
       }
-      if (includeDots && nextTextIdx >= 0) {
-        var nextTextTime = Number(raw[nextTextIdx].time) || 0
-        var gapEnd = Math.max(curTime + 0.1, nextTextTime - GAP_PAD)
-        if (gapEnd - curTime >= GAP_THRESHOLD - GAP_PAD) {
-          out.push({ isInstrumental: true, time: curTime, endTime: gapEnd, text: "" })
+
+      var endTime = nxt ? Math.max(curTime + 0.2, Number(nxt.time) || curTime + 0.2) : curTime + LAST_LINE_DURATION
+      out.push({ isInstrumental: false, time: curTime, endTime: endTime, text: curText })
+    }
+    return out
+  }
+
+  // First non-empty agent anchors the primary side; others alternate opposite.
+  var primaryAgent = ""
+  for (var a = 0; a < raw.length; a++) {
+    var ag = raw[a] ? String(raw[a].agent || "") : ""
+    if (ag !== "") { primaryAgent = ag; break }
+  }
+
+  var rich = []
+  for (var r = 0; r < raw.length; r++) {
+    var item = raw[r]
+    if (!item) continue
+    var groups = (item.groups && item.groups.length) ? item.groups : buildGroupsVariant(item.words)
+    var bgGroups = (item.bgGroups && item.bgGroups.length) ? item.bgGroups : buildGroupsVariant(item.bgWords)
+    var agent = String(item.agent || "")
+    var oppositeTurn = (primaryAgent !== "" && agent !== "" && agent !== primaryAgent)
+      || Boolean(item.oppositeTurn)
+    rich.push({
+      time: Number(item.time) || 0,
+      endTime: Number(item.endTime) || 0,
+      text: String(item.text || ""),
+      bgText: String(item.bgText || ""),
+      groups: groups,
+      bgGroups: bgGroups,
+      isWordSynced: groups.length > 0,
+      translation: String(item.translation || ""),
+      romanization: String(item.romanization || ""),
+      agent: agent,
+      oppositeTurn: oppositeTurn
+    })
+  }
+
+  function itemStart(it) {
+    if (it && it.isWordSynced && it.groups.length > 0 && Number(it.groups[0].start) > 0) {
+      return Number(it.groups[0].start)
+    }
+    return Number((it && it.time) || 0)
+  }
+
+  var firstStart = itemStart(rich[0])
+  if (includeDots && firstStart >= GAP_THRESHOLD) {
+    out.push(emptyInstLine(0.0, Math.max(0.1, firstStart - GAP_PAD)))
+  }
+
+  var prevLineStart = -1
+  for (var k = 0; k < rich.length; k++) {
+    var line = rich[k]
+    var nextLine = k + 1 < rich.length ? rich[k + 1] : null
+    var lineText = line.text.trim()
+    var lineBg = line.bgText.trim()
+    var lineTime = line.time
+    var lineEnd = line.endTime > lineTime ? line.endTime
+      : (nextLine ? Math.max(lineTime + 0.2, nextLine.time) : lineTime + LAST_LINE_DURATION)
+    var nextStart = nextLine ? itemStart(nextLine) : 0
+
+    if (lineText === "" && lineBg === "") {
+      if (includeDots && nextLine) {
+        var bGapEnd = Math.max(lineTime + 0.1, nextStart - GAP_PAD)
+        if (bGapEnd - lineTime >= GAP_THRESHOLD - GAP_PAD) {
+          out.push(emptyInstLine(lineTime, bGapEnd))
         }
       }
-      i = nextTextIdx >= 0 ? nextTextIdx - 1 : raw.length
       continue
     }
 
-    var endTime = nxt ? Math.max(curTime + 0.2, Number(nxt.time) || curTime + 0.2) : curTime + LAST_LINE_DURATION
-    out.push({ isInstrumental: false, time: curTime, endTime: endTime, text: curText })
+    var firstWordStart = line.isWordSynced ? Number(line.groups[0].start) : lineTime
+    var lastWordEnd = line.isWordSynced ? Number(line.groups[line.groups.length - 1].end) : lineEnd
+    var effStart = (line.isWordSynced && isFinite(firstWordStart) && firstWordStart > 0) ? firstWordStart : lineTime
+    if (prevLineStart >= 0 && effStart < prevLineStart) effStart = prevLineStart
+    prevLineStart = effStart
+    var effEnd = Math.max(lineEnd, isFinite(lastWordEnd) ? lastWordEnd : lineEnd)
+
+    out.push({
+      isInstrumental: false,
+      time: effStart,
+      endTime: effEnd,
+      text: line.text,
+      bgText: line.bgText,
+      groups: line.groups,
+      bgGroups: line.bgGroups,
+      isWordSynced: line.isWordSynced,
+      translation: line.translation,
+      romanization: line.romanization,
+      agent: line.agent,
+      oppositeTurn: line.oppositeTurn
+    })
+
+    if (includeDots && nextLine && effEnd > effStart && nextStart > effEnd) {
+      var gStart = effEnd + GAP_PAD
+      var gEnd = nextStart - GAP_PAD
+      if (gEnd - gStart >= GAP_THRESHOLD) {
+        out.push(emptyInstLine(gStart, gEnd))
+      }
+    }
   }
   return out
 }

@@ -297,7 +297,14 @@ Item {
                   spacing: Tk.spacing.small
                   MText {
                     Layout.fillWidth: true
-                    text: lyricPopup.ready ? "Backend: LRCLIB" : Sys.lyricsState === "loading" ? "Loading..." : Config.o.dashboard.lyrics ? "No lyrics found" : "Lyrics are off"
+                    text: {
+                      if (lyricPopup.ready) {
+                        const p = Sys.lyricsProvider
+                        const label = p === "boidu" ? "Boidu" : p === "lyricsplus" ? "LyricsPlus" : p === "lrclib" ? "LRCLIB" : (p || "LRCLIB")
+                        return "Backend: " + label
+                      }
+                      return Sys.lyricsState === "loading" ? "Loading..." : Config.o.dashboard.lyrics ? "No lyrics found" : "Lyrics are off"
+                    }
                     color: Colours.m3onSurfaceVariant
                     font.pointSize: Tk.body.medium
                     animate: true

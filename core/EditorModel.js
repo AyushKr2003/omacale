@@ -40,9 +40,14 @@ function lyricsRows() {
     swatches("options.unsungColor", "Unsung Color", roles(8, ["auto", "Auto"])),
     swatches("options.inactiveColor", "Inactive Line Color", roles(8, ["auto", "Auto"])),
     { type: "head", id: "", label: "Karaoke & Effects" },
-    toggle("options.lineSyncedSweep", "Line-synced sweep"),
+    toggle("options.wordLift", "Word lift"),
+    toggle("options.depthBlur", "Depth blur"),
     toggle("options.fadeEdges", "Fade edges"),
     toggle("options.showInstrumentalDots", "Instrumental dots"),
+    toggle("options.showBackingVocals", "Backing vocals"),
+    toggle("options.duetOppositeAlign", "Duet alignment"),
+    toggle("options.lineSyncedSweep", "Line-synced sweep"),
+    chips("options.secondaryTextMode", "Secondary Text", [["off", "Off"], ["auto", "Auto"], ["translation", "Translation"], ["romanization", "Romanized"]]),
     toggle("shadow.enabled", "Drop shadow"),
     toggle("invertColors", "Invert colors")
   ]

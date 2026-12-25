@@ -2,6 +2,12 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.74.0 - 2026-12-25
+
+### Added
+- **lyrics**: word by word on the desktop, as Caelestia's karaoke: each word fills and lifts as it is sung, backing vocals sit under the line, and a duet's second singer takes the other side. Songs without word timing keep their lines as before
+- **lyrics**: Settings › Services › Lyrics backend. Auto also asks lyrics-api.boidu.dev and LyricsPlus, which are sent the title, artist, album and length of what plays; "LRCLIB only" keeps to lrclib.net
+
 ## 0.73.4 - 2026-12-25
 
 ### Fixed

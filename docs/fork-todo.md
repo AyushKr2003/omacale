@@ -58,7 +58,7 @@ Other:
 AI sidebar (`modules/sidebar/ai/`, `services/Ai*.qml`): left out, decided 2026-12-25.
 
 Updates, password prompt (polkit), wallpaper engine, HP Victus controls, the fork's CLI: Omarchy has the job
-or cannot back it (see `CLAUDE.md`, rule 2). Lyrics word-by-word karaoke needs other lyric providers.
+or cannot back it (see `CLAUDE.md`, rule 2). Word-by-word karaoke lyrics are now ported (`scripts/lyrics.py` using `lyrics-api.boidu.dev`, LyricsPlus, and `lrclib.net`).
 
 ## How to do one item
 

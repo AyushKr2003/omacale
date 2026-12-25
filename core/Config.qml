@@ -519,7 +519,12 @@ QtObject {
           property JsonObject options: JsonObject {
             property int lineCount: 0
             property string fontWeight: "bold"
+            property bool wordLift: true
+            property bool depthBlur: true
             property bool showInstrumentalDots: true
+            property bool showBackingVocals: true
+            property bool duetOppositeAlign: true
+            property string secondaryTextMode: "auto"
             property bool lineSyncedSweep: false
             property bool fadeEdges: true
             property string fontFamily: "body"
@@ -611,6 +616,7 @@ QtObject {
         property int volumeStep: 5
         property int brightnessStep: 5
         property int visualiserBars: 60
+        property string lyricsBackend: "auto"
       }
       property JsonObject liquid: JsonObject {
         property bool enabled: false
