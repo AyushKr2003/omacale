@@ -6,8 +6,6 @@ A [Caelestia](https://github.com/caelestia-dots/shell)-style desktop shell for [
 
 ![Omacale preview](preview.webp)
 
-![Omacale with the Glass theme](glass-preview.webp)
-
 - One Omarchy bar plugin (`omacale.bar`)
 - Runs inside Omarchy's shell: no daemon, no build step
 - Caelestia is the look, Omarchy is the engine
