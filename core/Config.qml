@@ -301,6 +301,10 @@ QtObject {
         property int dragThreshold: 30
         property string sleepAction: "hibernate"
         property string menu: "omacale"
+        property string style: "drawer"
+        property bool dialConfirm: true
+        property bool dialChips: true
+        property string dialTrack: "rim"
         property real gifSpeed: 0.7
         property string gifPath: ""
         property bool extraButtons: true

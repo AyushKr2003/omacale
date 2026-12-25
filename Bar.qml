@@ -600,7 +600,8 @@ Item {
 
   function openSession() {
     const s = scopeFor(focusedScreen())
-    if (Config.o.session.menu === "omarchy" || !Config.o.session.enabled || (s && s.hasFullscreen))
+    const isDial = Config.o.session.style === "dial"
+    if (Config.o.session.menu === "omarchy" || !Config.o.session.enabled || (!isDial && s && s.hasFullscreen))
       Sys.run("omarchy-menu toggle system")
     else lockProbe.running = true
   }
@@ -800,6 +801,8 @@ Item {
       'hl.layer_rule({ name = "omacale-blur", match = { namespace = "^omacale$" }, blur = ' + (blur ? "true" : "false") +
       ', ignore_alpha = ' + ignoreAlpha.toFixed(2) + ' }); ' +
       'hl.layer_rule({ name = "omacale-blur-toasts", match = { namespace = "^omacale-notifications$" }, blur = ' + (toastBlur ? "true" : "false") +
+      ', ignore_alpha = ' + ignoreAlpha.toFixed(2) + ' }); ' +
+      'hl.layer_rule({ name = "omacale-blur-power", match = { namespace = "^omacale-power$" }, blur = ' + (toastBlur ? "true" : "false") +
       ', ignore_alpha = ' + ignoreAlpha.toFixed(2) + ' }); ' +
       'hl.layer_rule({ name = "omacale-blur-panels", match = { namespace = "^omarchy-keyboard-panel$" }, blur = ' + (toastBlur ? "true" : "false") +
       ', ignore_alpha = ' + ignoreAlpha.toFixed(2) + ' })'])

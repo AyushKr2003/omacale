@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell.Io
 import "../.."
 import "SessionItems.js" as Items
 
@@ -23,18 +22,9 @@ Column {
   // Omarchy's guards on its Suspend and Hibernate entries ("when"), asked
   // each time the drawer opens. Until they answer, both count as available,
   // which is what the button did before it asked.
-  property bool canSuspend: true
-  property bool canHibernate: true
-  Process {
-    id: sleepProbe
-    command: ["bash", "-c", "omarchy-hibernation-available >/dev/null 2>&1 && echo h; omarchy-toggle-enabled suspend-off >/dev/null 2>&1 || echo s"]
-    stdout: StdioCollector {
-      onStreamFinished: {
-        root.canHibernate = text.indexOf("h") >= 0
-        root.canSuspend = text.indexOf("s") >= 0
-      }
-    }
-  }
+  SleepProbe { id: sleepProbe }
+  readonly property bool canSuspend: sleepProbe.canSuspend
+  readonly property bool canHibernate: sleepProbe.canHibernate
   // The third button: the chosen sleep, else the other one, else none at all.
   // A command of the user's own is run as it is.
   readonly property string sleepKind: Items.sleepKind(cfg, canHibernate, canSuspend)
@@ -46,7 +36,7 @@ Column {
 
   // Deferred: built on demand, it is still being created (not yet in the
   // window) when `active` first turns true.
-  onActiveChanged: if (active) { sleepProbe.running = true; Qt.callLater(() => { const b = root.flat()[0]; if (b) b.forceActiveFocus() }) }
+  onActiveChanged: if (active) { sleepProbe.probe(); Qt.callLater(() => { const b = root.flat()[0]; if (b) b.forceActiveFocus() }) }
 
   // Settings › Session › Buttons: which items, in what order, and whether
   // Lock and Screensaver are the compact pair or full-size buttons.

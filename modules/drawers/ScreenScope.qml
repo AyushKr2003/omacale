@@ -51,6 +51,26 @@ Scope {
   property bool launcher: false
   property bool dashboard: false
   property bool session: false
+  property bool powerDial: false
+  property bool powerDialActive: false
+  onPowerDialChanged: {
+    if (powerDial) {
+      barFocus = false
+      launcher = false; session = false; dashboard = false; dashShortcut = false
+      popout = ""; settings = false; sidebar = false; utilities = false; overview = false
+      powerDialActive = true
+    }
+  }
+  Connections {
+    target: Config.o.session
+    function onStyleChanged() {
+      if (scope.cfg.session.style !== "dial") scope.powerDial = false
+      else scope.session = false
+    }
+    function onEnabledChanged() {
+      if (!scope.cfg.session.enabled) { scope.powerDial = false; scope.session = false }
+    }
+  }
   property bool settings: false
   onLauncherChanged: morphChanged("launcher", launcher)
   onDashboardChanged: morphChanged("dashboard", dashboard)
@@ -314,6 +334,7 @@ Scope {
   function openPopoutKeys(name) {
     if (barOff) return
     if (session) session = false
+    if (powerDial) powerDial = false
     popoutCenter = bar.popoutCenterFor(name)
     popoutKeys = true
     popout = name
@@ -342,7 +363,7 @@ Scope {
 
   function closeAll() {
     barFocus = false
-    launcher = false; session = false; dashboard = false; dashShortcut = false; popout = ""; settings = false; sidebar = false; utilities = false; overview = false
+    launcher = false; session = false; powerDial = false; dashboard = false; dashShortcut = false; popout = ""; settings = false; sidebar = false; utilities = false; overview = false
   }
 
   onUtilitiesChanged: {
@@ -355,6 +376,7 @@ Scope {
     function onToggleRequested(name, screenName, arg) {
       if (screenName !== scope.screen.name) return
       if (name === "close") { scope.closeAll(); return }
+      if (name !== "session") scope.powerDial = false
       // Caelestia only reaches the window info panel from the active-window
       // popout; the IPC opens it straight away, centred on the bar.
       if (name === "windowInfo") {
@@ -369,7 +391,10 @@ Scope {
         if (mode && !(scope.launcher && launch && launch.mode === mode)) { scope.launcher = true; launch.openMode(arg) }
         else scope.launcher = !scope.launcher
       }
-      else if (name === "session" && scope.cfg.session.enabled) scope.session = !scope.session
+      else if (name === "session" && scope.cfg.session.enabled) {
+        if (scope.cfg.session.style === "dial") scope.powerDial = !scope.powerDial
+        else scope.session = !scope.session
+      }
       else if (name === "settings" && (scope.settingsWindow || Config.o.general.settingsWindow)) {
         scope.popout = ""
         // Onto a page: a new window, since the old one may be on another workspace.
@@ -477,6 +502,17 @@ Scope {
     active: !!LockFx.screens[scope.screen.name]
     LockUnlockFx {
       shellScreen: scope.screen
+    }
+  }
+
+  // Full-screen radial power dial overlay (session.style === "dial").
+  LazyLoader {
+    active: scope.powerDial || scope.powerDialActive
+    PowerWindow {
+      screenScope: scope
+      barContent: win.barContent
+      opened: scope.powerDial
+      onFinished: if (!scope.powerDial) scope.powerDialActive = false
     }
   }
 
@@ -633,6 +669,7 @@ Scope {
   PanelWindow {
     id: win
 
+    readonly property alias barContent: bar
     screen: scope.screen
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
@@ -1586,8 +1623,13 @@ Scope {
 
         // Session: drag in from the right-hand edge.
         if (scope.cfg.session.enabled && pressed && nearSideEdge(dragStart.x) && Math.abs(y - (win.sy + win.sh / 2)) < win.sh / 2 + Tk.borderRounding) {
-          if (sideInward(dx) > scope.cfg.session.dragThreshold) scope.session = true
-          else if (sideInward(dx) < -scope.cfg.session.dragThreshold) scope.session = false
+          if (sideInward(dx) > scope.cfg.session.dragThreshold) {
+            if (scope.cfg.session.style === "dial") scope.powerDial = true
+            else scope.session = true
+          } else if (sideInward(dx) < -scope.cfg.session.dragThreshold) {
+            scope.session = false
+            scope.powerDial = false
+          }
         }
         // Sidebar: drag in from the top of that edge, or drag back out to close
         if ((!scope.cfg.sidebar || scope.cfg.sidebar.enabled) && pressed && !scope.sidebar && nearSideEdge(dragStart.x) && (scope.flipV ? y > win.sy + win.sh : y < win.sy) && sideInward(dx) > 30) {

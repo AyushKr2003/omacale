@@ -129,6 +129,13 @@ GlassBackdrop 1.0 modules/drawers/GlassBackdrop.qml
 SectionHeader 1.0 components/SectionHeader.qml
 SeedPicker 1.0 modules/settings/cards/SeedPicker.qml
 Session 1.0 modules/session/Session.qml
+SleepProbe 1.0 modules/session/SleepProbe.qml
+PowerMotion 1.0 modules/session/PowerMotion.qml
+PowerBackdrop 1.0 modules/session/PowerBackdrop.qml
+PowerDetails 1.0 modules/session/PowerDetails.qml
+PowerDial 1.0 modules/session/PowerDial.qml
+PowerView 1.0 modules/session/PowerView.qml
+PowerWindow 1.0 modules/session/PowerWindow.qml
 Settings 1.0 modules/settings/Settings.qml
 SettingsPage 1.0 modules/settings/SettingsPage.qml
 ShaderMaskEffect 1.0 components/effects/ShaderMaskEffect.qml

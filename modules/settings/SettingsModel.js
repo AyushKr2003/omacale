@@ -1057,13 +1057,23 @@ var subpages = {
         { value: "omacale", label: "Omacale session" },
         { value: "omarchy", label: "Omarchy menu" }
       ] },
-      { type: "select", key: "session.extraStyle", label: "Lock & screensaver style", subtext: "Lock and Screensaver offer everything Omarchy's System menu does: as two small buttons side by side, or full size like the others", options: [
+      { type: "select", key: "session.style", label: "Style", subtext: "Side drawer or full-screen radial power dial", options: [
+        { value: "drawer", label: "Drawer" },
+        { value: "dial", label: "Radial dial" }
+      ] },
+      { type: "toggle", key: "session.dialConfirm", when: { key: "session.style", value: "dial" }, hide: true, label: "Confirm shutdown & reboot", subtext: "Require a second press within 4 seconds" },
+      { type: "toggle", key: "session.dialChips", when: { key: "session.style", value: "dial" }, hide: true, label: "Status chips", subtext: "Show Recording active and Keep awake on chips" },
+      { type: "select", key: "session.dialTrack", when: { key: "session.style", value: "dial" }, hide: true, label: "Dial track", subtext: "Rim arc with diamond pointer, or halo around the centre emblem", options: [
+        { value: "rim", label: "Rim" },
+        { value: "halo", label: "Halo" }
+      ] },
+      { type: "select", key: "session.extraStyle", when: { key: "session.style", value: "drawer" }, hide: true, label: "Lock & screensaver style", subtext: "Lock and Screensaver offer everything Omarchy's System menu does: as two small buttons side by side, or full size like the others", options: [
         { value: "compact", label: "Compact" },
         { value: "full", label: "Full size" }
       ] },
       { type: "custom", comp: "asset", key: "session.gifPath", bundled: "assets/kurukuru.gif", when: { key: "session.gif", value: true }, label: "Picture", subtext: "Shown between the buttons", title: "Select a session picture" },
       { type: "slider", key: "session.gifSpeed", when: { key: "session.gif", value: true }, label: "Animation speed", from: 0.1, to: 2, step: 0.05, unit: "x", commit: "release" },
-      { type: "toggle", key: "session.vimKeybinds", label: "Vim keybinds", subtext: "Move between buttons with Ctrl+J / Ctrl+K" },
+      { type: "toggle", key: "session.vimKeybinds", when: { key: "session.style", value: "drawer" }, hide: true, label: "Vim keybinds", subtext: "Move between buttons with Ctrl+J / Ctrl+K" },
       { type: "stepper", key: "session.dragThreshold", label: "Drag threshold", subtext: "Pixels dragged in from the right edge before it opens", from: 10, to: 200, step: 5 },
       { type: "select", key: "session.sleepAction", label: "Third button", subtext: "What the download-arrow button does. Falls back to the other one when Omarchy says yours is unavailable, and folds away when neither is", options: [
         { value: "hibernate", label: "Hibernate" },

@@ -206,5 +206,31 @@ test("every row's key has a default", () => {
     for (const k of r.keys || []) assert.notStrictEqual(c.D.get(c.D.values, k), undefined, k)
   }
 })
+test("session style rows match Defaults.js and Config.qml", () => {
+  const defSrc = fs.readFileSync(path.join(__dirname, "../core/Defaults.js"), "utf8").replace(/^\.pragma.*$/m, "")
+  const dCtx = {}
+  vm.runInNewContext(defSrc + "\nthis.D = { values, get }", dCtx)
+  const cfgSrc = fs.readFileSync(path.join(__dirname, "../core/Config.qml"), "utf8")
+  const sStart = cfgSrc.indexOf("property JsonObject session:")
+  const sBlock = cfgSrc.slice(sStart, cfgSrc.indexOf("property JsonObject overview:", sStart))
+  const expect = {
+    "session.style": "drawer",
+    "session.dialConfirm": true,
+    "session.dialChips": true,
+    "session.dialTrack": "rim"
+  }
+  const sRows = M.pageById("session").rows
+  for (const k in expect) {
+    assert.strictEqual(dCtx.D.get(dCtx.D.values, k), expect[k], "default mismatch: " + k)
+    const leaf = k.split(".").pop()
+    assert.ok(new RegExp("property\\s+\\w+\\s+" + leaf + "\\s*:").test(sBlock), "missing in Config.qml: " + k)
+    assert.ok(sRows.some(r => r.key === k), "missing row in SettingsModel: " + k)
+  }
+  const dialCfg = style => k => k === "session.style" ? style : undefined
+  assert.strictEqual(M.whenHolds(sRows.find(r => r.key === "session.dialConfirm").when, dialCfg("dial")), true)
+  assert.strictEqual(M.whenHolds(sRows.find(r => r.key === "session.dialConfirm").when, dialCfg("drawer")), false)
+  assert.strictEqual(M.whenHolds(sRows.find(r => r.key === "session.extraStyle").when, dialCfg("drawer")), true)
+  assert.strictEqual(M.whenHolds(sRows.find(r => r.key === "session.extraStyle").when, dialCfg("dial")), false)
+})
 console.log(failed ? `${failed} failed` : "all passed")
 process.exit(failed ? 1 : 0)

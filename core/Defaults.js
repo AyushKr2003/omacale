@@ -76,6 +76,10 @@ var values = {
   session: {
     enabled: true, gif: true, vimKeybinds: false, dragThreshold: 30, sleepAction: "hibernate",
     menu: "omacale",        // what the session IPC opens: "omacale" (the drawer) or "omarchy" (its System menu)
+    style: "drawer",        // "drawer" (the side drawer) | "dial" (the fork's full-screen radial power hub)
+    dialConfirm: true,      // shutdown and reboot need a second press in the dial
+    dialChips: true,        // show recording / keep-awake chips in the dial
+    dialTrack: "rim",       // "rim" (wavy track + diamond bead) | "halo" (wavy ring round the emblem)
     gifSpeed: 0.7, gifPath: "", extraButtons: true,
     // Settings › Session › Buttons: Lock and Screensaver "compact" (half-size,
     // side by side) or "full"; the drawer's items top to bottom; the ones left out.

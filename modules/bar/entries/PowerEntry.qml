@@ -9,6 +9,7 @@ Item {
   Component.onCompleted: bar.registerEntry(entry)
   Component.onDestruction: bar.unregisterEntry(entry)
   property string entryId: "power"
+  readonly property alias glyph: powerIcon
   readonly property bool shown: bar.cfg.power
   visible: shown
   Layout.alignment: bar.crossAlign

@@ -37,7 +37,7 @@ Theme in the picture: [Thought](https://github.com/AyushKr2003/omarchy-thought-t
 - **Focus tab** (optional): study history, streak, daily goal, countdowns and screen time on the dashboard. While it is on, how long each app has focus is kept for 30 days in `~/.local/state/omacale/screentime.json`, on this computer only; turn that off alone in Settings › Panels › Focus timer
 - **OSD**: volume and brightness sliders, other OSDs as toasts
 - **Status toasts**: DND, game mode, charger, audio devices
-- **Session menu**: custom commands, Lock, Screensaver
+- **Session menu**: side drawer or opt-in full-screen radial power dial (`session.style`), with custom commands, Lock, Screensaver
 - **Workspace overview**: live previews, drag-and-drop
 - **Lock screen**: Caelestia view on Omarchy's lock
 - **Desktop clock and visualiser** (optional): classic, cookie, pixel, stacked or smooth clock, which you can drag into place; line-synced lyrics on the wallpaper from `lrclib.net`, or word by word with Lyrics backend set to Auto in Settings › Services (which also sends the title, artist, album and length of what is playing to `lyrics-api.boidu.dev` and the LyricsPlus mirrors `lyricsplus.prjktla.my.id` / `lyricsplus.binimum.org`)

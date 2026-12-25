@@ -27,7 +27,7 @@ Launcher and power menu (self-contained, used daily):
 - [ ] Window switcher: `modules/launcher/WindowSwitcherList.qml`, `services/Windows.qml`
 - [ ] Animations list: `modules/launcher/AnimationsList.qml`, `services/Animations.qml`
 - [ ] Emoji and colour scheme lists, if ours lacks them: `modules/launcher/services/`
-- [ ] Radial power dial: `modules/session/PowerDial.qml`, `PowerView.qml`, `Dial.js`
+- [x] Radial power dial: `modules/session/PowerDial.qml`, `PowerView.qml`, `Dial.js`
 
 Bar:
 - [ ] Dock (621 lines): `modules/bar/components/Dock.qml`
