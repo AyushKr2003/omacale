@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 # python3 -I tests/test-lyrics.py -- offline tests for scripts/lyrics.py parsers and safety checks
+import hashlib
 import importlib.util
+import io
 import json
 import os
 import sys
 import tempfile
+import threading
+import time
 import unittest
+from unittest import mock
 
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "lyrics.py")
 spec = importlib.util.spec_from_file_location("lyrics", SCRIPT)
@@ -214,6 +219,249 @@ class TestCache(unittest.TestCase):
                     os.environ.pop("XDG_CACHE_HOME", None)
                 else:
                     os.environ["XDG_CACHE_HOME"] = old
+
+    def test_cache_path_is_versioned(self):
+        unversioned = hashlib.sha256(
+            "\x00".join(("auto", "Artist", "Title", "Album", "282")).encode("utf-8")
+        ).hexdigest() + ".json"
+        actual = os.path.basename(lyrics._cache_path("auto", "Artist", "Title", "Album", "282"))
+        self.assertNotEqual(actual, unversioned)
+
+
+def _word_line(t, end_t, text, bg_start=None):
+    words = [{"start": t, "end": t + 0.5, "text": text, "trailingSpace": False}]
+    bg_words = []
+    if bg_start is not None:
+        bg_words = [{"start": bg_start, "end": bg_start + 0.4, "text": "echo", "trailingSpace": False}]
+    return lyrics._make_line(t, end_t, text, words=words, bg_text="echo" if bg_words else "", bg_words=bg_words)
+
+
+def _lrc_lines(times_texts):
+    return [lyrics._make_line(t, 0.0, text) for t, text in times_texts]
+
+
+def _make_lrc_body(offset=0.0, count=6):
+    return "\n".join(f"[{int((offset + i * 5) // 60):02d}:{(offset + i * 5) % 60:05.2f}]Line {i}" for i in range(count))
+
+
+class TestReferenceAlignment(unittest.TestCase):
+    def test_constant_offset_and_prefix_unicode(self):
+        src = [
+            _word_line(2.0, 5.0, "I found a love!", bg_start=3.5),
+            _word_line(7.0, 10.0, "Café — für mich"),
+            _word_line(12.0, 0.0, "Just dive right in"),
+            _word_line(17.0, 20.0, "Follow my lead"),
+        ]
+        # Different punctuation/case, unicode casefold, an empty line, and a split-line prefix match.
+        ref = _lrc_lines([
+            (19.9, "i found a love for me"),
+            (21.0, "   "),
+            (25.1, "CAFÉ FÜR MICH"),
+            (30.0, "Just dive right in"),
+            (35.0, "FOLLOW MY LEAD"),
+        ])
+        off = lyrics.align_to_reference(src, ref)
+        self.assertIsNotNone(off)
+        self.assertIsNot(off, False)
+        self.assertAlmostEqual(off, 18.0, places=2)
+
+    def test_shift_lines_words_bg_endtime_and_clamp(self):
+        src = [
+            _word_line(2.0, 5.0, "first", bg_start=3.5),
+            _word_line(1.0, 0.0, "unknown end", bg_start=0.5),
+        ]
+        shifted = lyrics.shift_lines(src, 18.0)
+        self.assertIsNot(shifted, src)
+        self.assertAlmostEqual(src[0]["time"], 2.0)  # original untouched
+        self.assertAlmostEqual(shifted[0]["time"], 20.0)
+        self.assertAlmostEqual(shifted[0]["endTime"], 23.0)
+        self.assertAlmostEqual(shifted[0]["words"][0]["start"], 20.0)
+        self.assertAlmostEqual(shifted[0]["words"][0]["end"], 20.5)
+        self.assertAlmostEqual(shifted[0]["bgWords"][0]["start"], 21.5)
+        self.assertAlmostEqual(shifted[0]["bgWords"][0]["end"], 21.9)
+        self.assertEqual(shifted[1]["endTime"], 0.0)
+
+        clamped = lyrics.shift_lines(src, -3.0)
+        self.assertEqual(clamped[0]["time"], 0.0)
+        self.assertEqual(clamped[0]["words"][0]["start"], 0.0)
+        self.assertEqual(clamped[0]["words"][0]["end"], 0.0)
+        self.assertEqual(clamped[0]["bgWords"][0]["start"], 0.5)
+        self.assertEqual(clamped[1]["endTime"], 0.0)
+
+    def test_different_cut_returns_false(self):
+        texts = [f"Unique lyric line {i}" for i in range(6)]
+        src = [_word_line(i * 5.0, i * 5.0 + 3.0, t) for i, t in enumerate(texts)]
+        # Half the lines shifted heavily -> not a single constant offset.
+        ref = _lrc_lines([(i * 5.0 + (0.0 if i < 3 else 25.0), t) for i, t in enumerate(texts)])
+        self.assertIs(lyrics.align_to_reference(src, ref), False)
+
+    def test_too_few_pairs_returns_none(self):
+        src = [_word_line(i * 5.0, i * 5.0 + 2.0, f"Line {i}") for i in range(3)]
+        ref = _lrc_lines([(i * 5.0 + 18.0, f"Line {i}") for i in range(3)])
+        self.assertIsNone(lyrics.align_to_reference(src, ref))
+
+        # 4 matching lines out of 20 is below the 25% threshold.
+        many_src = [_word_line(i * 2.0, i * 2.0 + 1.0, f"Src {i}" if i >= 4 else f"Same {i}") for i in range(20)]
+        many_ref = _lrc_lines([(i * 2.0 + 18.0, f"Ref {i}" if i >= 4 else f"Same {i}") for i in range(20)])
+        self.assertIsNone(lyrics.align_to_reference(many_src, many_ref))
+
+
+class TestFetchLrclibDuration(unittest.TestCase):
+    def test_far_get_falls_back_to_closer_search(self):
+        album_rec = {"duration": 263, "trackName": "Perfect", "artistName": "Ed Sheeran",
+                     "albumName": "Divide", "syncedLyrics": _make_lrc_body(2.63)}
+        video_rec = {"duration": 280, "trackName": "Perfect", "artistName": "Ed Sheeran",
+                     "albumName": "", "syncedLyrics": _make_lrc_body(20.52)}
+        calls = []
+
+        def fake_get(url, headers):
+            calls.append(url)
+            if "/api/get?" in url:
+                return 200, json.dumps(album_rec).encode("utf-8")
+            if "/api/search?" in url:
+                return 200, json.dumps([album_rec, video_rec]).encode("utf-8")
+            return 404, None
+
+        with mock.patch.object(lyrics, "_http_get", side_effect=fake_get):
+            res = lyrics.fetch_lrclib("Ed Sheeran", "Perfect", "", 282.0)
+
+        self.assertIsNotNone(res)
+        self.assertEqual(res["duration"], 280.0)
+        self.assertAlmostEqual(res["lines"][0]["time"], 20.52, places=2)
+        self.assertTrue(any("/api/search?" in u for u in calls))
+
+    def test_close_get_skips_search_and_invalid_duration_defaults_zero(self):
+        close_rec = {"duration": 281, "trackName": "T", "artistName": "A", "syncedLyrics": _make_lrc_body(1.0)}
+        calls = []
+
+        def fake_get(url, headers):
+            calls.append(url)
+            return 200, json.dumps(close_rec).encode("utf-8")
+
+        with mock.patch.object(lyrics, "_http_get", side_effect=fake_get):
+            res = lyrics.fetch_lrclib("A", "T", "", 282.0)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(res["duration"], 281.0)
+
+        no_dur_rec = {"duration": "bad", "trackName": "T", "artistName": "A", "syncedLyrics": _make_lrc_body(1.0)}
+        with mock.patch.object(lyrics, "_http_get", return_value=(200, json.dumps(no_dur_rec).encode("utf-8"))):
+            res2 = lyrics.fetch_lrclib("A", "T", "", 0.0)
+        self.assertEqual(res2["duration"], 0.0)
+        self.assertIsInstance(res2["duration"], float)
+
+
+class TestFetchAutoAlignment(unittest.TestCase):
+    def _word_result(self, provider, lines):
+        return {"provider": provider, "sync": "word", "match": {}, "lines": lines}
+
+    def _lrc_result(self, lines, duration=280.0):
+        return {"provider": "lrclib", "sync": "line", "duration": duration, "match": {}, "lines": lines}
+
+    def test_constant_offset_shifts_words_bg_and_endtime(self):
+        texts = [f"Verse line {i}" for i in range(6)]
+        word_lines = [_word_line(2.0 + i * 5.0, 5.0 + i * 5.0, t, bg_start=3.0 + i * 5.0) for i, t in enumerate(texts)]
+        word_lines[-1]["endTime"] = 0.0
+        ref_lines = _lrc_lines([(20.0 + i * 5.0, t) for i, t in enumerate(texts)])
+
+        with mock.patch.object(lyrics, "fetch_boidu", return_value=None), \
+             mock.patch.object(lyrics, "fetch_lyricsplus", return_value=self._word_result("lyricsplus", word_lines)), \
+             mock.patch.object(lyrics, "fetch_lrclib", return_value=self._lrc_result(ref_lines, 280.0)):
+            res = lyrics.fetch_auto("Ed Sheeran", "Perfect", "", 282.0)
+
+        self.assertEqual(res["provider"], "lyricsplus")
+        self.assertAlmostEqual(res["lines"][0]["time"], 20.0)
+        self.assertAlmostEqual(res["lines"][0]["endTime"], 23.0)
+        self.assertAlmostEqual(res["lines"][0]["words"][0]["start"], 20.0)
+        self.assertAlmostEqual(res["lines"][0]["bgWords"][0]["start"], 21.0)
+        self.assertEqual(res["lines"][-1]["endTime"], 0.0)
+        self.assertNotIn("unverified", res)
+
+    def test_different_cut_returns_lrclib_when_no_word_provider_fits(self):
+        texts = [f"Verse line {i}" for i in range(6)]
+        bad_lines = [_word_line(i * 5.0 + (0.0 if i < 3 else 25.0), i * 5.0 + 3.0, t) for i, t in enumerate(texts)]
+        ref_lines = _lrc_lines([(i * 5.0, t) for i, t in enumerate(texts)])
+        lrc_res = self._lrc_result(ref_lines, 280.0)
+
+        with mock.patch.object(lyrics, "fetch_boidu", return_value=self._word_result("boidu", bad_lines)), \
+             mock.patch.object(lyrics, "fetch_lyricsplus", return_value=self._word_result("lyricsplus", bad_lines)), \
+             mock.patch.object(lyrics, "fetch_lrclib", return_value=lrc_res):
+            res = lyrics.fetch_auto("A", "T", "", 282.0)
+
+        self.assertEqual(res["provider"], "lrclib")
+
+    def test_too_few_pairs_keeps_words_unchanged(self):
+        word_lines = [_word_line(2.0 + i * 5.0, 5.0 + i * 5.0, f"Word line {i}") for i in range(4)]
+        ref_lines = _lrc_lines([(20.0 + i * 5.0, f"Other line {i}") for i in range(4)])
+
+        with mock.patch.object(lyrics, "fetch_boidu", return_value=self._word_result("boidu", word_lines)), \
+             mock.patch.object(lyrics, "fetch_lyricsplus", return_value=None), \
+             mock.patch.object(lyrics, "fetch_lrclib", return_value=self._lrc_result(ref_lines, 280.0)):
+            res = lyrics.fetch_auto("A", "T", "", 282.0)
+
+        self.assertEqual(res["provider"], "boidu")
+        self.assertAlmostEqual(res["lines"][0]["time"], 2.0)
+
+    def test_reference_with_wrong_duration_ignored(self):
+        texts = [f"Verse line {i}" for i in range(6)]
+        word_lines = [_word_line(2.0 + i * 5.0, 5.0 + i * 5.0, t) for i, t in enumerate(texts)]
+        ref_lines = _lrc_lines([(20.0 + i * 5.0, t) for i, t in enumerate(texts)])
+
+        with mock.patch.object(lyrics, "fetch_boidu", return_value=self._word_result("boidu", word_lines)), \
+             mock.patch.object(lyrics, "fetch_lyricsplus", return_value=None), \
+             mock.patch.object(lyrics, "fetch_lrclib", return_value=self._lrc_result(ref_lines, 263.0)):
+            res = lyrics.fetch_auto("A", "T", "", 282.0)
+
+        self.assertAlmostEqual(res["lines"][0]["time"], 2.0)
+        self.assertNotIn("unverified", res)
+
+    def test_same_timing_unchanged(self):
+        texts = [f"Verse line {i}" for i in range(6)]
+        word_lines = [_word_line(2.0 + i * 5.0, 5.0 + i * 5.0, t) for i, t in enumerate(texts)]
+        # Offset 0.4 s is below the 0.7 s shift threshold.
+        ref_lines = _lrc_lines([(2.4 + i * 5.0, t) for i, t in enumerate(texts)])
+
+        with mock.patch.object(lyrics, "fetch_boidu", return_value=self._word_result("boidu", word_lines)), \
+             mock.patch.object(lyrics, "fetch_lyricsplus", return_value=None), \
+             mock.patch.object(lyrics, "fetch_lrclib", return_value=self._lrc_result(ref_lines, 280.0)):
+            res = lyrics.fetch_auto("A", "T", "", 282.0)
+
+        self.assertAlmostEqual(res["lines"][0]["time"], 2.0)
+
+    def test_hung_lrclib_marks_unverified_and_main_skips_cache(self):
+        word_lines = [_word_line(2.0, 5.0, "Hello")]
+        release = threading.Event()
+
+        def slow_lrclib(*args):
+            release.wait(2.0)
+            return None
+
+        with tempfile.TemporaryDirectory() as tmp:
+            old_cache = os.environ.get("XDG_CACHE_HOME")
+            os.environ["XDG_CACHE_HOME"] = tmp
+            buf = io.StringIO()
+            try:
+                t0 = time.monotonic()
+                with mock.patch.object(lyrics, "LRCLIB_VERIFY_TIMEOUT", 0.05), \
+                     mock.patch.object(lyrics, "fetch_boidu", return_value=self._word_result("boidu", word_lines)), \
+                     mock.patch.object(lyrics, "fetch_lyricsplus", return_value=None), \
+                     mock.patch.object(lyrics, "fetch_lrclib", side_effect=slow_lrclib), \
+                     mock.patch.object(sys, "stdout", buf):
+                    lyrics.main(["auto", "A", "T", "", "282"])
+                elapsed = time.monotonic() - t0
+                release.set()
+
+                self.assertLess(elapsed, 0.5)
+                out = json.loads(buf.getvalue())
+                self.assertEqual(out["provider"], "boidu")
+                self.assertNotIn("unverified", out)
+                cpath = lyrics._cache_path("auto", "A", "T", "", "282")
+                self.assertFalse(os.path.exists(cpath))
+            finally:
+                release.set()
+                if old_cache is None:
+                    os.environ.pop("XDG_CACHE_HOME", None)
+                else:
+                    os.environ["XDG_CACHE_HOME"] = old_cache
 
 
 if __name__ == "__main__":

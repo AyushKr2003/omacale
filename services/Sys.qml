@@ -523,9 +523,16 @@ QtObject {
   // The matched record the lyrics came from: { title, artist, album }.
   property var lyricsMatch: null
   property string _lyricsKey: ""
+  property int _lyricsLength: 0
+  readonly property int lyricsLength: player && player.length > 0 && player.length < 36000 ? Math.round(player.length) : 0
   readonly property string lyricsBackend: Config.o.services.lyricsBackend || "auto"
   readonly property string lyricsKey: player && (Config.o.dashboard.lyrics || Config.o.background.desktopLyrics.enabled) ? (player.trackArtist + "\u0001" + player.trackTitle) : ""
   onLyricsKeyChanged: lyricsDebounce.restart()
+  // Browsers often publish the title before the real length (or keep the old track's).
+  onLyricsLengthChanged: {
+    if (root.lyricsKey && root.lyricsKey === root._lyricsKey && root.lyricsLength > 0 && Math.abs(root.lyricsLength - root._lyricsLength) > 3)
+      lyricsDebounce.restart()
+  }
   onLyricsBackendChanged: if (root.lyricsKey && root._lyricsKey === root.lyricsKey) root.refreshLyrics()
   onLyricsOffsetChanged: _applyLyricsOffset()
   function _shiftWords(words, off) {
@@ -557,12 +564,18 @@ QtObject {
     root.lyricsMatch = null
     root.lyricsProvider = ""
     root.lyricsSync = "none"
-    if (!root.lyricsKey || !root.player || !root.player.trackTitle) { root.lyricsState = "none"; return }
+    if (!root.lyricsKey || !root.player || !root.player.trackTitle) {
+      root._lyricsLength = 0
+      root.lyricsState = "none"
+      return
+    }
+    const len = root.lyricsLength
+    root._lyricsLength = len
     root.lyricsState = "loading"
     root.lyricsProbe.running = false
     root.lyricsProbe.command = ["python3", Qt.resolvedUrl("../scripts/lyrics.py").toString().replace("file://", ""),
       root.lyricsBackend, root.player.trackArtist || "", root.player.trackTitle || "", root.player.trackAlbum || "",
-      String(Math.round(root.player.length > 0 && root.player.length < 36000 ? root.player.length : 0))]
+      String(len)]
     root.lyricsProbe.running = true
   }
   function refreshLyrics() {
@@ -573,9 +586,13 @@ QtObject {
   property Timer lyricsDebounce: Timer {
     interval: 400
     onTriggered: {
-      if (root.lyricsKey === root._lyricsKey) return
-      root._lyricsKey = root.lyricsKey
-      root.lyricsOffset = 0
+      const keyChanged = root.lyricsKey !== root._lyricsKey
+      const lenChanged = root.lyricsKey !== "" && root.lyricsLength > 0 && Math.abs(root.lyricsLength - root._lyricsLength) > 3
+      if (!keyChanged && !lenChanged) return
+      if (keyChanged) {
+        root._lyricsKey = root.lyricsKey
+        root.lyricsOffset = 0
+      }
       root._fetchLyrics()
     }
   }

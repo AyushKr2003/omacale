@@ -5,10 +5,12 @@
 # lyricsplus.binimum.org, lrclib.net.
 # usage: lyrics.py <auto|lrclib> <artist> <title> [album] [duration-seconds]
 
+import difflib
 import hashlib
 import json
 import os
 import re
+import statistics
 import sys
 import tempfile
 import threading
@@ -19,7 +21,11 @@ import xml.etree.ElementTree as ET
 
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 MAX_CACHE_FILES = 200
+CACHE_VERSION = "2"
 REQUEST_TIMEOUT = 8
+LRCLIB_VERIFY_TIMEOUT = 4.0
+DURATION_TOLERANCE = 3.0
+SHIFT_THRESHOLD = 0.7
 MAX_DURATION_SECS = 2147483647
 
 USER_AGENT = "omacale (Omarchy shell; https://github.com/caelestia-dots/shell design)"
@@ -532,6 +538,81 @@ def _clean_match_field(val):
     return re.sub(r"[\t\n]", " ", str(val or ""))
 
 
+def _rec_duration(rec):
+    if not isinstance(rec, dict):
+        return 0.0
+    try:
+        d = float(rec.get("duration") or 0.0)
+        return d if 0.0 < d < float("inf") else 0.0
+    except (ValueError, TypeError):
+        return 0.0
+
+
+def _norm_lyric_text(text):
+    return "".join(ch for ch in str(text or "").casefold() if ch.isalnum())
+
+
+def align_to_reference(lines, ref_lines):
+    src = [(float(l.get("time") or 0.0), _norm_lyric_text(l.get("text"))) for l in (lines or [])]
+    src = [(t, s) for t, s in src if s]
+    ref = [(float(l.get("time") or 0.0), _norm_lyric_text(l.get("text"))) for l in (ref_lines or [])]
+    ref = [(t, s) for t, s in ref if s]
+    shorter = min(len(src), len(ref))
+    if shorter < 4:
+        return None
+
+    src_texts = [s for _, s in src]
+    ref_texts = [s for _, s in ref]
+    offsets = []
+    sm = difflib.SequenceMatcher(None, src_texts, ref_texts, autojunk=False)
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal":
+            for i, j in zip(range(i1, i2), range(j1, j2)):
+                offsets.append(ref[j][0] - src[i][0])
+        elif tag == "replace":
+            # Sources split lines differently; accept a prefix match at the same place.
+            for i, j in zip(range(i1, i2), range(j1, j2)):
+                a, b = src_texts[i], ref_texts[j]
+                if a.startswith(b) or b.startswith(a):
+                    offsets.append(ref[j][0] - src[i][0])
+
+    if len(offsets) < 4 or len(offsets) < 0.25 * shorter:
+        return None
+
+    med = float(statistics.median(offsets))
+    within = sum(1 for o in offsets if abs(o - med) <= 1.0)
+    if within >= 0.8 * len(offsets):
+        return med
+    return False
+
+
+def _shift_words(words, off):
+    if not words:
+        return []
+    return [
+        {
+            **w,
+            "start": max(0.0, float(w.get("start") or 0.0) + off),
+            "end": max(0.0, float(w.get("end") or 0.0) + off),
+        }
+        for w in words
+    ]
+
+
+def shift_lines(lines, off):
+    out = []
+    for l in lines or []:
+        raw_end = float(l.get("endTime") or 0.0)
+        nl = dict(l)
+        nl["time"] = max(0.0, float(l.get("time") or 0.0) + off)
+        # Keep 0 as unknown endTime rather than shifting it into a fake duration.
+        nl["endTime"] = max(0.0, raw_end + off) if raw_end != 0.0 else 0.0
+        nl["words"] = _shift_words(l.get("words"), off)
+        nl["bgWords"] = _shift_words(l.get("bgWords"), off)
+        out.append(nl)
+    return out
+
+
 def fetch_lrclib(artist, title, album="", duration=0.0):
     headers = {"User-Agent": USER_AGENT}
     params = {"artist_name": artist, "track_name": title}
@@ -554,7 +635,9 @@ def fetch_lrclib(artist, title, album="", duration=0.0):
         except ValueError:
             pass
 
-    if not rec:
+    # /api/get can return another cut (e.g. album vs music video); search for a closer match.
+    rec_far = rec is not None and duration > 0 and abs(_rec_duration(rec) - duration) > DURATION_TOLERANCE
+    if not rec or rec_far:
         search_params = {"artist_name": artist, "track_name": title}
         status, data = _http_get(
             "https://lrclib.net/api/search?" + urllib.parse.urlencode(search_params), headers
@@ -571,9 +654,11 @@ def fetch_lrclib(artist, title, album="", duration=0.0):
                     ]
                     if good:
                         if duration > 0:
-                            good.sort(key=lambda item: abs(float(item.get("duration") or 0.0) - duration))
-                        rec = good[0]
-                        synced = rec["syncedLyrics"]
+                            good.sort(key=lambda item: abs(_rec_duration(item) - duration))
+                        best = good[0]
+                        if not rec or abs(_rec_duration(best) - duration) < abs(_rec_duration(rec) - duration):
+                            rec = best
+                            synced = rec["syncedLyrics"]
             except ValueError:
                 pass
 
@@ -587,6 +672,7 @@ def fetch_lrclib(artist, title, album="", duration=0.0):
     return {
         "provider": "lrclib",
         "sync": "line",
+        "duration": _rec_duration(rec),
         "match": {
             "title": _clean_match_field(rec.get("trackName")),
             "artist": _clean_match_field(rec.get("artistName")),
@@ -602,8 +688,9 @@ def _cache_dir():
 
 
 def _cache_path(backend, artist, title, album, dur_arg):
+    # Version the key so entries cached before reference alignment aren't reused.
     digest = hashlib.sha256(
-        "\x00".join((backend, artist, title, album, dur_arg)).encode("utf-8")
+        "\x00".join((CACHE_VERSION, backend, artist, title, album, dur_arg)).encode("utf-8")
     ).hexdigest()
     return os.path.join(_cache_dir(), digest + ".json")
 
@@ -669,26 +756,64 @@ def _guarded(fetch, *args):
 
 
 def fetch_auto(artist, title, album="", duration=0.0):
-    # Daemon threads: once boidu has words, a slow LyricsPlus isn't waited for.
+    # Daemon threads: a slow LyricsPlus or hung lrclib shouldn't stall forever.
     results = {}
 
     def ask(name, fetch):
         results[name] = _guarded(fetch, artist, title, album, duration)
 
-    threads = [threading.Thread(target=ask, args=a, daemon=True)
-               for a in (("boidu", fetch_boidu), ("lyricsplus", fetch_lyricsplus))]
-    for t in threads:
+    t_boidu = threading.Thread(target=ask, args=("boidu", fetch_boidu), daemon=True)
+    t_lp = threading.Thread(target=ask, args=("lyricsplus", fetch_lyricsplus), daemon=True)
+    t_lrc = threading.Thread(target=ask, args=("lrclib", fetch_lrclib), daemon=True)
+    for t in (t_boidu, t_lp, t_lrc):
         t.start()
-    threads[0].join()
+
+    lrc_waited = False
+
+    def verify_word(res):
+        nonlocal lrc_waited
+        if not (duration > 0):
+            return res
+        if not lrc_waited:
+            lrc_waited = True
+            t_lrc.join(LRCLIB_VERIFY_TIMEOUT)
+        if t_lrc.is_alive():
+            # Mark unverified so main() skips caching until lrclib can check it.
+            return {**res, "unverified": True}
+        res_lrc = results.get("lrclib")
+        lrc_dur = _rec_duration(res_lrc)
+        if not res_lrc or lrc_dur <= 0 or abs(lrc_dur - duration) > DURATION_TOLERANCE:
+            return res
+        off = align_to_reference(res.get("lines"), res_lrc.get("lines"))
+        if off is None:
+            return res
+        if off is False:
+            return False
+        if abs(off) >= SHIFT_THRESHOLD:
+            return {**res, "lines": shift_lines(res.get("lines"), off)}
+        return res
+
+    t_boidu.join()
     res_boidu = results.get("boidu")
     if res_boidu and res_boidu.get("sync") == "word":
-        return res_boidu
-    threads[1].join()
+        checked = verify_word(res_boidu)
+        if checked is not False:
+            return checked
+
+    t_lp.join()
     res_lp = results.get("lyricsplus")
     if res_lp and res_lp.get("sync") == "word":
-        return res_lp
+        checked = verify_word(res_lp)
+        if checked is not False:
+            return checked
+        return results.get("lrclib")
 
-    res_lrc = _guarded(fetch_lrclib, artist, title, album, duration)
+    # boidu was a different cut and lyricsplus had no word-synced alternative.
+    if res_boidu and res_boidu.get("sync") == "word":
+        return results.get("lrclib")
+
+    t_lrc.join()
+    res_lrc = results.get("lrclib")
     if res_lrc:
         return res_lrc
     if res_boidu:
@@ -731,7 +856,9 @@ def main(argv=None):
         result = fetch_auto(artist, title, album, duration)
 
     if result:
-        _write_cache(cpath, result)
+        unverified = result.pop("unverified", False)
+        if not unverified:
+            _write_cache(cpath, result)
         json.dump(result, sys.stdout, ensure_ascii=False, separators=(",", ":"))
     else:
         sys.stdout.write("{}")

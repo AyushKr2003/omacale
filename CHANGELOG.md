@@ -2,6 +2,12 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.75.3 - 2026-12-25
+
+### Fixed
+- **lyrics**: word timings made for another version of the song (the album's, under a music video with an intro) are moved to fit what is playing, or give way to lrclib's lines when the two are cut differently
+- **lyrics**: fetched again when a browser reports the song's length after its title
+
 ## 0.75.2 - 2026-12-25
 
 ### Changed
