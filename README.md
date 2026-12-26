@@ -1,60 +1,95 @@
-# Omacale
+<div align="center">
 
-A [Caelestia](https://github.com/caelestia-dots/shell)-style desktop shell for [Omarchy](https://omarchy.org).
+<img src="docs/readme/hero.webp" width="880" alt="Omacale, a desktop shell for Omarchy. Caelestia is the look, Omarchy is the engine.">
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+<a href="#features"><img src="docs/readme/tab-features.webp" width="132" alt="Features"></a>
+<a href="#install"><img src="docs/readme/tab-install.webp" width="132" alt="Install"></a>
+<a href="#usage"><img src="docs/readme/tab-usage.webp" width="132" alt="Usage"></a>
+<a href="#privacy"><img src="docs/readme/tab-privacy.webp" width="132" alt="Privacy"></a>
+<a href="#omarchy"><img src="docs/readme/tab-omarchy.webp" width="132" alt="Omarchy"></a>
+<a href="#credits"><img src="docs/readme/tab-credits.webp" width="132" alt="Credits"></a>
 
-![Omacale preview](preview.webp)
+</div>
 
-Theme in the picture: [Thought](https://github.com/AyushKr2003/omarchy-thought-theme).
+A [Caelestia](https://github.com/caelestia-dots/shell)-style desktop shell for [Omarchy](https://omarchy.org). It is one Omarchy bar plugin (`omacale.bar`) that runs inside Omarchy's own shell, with no daemon and no build step.
 
-- One Omarchy bar plugin (`omacale.bar`)
-- Runs inside Omarchy's shell: no daemon, no build step
-- Caelestia is the look, Omarchy is the engine
+<div align="center">
 
-## Features
+![Omacale on the desktop: bar, notch, widgets, clock, lyrics and visualiser](preview.webp)
 
-- **Frame and drawers**: dashboard, launcher, sidebar, utilities, session, settings
-- **Liquid motion** (opt-in): spring drawers, liquid necks, presets (Settings › Shell Tokens › Motion)
-- **Islands** (opt-in): no screen frame; the bar, notch and drawers float as separate rounded islands, with the bar in one piece, in sections or as a pill per widget (Settings › Wallpaper & style)
-- **Glass** (opt-in): frosted frame and drawers (Settings › Shell Tokens › Glass)
-- **Colours**: Material 3 from the Omarchy theme, or the theme's own
-- **Bar**: workspaces, active window, tray, clock, status icons, popouts
-  - Any edge, per-screen position
-  - Drag items to start / center / end
-- **Taskbar apps** (opt-in): pin apps, app groups and folders; focus running apps, reorder pins and use per-app menus ([guide](docs/taskbar-apps.md))
-- **Pickers**: wallpaper and theme carousels, "From wallpaper" via aether
-- **Display** (Settings › Display):
-  - Arrangement, resolution, scale, rotation, mirroring (via hyprmoncfg)
-  - Keep-or-revert card, profiles, display menu
-  - Per-screen brightness, night light, workspace placement
-- **Launcher**: apps, `>calc`, `>clipboard`, `>wallpaper`, `>theme`, `:` menu. "Rank by use" (off by default) keeps launch counts in `~/.local/state/omacale/appusage.json`, on this computer only
-- **Dashboard**: weather, calendar, resources, media with lyrics
-- **Notifications**: toasts above fullscreen, history sidebar
-- **Notch**: a pill for the playing track, the focus timer, their buttons and an optional clock
-- **Focus timer**: study sessions and breaks, with study time per subject and a streak
-- **Notes** (optional): Markdown notes, to-dos and daily habits on the dashboard
-- **Focus tab** (optional): study history, streak, daily goal, countdowns and screen time on the dashboard. While it is on, how long each app has focus is kept for 30 days in `~/.local/state/omacale/screentime.json`, on this computer only; turn that off alone in Settings › Panels › Focus timer
-- **OSD**: volume and brightness sliders, other OSDs as toasts
-- **Status toasts**: DND, game mode, charger, audio devices
-- **Session menu**: side drawer or opt-in full-screen radial power dial (`session.style`), with custom commands, Lock, Screensaver
-- **Workspace overview**: live previews, drag-and-drop
-- **Lock screen**: Caelestia view on Omarchy's lock
-- **Desktop clock and visualiser** (optional): classic, cookie, pixel, stacked or smooth clock, which you can drag into place; line-synced lyrics on the wallpaper from `lrclib.net`, or word by word with Lyrics backend set to Auto in Settings › Services (which also sends the title, artist, album and length of what is playing to `lyrics-api.boidu.dev` and the LyricsPlus mirrors `lyricsplus.prjktla.my.id` / `lyricsplus.binimum.org`)
-- **Desktop widgets** (optional): weather, focus timer, calendar, battery, countdown, resources, media, to-dos, notes, user card, At a glance, weather pill, images, stickers and text, moved and resized on the desktop
-- **Plugin manager**: hosts Omarchy and third-party bar widgets
-- **Keyboard-driven**: `h` `j` `k` `l`, Enter, Escape
-- **Settings app**: everything applied live
-- **UI scale**: follows Omarchy font size or custom
+<sub>Theme: <a href="https://github.com/AyushKr2003/omarchy-thought-theme">Thought</a></sub>
 
-## Requirements
+</div>
 
-- Omarchy, shell running
-- `jq`
-- Material Symbols Rounded font (installer adds it)
-- `cava` (optional, visualiser)
+<a id="features"></a>
 
-## Install
+## <img src="docs/readme/mark-features.webp" width="36" align="top" alt=""> Features
+
+Everything is set in the Settings app and applies live. Features marked ○ are off until you turn them on.
+
+<img src="docs/readme/card-look.webp" width="880" alt="Look. Tune the whole shell live, one theme at a time.">
+
+- **Colours**: Material 3 from the Omarchy theme, or the theme's own colours, tuned per theme
+- **Islands** ○: No screen frame: the bar, notch and drawers float. The bar can be one piece, sections or a pill per widget
+- **Glass** ○: Frosted frame and drawers
+- **Liquid motion** ○: Springy drawers with liquid necks, and presets
+- **Pickers**: Wallpaper and theme carousels, and a theme made from the wallpaper (via aether)
+- **UI scale**: Follows Omarchy's font size, or your own
+
+<img src="docs/readme/card-bar.webp" width="880" alt="Bar and launcher. On any edge of any screen, with a notch for what's playing.">
+
+- **Bar**: Workspaces, active window, tray, clock, status icons and popouts. Any edge, set per screen; drag items to the start, centre or end
+- **Notch**: The playing track and focus timer with their buttons, and an optional clock
+- **Taskbar apps** ○: Pinned apps, groups and folders, with per-app menus ([guide](docs/taskbar-apps.md))
+- **Launcher**: Apps, `>calc`, `>clipboard`, `>wallpaper`, `>theme`, and `:` for the Omarchy menu
+- **Plugins**: Hosts Omarchy and third-party bar widgets
+
+<img src="docs/readme/card-dashboard.webp" width="880" alt="Dashboard and panels. Music, weather, notes and study time in one drawer.">
+
+- **Dashboard**: Weather, calendar, resources, and media with lyrics
+- **Focus timer**: Study sessions and breaks, with time per subject and a streak
+- **Focus tab** ○: Study history, daily goal, countdowns and screen time
+- **Notes tab** ○: Markdown notes, to-dos and daily habits
+- **Notifications**: Toasts above fullscreen windows, and a history sidebar
+- **Overview**: Workspaces with live previews and drag-and-drop
+- **Session menu**: A side drawer, or a full-screen radial power dial ○. Custom commands, lock and screensaver
+
+<img src="docs/readme/card-desktop.webp" width="880" alt="Desktop. Widgets, clocks and lyrics on the wallpaper itself.">
+
+- **Widgets** ○: Weather, timer, calendar, battery, countdown, resources, media, to-dos, notes, user card, At a glance, images, stickers and text. Move and resize them in place
+- **Clock** ○: Classic, cookie, pixel, stacked or smooth
+- **Lyrics** ○: Synced to the song, line by line or word by word
+- **Visualiser** ○: Aurora, bars, wave, dots or glow
+
+<img src="docs/readme/card-system.webp" width="880" alt="System. Displays, the lock screen, and volume and brightness.">
+
+- **Displays**: Arrangement, resolution, scale, rotation and mirroring (via hyprmoncfg), with a keep-or-revert prompt. Profiles, per-screen brightness, night light and workspace placement
+- **Lock screen** ○: Caelestia's view on Omarchy's lock
+- **OSD and toasts**: Volume and brightness sliders. Toasts for do not disturb, game mode, charger and audio devices
+
+<details>
+<summary><b>Where to turn on each ○ feature</b></summary>
+
+<br>
+
+| Feature | In Settings |
+|---|---|
+| Islands | Wallpaper & style |
+| Glass, liquid motion | Shell Tokens › Glass, Shell Tokens › Motion |
+| Taskbar apps | Panels › Taskbar › Apps |
+| Focus and Notes tabs | Panels › Dashboard |
+| Radial power dial | Panels › Session |
+| Widgets, clock, lyrics, visualiser | Background elements |
+| Word-by-word lyrics | Services › Lyrics backend › Auto |
+| Lock screen | Panels › Lock screen, or `./install.sh --lock-screen` |
+
+</details>
+
+<a id="install"></a>
+
+## <img src="docs/readme/mark-install.webp" width="36" align="top" alt=""> Install
+
+**You need** Omarchy with its shell running, and `jq`. The installer adds the Material Symbols Rounded font. `cava` is optional, for the visualiser.
 
 ```bash
 git clone https://github.com/AyushKr2003/omacale.git
@@ -62,59 +97,63 @@ cd omacale
 ./install.sh
 ```
 
-Update: `git pull && ./install.sh` (settings kept).
+To update, run `git pull && ./install.sh`. Your settings are kept.
 
-| Command | Purpose |
-|---|---|
-| `./uninstall.sh` | Restore previous bar |
-| `scripts/omacale switch` | Switch to Omarchy's bar and back (`omarchy` / `omacale`, none toggles); both keep their settings |
-| `scripts/omacale status` | Show what is installed |
-| `scripts/omacale doctor` | Check installation |
-| `scripts/omacale install --dry-run` | Preview install |
-| `scripts/omacale install --dev` | Symlink for development |
+To remove it, run `./uninstall.sh`, which restores your previous bar. Don't use `omarchy plugin remove`.
 
 ### Optional setup
 
-- **Keybinds**: Settings › Hyprland › Keybinds, or paste [`keybinds.lua`](keybinds.lua) into `~/.config/hypr/bindings.lua`
-- **Window styling**: add to `~/.config/hypr/looknfeel.lua`:
+- **Keybinds**: copy them from Settings › Hyprland › Keybinds, or paste [`keybinds.lua`](keybinds.lua) into `~/.config/hypr/bindings.lua`.
+- **Toasts and OSD**: the installer asks, and they are on by default (`--osd` / `--no-osd`).
+- **Lock screen**: add it with `--lock-screen`.
+- **Window styling**: add this to `~/.config/hypr/looknfeel.lua`:
 
   ```lua
   pcall(dofile, os.getenv("HOME") .. "/.config/omarchy/plugins/omacale.bar/omacale.lua")
   ```
 
-- **Toasts and OSD**: asked at install, on by default (`--osd` / `--no-osd`)
-- **Lock screen**: opt-in (`--lock-screen`)
-- **Remove**: `./uninstall.sh` (not `omarchy plugin remove`)
+### Manage the install
 
-## Usage
+| Command | What it does |
+|---|---|
+| `scripts/omacale switch` | Switches between Omarchy's bar and Omacale. Name one (`omarchy` / `omacale`) or toggle; both keep their settings |
+| `scripts/omacale status` | Shows what is installed |
+| `scripts/omacale doctor` | Checks the installation |
+| `scripts/omacale install --dry-run` | Previews an install |
 
-### Keybindings
+<a id="usage"></a>
+
+## <img src="docs/readme/mark-usage.webp" width="36" align="top" alt=""> Usage
+
+### Shortcuts
+
+| Key | Opens |
+|---|---|
+| <kbd>SUPER</kbd> + <kbd>A</kbd> | Launcher |
+| <kbd>SUPER</kbd> + <kbd>D</kbd> | Dashboard |
+| <kbd>SUPER</kbd> + <kbd>N</kbd> | Notifications sidebar |
+| <kbd>SUPER</kbd> + <kbd>U</kbd> | Quick toggles |
+| <kbd>SUPER</kbd> + <kbd>TAB</kbd> | Workspace overview |
+| <kbd>SUPER</kbd> + <kbd>SHIFT</kbd> + <kbd>I</kbd> | Settings |
+| <kbd>SUPER</kbd> + <kbd>SHIFT</kbd> + <kbd>ESCAPE</kbd> | Session menu |
+| <kbd>SUPER</kbd> + <kbd>CTRL</kbd> + <kbd>W</kbd> / <kbd>B</kbd> / <kbd>P</kbd> / <kbd>A</kbd> | Network / Bluetooth / Power / Audio |
+| <kbd>SUPER</kbd> + <kbd>CTRL</kbd> + <kbd>0</kbd> | Bar focus |
+| <kbd>SUPER</kbd> + <kbd>CTRL</kbd> + <kbd>1..9</kbd> | Third-party bar widgets |
+
+### Inside a panel
 
 | Key | Action |
 |---|---|
-| `SUPER + A` | Launcher |
-| `SUPER + D` | Dashboard |
-| `SUPER + N` | Notifications sidebar |
-| `SUPER + U` | Quick toggles |
-| `SUPER + TAB` | Workspace overview |
-| `SUPER + SHIFT + I` | Settings |
-| `SUPER + SHIFT + ESCAPE` | Session menu |
-| `SUPER + CTRL + 0` | Bar focus |
-| `SUPER + CTRL + W` / `B` / `P` / `A` | Network / Bluetooth / Power / Audio |
-| `SUPER + CTRL + 1..9` | Third-party bar widgets |
-
-### Keyboard navigation
-
-| Key | Action |
-|---|---|
-| `h` `j` `k` `l` / arrows | Move |
-| `Enter` / `Space` | Activate |
-| `Tab` / `Shift + Tab` | Next / previous |
-| `x` | Remove |
-| `Escape` | Close / back |
+| <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> / arrows | Move |
+| <kbd>Enter</kbd> / <kbd>Space</kbd> | Activate |
+| <kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd> | Next / previous |
+| <kbd>x</kbd> | Remove |
+| <kbd>Escape</kbd> | Close / back |
 
 <details>
-<summary>Keys for each panel</summary>
+<summary><b>Extra keys for each panel</b></summary>
+
+<br>
 
 | Panel | Keys |
 |---|---|
@@ -123,14 +162,17 @@ Update: `git pull && ./install.sh` (settings kept).
 | Network | `r` rescan |
 | Audio | `m` mute; `←` / `→` volume |
 | Dashboard | `1..4` tab; `n` / `p` track |
-| Sidebar | `d` DND, `Shift + X` clear all |
+| Sidebar | `d` do not disturb, `Shift + X` clear all |
 | Settings | `/` search, `Backspace` back |
 | Launcher `:` | `Enter` / `→` open, `Backspace` / `←` back |
 | Launcher `>clipboard` | `Enter` paste, `Shift + Enter` copy, `Alt + Enter` open, `Delete` remove, `Shift + Delete` clear, `Tab` / `Alt + 1..4` filter |
 
 </details>
 
-### Command line
+<details>
+<summary><b>Command line</b></summary>
+
+<br>
 
 ```bash
 omarchy-shell omacale <launcher|dashboard|sidebar|utilities|overview|session|settings|close>
@@ -144,16 +186,46 @@ omarchy-shell omacale scale <omarchy|0.5-2|50%-200%>
 omarchy-shell omacale toast <info|success|warning|error> <title> <message> <icon>
 ```
 
-## Omarchy integration
+</details>
 
-- **Notifications**: Omarchy keeps the daemon and history; Omacale draws toasts. Falls back to Omarchy's toasts if Omacale isn't the bar.
-- **Lock screen**: Omarchy keeps lock and PAM; Omacale draws the view. Opt-in, since the view sees the typed password.
-- **OSD**: Omarchy keeps keys and brightness; Omacale draws. Handed back on fullscreen.
-- **Scale**: follows `shell.toml` (`[font] base-size`, `[spacing] scale`).
-- **Updates**: copies rebuilt after `omarchy update`; Omarchy's original restored if one breaks.
+<a id="privacy"></a>
+
+## <img src="docs/readme/mark-privacy.webp" width="36" align="top" alt=""> Privacy
+
+**Stays on this computer**, in `~/.local/state/omacale/`:
+
+| Data | Kept when | File |
+|---|---|---|
+| App launch counts | "Rank by use" is on (off by default) | `appusage.json` |
+| Time each app has focus, for 30 days | The Focus tab is on. To stop only this: Settings › Panels › Focus timer | `screentime.json` |
+
+**Sent out for lyrics:**
+
+| Lyrics backend | Asks |
+|---|---|
+| LRCLIB only (default) | `lrclib.net` |
+| Auto (word by word) | Also `lyrics-api.boidu.dev` and the LyricsPlus mirrors `lyricsplus.prjktla.my.id` and `lyricsplus.binimum.org`. They are sent the title, artist, album and length of what is playing |
+
+**Sent out for weather:** the forecast comes from Open-Meteo. With no city set in Settings › Language & region, `ipinfo.io` finds your location from your IP address.
+
+<a id="omarchy"></a>
+
+## <img src="docs/readme/mark-omarchy.webp" width="36" align="top" alt=""> Omarchy
+
+Omarchy does the work, and Omacale draws it.
+
+| | Omarchy keeps | Omacale draws |
+|---|---|---|
+| **Notifications** | The daemon and history | The toasts. If Omacale isn't the bar, Omarchy's toasts come back |
+| **Lock screen** | The lock and PAM | The view. It is opt-in because the view sees the password you type |
+| **OSD** | The keys and brightness | The sliders. Omarchy's OSD shows over fullscreen windows |
+
+The UI scale follows `shell.toml` (`[font] base-size` and `[spacing] scale`). After `omarchy update`, Omacale rebuilds its copies of these parts, and restores Omarchy's original if one breaks.
 
 <details>
-<summary>Manage handovers by hand</summary>
+<summary><b>Manage these by hand</b></summary>
+
+<br>
 
 ```bash
 scripts/notif-popups <status|install|remove|health>
@@ -163,42 +235,60 @@ scripts/osd-handover <status|install|remove|health>
 
 </details>
 
-## Development
+### Limitations
+
+- Fullscreen windows hide Omacale's OSD and status toasts.
+- There are no battery, VPN or keyboard-layout toasts.
+- Notifications have their default action only, with no inline reply.
+- The lock screen's blur falls back to the wallpaper when there is no snapshot.
+- Liquid motion has no refraction, because Quickshell can't see behind its window.
+
+<a id="development"></a>
+
+## <img src="docs/readme/mark-development.webp" width="36" align="top" alt=""> Development
 
 ```bash
-./scripts/omacale install --dev       # live-editing symlink
-bash tests/test-restore.sh            # test suite
-node tests/test-layout.js             # bar layout
+./scripts/omacale install --dev   # symlink the repo, to edit it live
+bash tests/test-restore.sh        # main test suite
+scripts/upstream-check            # Omarchy changes since last verified
+```
+
+[`CLAUDE.md`](CLAUDE.md) covers the architecture and [`CHANGELOG.md`](CHANGELOG.md) lists the changes.
+
+<details>
+<summary><b>All tests</b></summary>
+
+<br>
+
+```bash
+bash tests/test-restore.sh             # test suite
+bash tests/test-shell-toml.sh          # shell.toml colours
+node tests/test-layout.js              # bar layout
 node tests/test-taskbar-apps.js        # pin, group and window models
+node tests/test-binds.js               # keybinds parser
+node tests/test-theme-mode.js          # light/dark rule
+node tests/test-screens.js             # per-screen rules
 python3 tests/test-taskbar-ui.py       # Qt UI with mock host services
 python3 tests/test-taskbar-quit.py     # quit helper with disposable processes
 python3 tests/test-taskbar-preview.py  # deployment and recovery
-node tests/test-binds.js              # keybinds parser
-node tests/test-theme-mode.js         # light/dark rule
-bash tests/test-shell-toml.sh         # shell.toml colours
-node tests/test-screens.js            # per-screen rules
-scripts/upstream-check                # Omarchy changes since last verified
 ```
 
-- Architecture: [`CLAUDE.md`](CLAUDE.md)
-- Changes: [`CHANGELOG.md`](CHANGELOG.md)
+</details>
 
-## Limitations
+<a id="credits"></a>
 
-- Fullscreen windows hide OSD and toasts (Omarchy's OSD shows instead)
-- No battery, VPN or keyboard-layout toasts
-- Lock screen blur falls back to wallpaper if no snapshot
-- Notifications: default action only, no inline reply
-- Liquid motion has no refraction (Quickshell can't see behind its window)
+## <img src="docs/readme/mark-credits.webp" width="36" align="top" alt=""> Credits
 
-## Credits
-
-- UI and shaders: [caelestia-dots/shell](https://github.com/caelestia-dots/shell) (GPL-3.0)
-- Notch, islands, desktop widgets, lyrics, Focus and Notes tabs, power dial: ported from [vacuited/shell](https://github.com/vacuited/shell), a Caelestia fork (GPL-3.0)
-- Liquid motion: [Vitreus](https://github.com/natepayn3/Vitreus) (MIT), [pleamar](https://github.com/k4ditano/pleamar)
-- Overview: [omarchy-overview](https://github.com/AyushKr2003/omarchy-overview), [quickshell-overview](https://github.com/Shanu-Kumawat/quickshell-overview)
-- Fonts: Google Sans Flex, Rubik, Titan One (OFL)
+| Project | What Omacale uses |
+|---|---|
+| [caelestia-dots/shell](https://github.com/caelestia-dots/shell) | UI and shaders (GPL-3.0) |
+| [vacuited/shell](https://github.com/vacuited/shell), a Caelestia fork | Notch, islands, desktop widgets, lyrics, Focus and Notes tabs, power dial (GPL-3.0) |
+| [Vitreus](https://github.com/natepayn3/Vitreus) (MIT), [pleamar](https://github.com/k4ditano/pleamar) | Liquid motion |
+| [omarchy-overview](https://github.com/AyushKr2003/omarchy-overview), [quickshell-overview](https://github.com/Shanu-Kumawat/quickshell-overview) | Workspace overview |
+| Google Sans Flex, Rubik, Titan One | Fonts (OFL) |
 
 ## License
 
-[GPL-3.0](LICENSE). Some files keep their own licenses (AGPL-3.0, MIT, BSD-3-Clause). See [THIRD_PARTY.md](THIRD_PARTY.md).
+[GPL-3.0](LICENSE). Some files keep their own licenses (AGPL-3.0, MIT, BSD-3-Clause); see [THIRD_PARTY.md](THIRD_PARTY.md). The pictures here are drawn by [`docs/readme/build.py`](docs/readme/build.py).
+
+<img src="docs/readme/footer.webp" width="880" alt="">
