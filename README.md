@@ -194,6 +194,7 @@ scripts/upstream-check                # Omarchy changes since last verified
 ## Credits
 
 - UI and shaders: [caelestia-dots/shell](https://github.com/caelestia-dots/shell) (GPL-3.0)
+- Notch, islands, desktop widgets, lyrics, Focus and Notes tabs, power dial: ported from [vacuited/shell](https://github.com/vacuited/shell), a Caelestia fork (GPL-3.0)
 - Liquid motion: [Vitreus](https://github.com/natepayn3/Vitreus) (MIT), [pleamar](https://github.com/k4ditano/pleamar)
 - Overview: [omarchy-overview](https://github.com/AyushKr2003/omarchy-overview), [quickshell-overview](https://github.com/Shanu-Kumawat/quickshell-overview)
 - Fonts: Google Sans Flex, Rubik, Titan One (OFL)
