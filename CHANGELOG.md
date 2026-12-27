@@ -2,6 +2,13 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.79.1 - 2026-12-27
+
+### Fixed
+- **lock screen**: works on Omarchy 4.0.5, 4.6.1, 4.6.2 and 4.6.3, and on current Omarchy dev, instead of being refused as unverified (#53; 4.6.2 and 4.6.3 by @whogotpwned, #54)
+- **lock screen**: another lock screen plugin is detected before anything is changed, and Settings and `lock-screen status` name it (by @whogotpwned, #54)
+- **lock screen**: fingerprint is offered only while the reader is ready, on an Omarchy that reports it
+
 ## 0.79.0 - 2026-12-26
 
 ### Added

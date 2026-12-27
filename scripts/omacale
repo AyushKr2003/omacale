@@ -32,7 +32,7 @@
 set -Eeuo pipefail
 
 PLUGIN_ID="omacale.bar"
-VERSION="0.79.0"
+VERSION="0.79.1"
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 repo_dir="$(cd -- "$script_dir/.." && pwd)"
@@ -615,6 +615,10 @@ cmd_install() {
     if lock_script install >/dev/null; then
       ok "lock screen handed over to Omacale (clone re-synced)"
       lock_clone=true; set_lock_setting true
+    elif (( $? == 75 )); then
+      # Refused before anything was written: record a clone only if one is there.
+      if [[ "$(lock_script status 2>/dev/null)" != *"clone:     none"* ]]; then lock_clone=true; fi
+      warn "lock screen: could not safely take over, so it stays as it is; see: $dest_plugin/scripts/lock-screen status"
     else
       warn "the lock handover isn't verified for (or no longer fits) this Omarchy; giving the lock screen back to Omarchy"
       lock_script remove >/dev/null || warn "could not give it back; run: $dest_plugin/scripts/lock-screen remove"
@@ -775,6 +779,8 @@ cmd_upgrade() {
     if [[ "$(jq -r '.installedLockClone // false' "$state_file")" == true ]]; then
       if lock_script install >/dev/null; then
         set_lock_setting true; ok "lock screen: clone rebuilt"
+      elif (( $? == 75 )); then
+        warn "lock screen: could not safely take over, so it stays as it is; see: $dest_plugin/scripts/lock-screen status"
       else
         warn "lock screen: the handover no longer fits this Omarchy; giving it back to Omarchy"
         lock_script remove >/dev/null || warn "could not give it back; run: $dest_plugin/scripts/lock-screen remove"

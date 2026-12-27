@@ -271,7 +271,7 @@ if [[ -d $real_omarchy/shell/plugins/notifications && -d $real_omarchy/shell/plu
 #!/bin/bash
 case "$1 $2" in
   "shell ping") echo ok ;;
-  "shell listPlugins") cat "$HOME/plugins.json" 2>/dev/null || echo '[]' ;;
+  "shell listPlugins") cat "$HOME/plugins.json" 2>/dev/null || echo '[{"id":"omarchy.lock","enabled":false},{"id":"tester.lock","enabled":true}]' ;;
   "notifications ping") [[ -f $HOME/notif-broken ]] && exit 1; echo ok ;;
   "notifications popupsHidden") [[ -f $HOME/notif-broken ]] && exit 1; echo yes ;;
   "lock isLocked") echo false ;;
@@ -281,6 +281,11 @@ esac
 SH
   cat > "$H/bin/omarchy" <<'SH'
 #!/bin/bash
+if [[ "$1 $2 $3" == "plugin enable tester.lock" ]]; then
+  jq 'map(if .id == "tester.lock" then .enabled = true elif .id == "omarchy.lock" then .enabled = false else . end)' "$HOME/plugins.json" > "$HOME/enabled.json" &&
+    mv "$HOME/enabled.json" "$HOME/plugins.json"
+  exit $?
+fi
 [[ "$1 $2" == "plugin remove" ]] && rm -rf "$HOME/.config/omarchy/plugins/$3"
 SH
   printf '#!/bin/bash\nrm -rf "$HOME/.config/omarchy/plugins/$1"\n' > "$H/bin/omarchy-plugin-remove"
@@ -307,6 +312,7 @@ m = SourceFileLoader('lk', '$scripts/lock-screen').load_module()
 print(','.join(m.stale_files('$lclone')))"; }
   check "fresh notification clone is not stale"  grep -qx 'stale:     no' <<<"$(nstatus)"
   check "fresh lock clone is not stale"          test -z "$(lstale)"
+  check "the installed lock service is verified" grep -q '^verified:  yes ' <<<"$(hv python3 "$scripts/lock-screen" status)"
 
   # A newer Omarchy: the daemon changes but the patch still applies.
   sed -i 's|function ping(): string { return "ok" }|function ping(): string { return "ok" }\n    function newer(): string { return "yes" }|' "$fake/shell/plugins/notifications/Service.qml"
@@ -434,7 +440,9 @@ m.plan('$lclone', open(m.TEMPLATE).read()).apply()"
   for state in untouched overwritten; do
     [[ $state == overwritten ]] && cp "$wrapper" "$other/LockView.qml"
     before="$(snapshot)"
-    check "$state: another lock plugin is not our clone" grep -qx 'clone:     none' <<<"$(hv python3 "$scripts/lock-screen" status 2>/dev/null)"
+    status="$(hv python3 "$scripts/lock-screen" status)"
+    check "$state: another lock plugin is not our clone" grep -qx 'clone:     none' <<<"$status"
+    check "$state: status names the conflicting plugin" grep -q '^conflict:  someone\.lock-designs already replaces' <<<"$status"
     hv python3 "$scripts/lock-screen" watchdog >/dev/null 2>&1
     check "$state: the watchdog leaves it alone"   test "$(snapshot)" = "$before"
     refusal="$(hv python3 "$scripts/lock-screen" install 2>&1 || true)"
@@ -442,6 +450,42 @@ m.plan('$lclone', open(m.TEMPLATE).read()).apply()"
     hv python3 "$scripts/lock-screen" remove >/dev/null 2>&1
     check "$state: remove leaves it"               test "$(snapshot)" = "$before"
   done
+  # A failed or incomplete listPlugins response is not evidence that the
+  # other locker was disabled. Never create or enable a competing clone.
+  for reply in 'unavailable' '[]' '[{"id":"someone.lock-designs","enabled":null}]'; do
+    echo "$reply" > "$H/plugins.json"
+    rc=0
+    refusal="$(hv python3 "$scripts/lock-screen" install 2>&1)" || rc=$?
+    check "installer can distinguish a conflict from an incompatible service" test "$rc" = 75
+    check "unknown plugin state blocks handover ($reply)" grep -q 'Could not confirm whether someone.lock-designs' <<<"$refusal"
+    check "no competing clone was written" test ! -e "$lclone"
+  done
+  echo '[{"id":"someone.lock-designs","enabled":false},{"id":"omarchy.lock","enabled":false}]' > "$H/plugins.json"
+  refusal="$(hv python3 "$scripts/lock-screen" install 2>&1 || true)"
+  check "handover needs a source Omarchy can restore" grep -q 'Enable omarchy.lock first' <<<"$refusal"
+  check "no clone without a fallback" test ! -e "$lclone"
+  echo '[{"id":"someone.lock-designs","enabled":false},{"id":"omarchy.lock","enabled":true},{"id":"tester.lock","enabled":false}]' > "$H/plugins.json"
+  status="$(hv python3 "$scripts/lock-screen" status)"
+  check "disabled lock plugin no longer conflicts" test -z "$(grep '^conflict:' <<<"$status" || true)"
+  check "handover works after the other plugin is disabled" hv python3 "$scripts/lock-screen" install
+  check "the new clone is enabled" grep -Fxq 'clone:     tester.lock (enabled)' <<<"$(hv python3 "$scripts/lock-screen" status)"
+  check "an active clone can still be refreshed" hv python3 "$scripts/lock-screen" install
+  # The shell lists a plugin under its manifest's id, whatever its folder is
+  # called, and leaves out one it could not load.
+  mv "$other" "$H/.config/omarchy/plugins/OMX-Lock"
+  check "a disabled plugin in a folder of another name does not conflict" test -z "$(hv python3 "$scripts/lock-screen" status | grep '^conflict:' || true)"
+  jq 'map(if .id == "someone.lock-designs" then .enabled = true else . end)' "$H/plugins.json" > "$H/p.json"
+  cp "$H/plugins.json" "$H/p-off.json"; mv "$H/p.json" "$H/plugins.json"
+  check "an enabled one does, under its id"      grep -q '^conflict:  someone\.lock-designs already replaces' <<<"$(hv python3 "$scripts/lock-screen" status)"
+  jq 'map(select(.id != "someone.lock-designs"))' "$H/p-off.json" > "$H/plugins.json"
+  check "a plugin the shell did not load does not conflict" test -z "$(hv python3 "$scripts/lock-screen" status | grep '^conflict:' || true)"
+  mv "$H/.config/omarchy/plugins/OMX-Lock" "$other"; mv "$H/p-off.json" "$H/plugins.json"
+  echo 'unavailable' > "$H/plugins.json"
+  old_wrapper
+  wd="$(hv python3 "$scripts/lock-screen" watchdog)"
+  check "watchdog defers when the plugin list is unavailable" grep -qx 'action:    none' <<<"$wd"
+  check "the existing clone stays untouched" grep -q 'omacale:lock-view v1$' "$lclone/LockView.qml"
+  check "the disabled plugin is unchanged" test "$(snapshot)" = "$before"
   rm -rf "$other" "$H/plugins.json"
 else
   echo "  - skipped (no Omarchy notification/lock plugins on this machine)"

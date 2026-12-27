@@ -44,7 +44,10 @@ Item {
   // field must still say "Loading..." as the card closes, as Caelestia's does.
   readonly property bool authenticating: (view ? view.authenticatingPassword : false) || passwordSent
   readonly property bool inputEnabled: view ? view.inputEnabled : false
-  readonly property bool fingerprint: view ? view.fingerprintConfigured : false
+  // Offered only while the reader is taking a finger (Omarchy's Service.qml
+  // since r9789; a wrapper without it reads as ready).
+  readonly property bool fingerprint: !!view && view.fingerprintConfigured
+    && (view.fingerprintReady !== false || fingerprintRejected)
   // The reader is matching a finger, or has just refused one (Omarchy's
   // Service.qml since r9538; a wrapper without them reads as neither).
   readonly property bool fingerprintScanning: !!view && view.fingerprintScanning === true

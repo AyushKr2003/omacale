@@ -105,7 +105,7 @@ To remove it, run `./uninstall.sh`, which restores your previous bar. Don't use 
 
 - **Keybinds**: copy them from Settings › Hyprland › Keybinds, or paste [`keybinds.lua`](keybinds.lua) into `~/.config/hypr/bindings.lua`.
 - **Toasts and OSD**: the installer asks, and they are on by default (`--osd` / `--no-osd`).
-- **Lock screen**: add it with `--lock-screen`.
+- **Lock screen**: add it with `--lock-screen`. If you already use a replacement lock screen, switch back to `omarchy.lock` first so Omarchy can restore it on removal. Run `scripts/lock-screen status` to check for conflicts and see whether Omacale recognizes your lock service.
 - **Window styling**: add this to `~/.config/hypr/looknfeel.lua`:
 
   ```lua

@@ -16,7 +16,8 @@ ColumnLayout {
 
   readonly property bool on: Config.o.lock.enabled
   readonly property bool installed: LockService.installed
-  readonly property bool drawing: on && installed
+  readonly property string conflict: LockService.fields.conflict || ""
+  readonly property bool drawing: on && installed && !conflict
 
   Component.onCompleted: LockService.refresh()
 
@@ -70,6 +71,8 @@ ColumnLayout {
                   return "Working…"
                 if (!LockService.ready)
                   return "Checking…"
+                if (root.conflict)
+                  return "Check lock plugins"
                 if (LockService.fellBack && !root.installed)
                   return "Handed back to Omarchy"
                 if (root.drawing)
@@ -131,6 +134,8 @@ ColumnLayout {
   // The clone is rebuilt from Omarchy's lock plugin whenever an `omarchy
   // update` changes it (services/Handover.qml); this says what happened.
   readonly property string notice: {
+    if (root.conflict)
+      return LockService.error.includes(root.conflict) ? "" : root.conflict
     if (LockService.fellBack && !root.installed)
       return "After an Omarchy update the lock service in the handover stopped working"
         + (LockService.lastReason ? " (" + LockService.lastReason + ")" : "")
