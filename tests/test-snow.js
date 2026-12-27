@@ -156,4 +156,65 @@ test("drift path", () => {
   assert.ok(/^M 0 /.test(d) && / Z$/.test(d) && d.indexOf("NaN") < 0)
 })
 
+test("eddies are divergence-free and neighbouring air moves together", () => {
+  const w = world(), h = 0.01
+  for (let i = 0; i < 200; i++) {
+    const x = (i * 97) % 1920, y = (i * 53) % 1080
+    const e = (dx, dy) => S.eddy(w, x + dx, y + dy, {})
+    const div = (e(h, 0).x - e(-h, 0).x) / (2 * h) + (e(0, h).y - e(0, -h).y) / (2 * h)
+    assert.ok(Math.abs(div) < 1e-5, "divergence " + div)
+    assert.ok(Math.hypot(e(0, 0).x - e(8, 8).x, e(0, 0).y - e(8, 8).y) < 2)
+    assert.ok(Math.hypot(e(0, 0).x, e(0, 0).y) < 15)
+  }
+})
+
+test("a gust shoves, is bounded and dies away in about 1.2 s", () => {
+  const a = world(), b = world()
+  S.gust(a, 0.65)
+  run(a, 0.4); run(b, 0.4)
+  const shift = () => a.flakes.reduce((n, f, i) => n + f.x - b.flakes[i].x, 0) / a.flakes.length
+  assert.ok(shift() > 3, "shift " + shift())
+  run(a, 0.8)
+  assert.ok(a.gustX < 0.03 * 65)
+  run(a, 2)
+  assert.strictEqual(a.gustX, 0)
+  for (let i = 0; i < 20; i++) S.gust(a, 5, 5)
+  S.gust(a, NaN)
+  assert.ok(a.gustX <= 2.2 * 65 && a.gustY <= 1.6 * 65)
+  S.gust(null, 1)
+})
+
+test("a gust given while stopped plays when the snow wakes", () => {
+  const w = world({ running: false })
+  S.gust(w, 0.65)
+  run(w, 2)
+  assert.ok(w.gustX > 0)
+})
+
+test("bigger flakes still fall faster through the eddies", () => {
+  const w = world({ drift: 0 })
+  run(w, 20)
+  const vy = [0, 1, 2].map(l => {
+    const f = w.flakes.filter(q => q.layer === l && q.melt < 0)
+    return f.reduce((n, q) => n + q.vy, 0) / f.length
+  })
+  assert.ok(vy[0] < vy[1] && vy[1] < vy[2], String(vy))
+})
+
+test("stays finite and sane at dt 0.1 with gusts", () => {
+  const w = world()
+  for (let i = 0; i < 600; i++) { if (i % 30 === 0) S.gust(w, i % 60 ? -2 : 2, 1); S.advance(w, 0.1) }
+  for (const f of w.flakes) assert.ok([f.x, f.y, f.vx, f.vy, f.angle].every(isFinite) && Math.abs(f.vx) < 600 && Math.abs(f.vy) < 600)
+})
+
+test("the drift slumps, keeps its snow and stays under its limits", () => {
+  const w = world({ amount: 0 })
+  const c = w.columns, mid = c.length >> 1
+  c[mid] = w.limits[mid]
+  const before = c.reduce((a, b) => a + b, 0), peak = c[mid]
+  for (let i = 0; i < 300; i++) S.stepDrift(w, 1 / 60, i < 150 ? 0 : 90)
+  assert.ok(Math.abs(c.reduce((a, b) => a + b, 0) - before) < 1e-6)
+  assert.ok(c[mid] < peak && c.every((v, i) => v >= 0 && v <= w.limits[i] + 1e-9))
+})
+
 process.exit(failed ? 1 : 0)

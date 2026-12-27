@@ -2,6 +2,13 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.81.0 - 2026-12-27
+
+### Added
+- **winter**: the snow on the bar's pills has weight. Clumps break off and fall when you press a pill, open its popout or switch workspace, and it slowly grows back
+- **winter**: the hat and its pompom swing when you hover or press the logo, and the active workspace's snowflake spins the way you went
+- **winter**: falling snow swirls together, takes a soft gust on a workspace switch, and settles into natural drifts. The bar's snow, hat and snowflake come to rest within about 2 seconds, and stay still on battery unless Snow on battery is on
+
 ## 0.80.0 - 2026-12-27
 
 ### Added

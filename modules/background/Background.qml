@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import "../.."
@@ -300,9 +301,50 @@ Scope {
 
       // Created clear, so it fades in.
       property bool entered: false
-      Component.onCompleted: entered = true
+      property bool vertSlide: false
+      readonly property int activeWsId: root.monitor && root.monitor.activeWorkspace ? root.monitor.activeWorkspace.id : 0
+      property int lastWsId: 0
+      Component.onCompleted: {
+        entered = true
+        lastWsId = activeWsId
+        animProbe.running = true
+      }
+
+      onActiveWsIdChanged: {
+        if (lastWsId > 0 && activeWsId > 0 && activeWsId !== lastWsId) {
+          const dir = activeWsId > lastWsId ? -1 : 1
+          if (vertSlide) snowfall.gust(0, dir * 0.40)
+          else snowfall.gust(dir * 0.65, 0)
+        }
+        lastWsId = activeWsId
+      }
+
+      // Check Hyprland's workspace animation style once while snow is up.
+      Process {
+        id: animProbe
+        command: ["hyprctl", "animations", "-j"]
+        stdout: StdioCollector {
+          onStreamFinished: {
+            try {
+              const data = JSON.parse(String(text))
+              const list = Array.isArray(data) && Array.isArray(data[0]) ? data[0] : (Array.isArray(data) ? data : [])
+              const ws = list.find(a => a && a.name === "workspaces")
+              snowWin.vertSlide = !!(ws && typeof ws.style === "string" && ws.style.indexOf("vert") >= 0)
+            } catch (e) {
+              snowWin.vertSlide = false
+            }
+          }
+        }
+      }
+      Connections {
+        target: Hyprland
+        function onRawEvent(e) {
+          if (e.name === "configreloaded" && !animProbe.running) animProbe.running = true
+        }
+      }
 
       Snowfall {
+        id: snowfall
         anchors.fill: parent
         anchors.bottomMargin: root.zoneBottom
         running: !root.snowCovered

@@ -39,6 +39,9 @@ Item {
         x: Math.round(logo.width * 0.46)
         y: Math.max(-(bar.vertical ? bar.vPadding : 0) - logo.y + 1, -Math.round(height * 0.42))
         rotation: 20
+        hovered: entry.hovered
+        pressed: area.pressed
+        workspace: bar.wsE ? bar.wsE.activeId : 0
       }
     }
   }

@@ -26,6 +26,7 @@ singleton Preset 1.0 core/Preset.qml
 Snowfall 1.0 components/Snowfall.qml
 SnowCap 1.0 components/SnowCap.qml
 WinterHat 1.0 components/WinterHat.qml
+SnowSpin 1.0 components/SnowSpin.qml
 PresetPicker 1.0 modules/settings/cards/PresetPicker.qml
 BlobDeform 1.0 components/shapes/BlobDeform.qml
 LiquidDetach 1.0 components/shapes/LiquidDetach.qml

@@ -122,6 +122,7 @@ Item {
         sizeScale: 0.6
         drift: 0
         opacity: 0.35
+        puff: 0.35   // a small one down as it opens
       }
     }
   }

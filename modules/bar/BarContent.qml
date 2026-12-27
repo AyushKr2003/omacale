@@ -900,4 +900,28 @@ Item {
   // Drawn above the layout: pills that must not live inside a placeholder
   // that can hide (PluginsEntry), placed from their placeholder's position.
   Item { id: overlay; anchors.fill: parent }
+
+  // Winter: what shakes the pills' snow (components/SnowCap.qml finds these). A
+  // PointHandler only watches, so every press still reaches what is under it.
+  signal snowPoked(real x, real y, real strength)
+  signal snowPopout(real along, real strength)
+  Loader {
+    anchors.fill: parent
+    active: Preset.barSnow
+    sourceComponent: Item {
+      PointHandler {
+        acceptedButtons: Qt.AllButtons
+        onActiveChanged: if (active) root.snowPoked(point.position.x, point.position.y, 1)
+      }
+      Connections {
+        target: root.scope
+        ignoreUnknownSignals: true
+        // The centre is written just before the name (ScreenScope).
+        function onPopoutChanged() {
+          if (root.scope.popout !== "" && root.scope.popoutCenter !== undefined)
+            root.snowPopout(root.scope.popoutCenter, 0.6)
+        }
+      }
+    }
+  }
 }

@@ -1,7 +1,7 @@
 // node tests/test-winter.js -- pure geometry tests for core/WinterModel.js.
 const fs = require("fs"), vm = require("vm"), path = require("path"), assert = require("assert")
 const src = fs.readFileSync(path.join(__dirname, "../core/WinterModel.js"), "utf8").replace(/^\.pragma.*$/m, "")
-const W = vm.runInNewContext(src + "\n;({ snowCapPaths })", { Math, isFinite, Array, String, Number })
+const W = vm.runInNewContext(src + "\n;({ snowCapPaths, createHat, hatKick, hatStep, hatReset, createSpin, spinKick, spinStep, spinStop })", { Math, isFinite, Array, String, Number })
 
 let failed = 0
 function test(name, fn) {
@@ -84,4 +84,70 @@ test("horizontal snow cap stays in bounds and scales with uiScale", () => {
 })
 
 console.log(failed ? `${failed} failed` : "all passed")
+// Seconds until the model rests, or Infinity.
+function rest(step, m, fps, each) {
+  for (let i = 1; i <= fps * 4; i++) {
+    const moving = step(m, 1 / fps)
+    if (each) each(m)
+    if (!moving) return i / fps
+  }
+  return Infinity
+}
+
+test("hat swings within 9 and 22 degrees, the pompom lagging, and rests at zero", () => {
+  for (const fps of [20, 60, 144]) for (const k of [-1, 0.35, 1]) {
+    const h = W.createHat()
+    assert.ok(!W.hatStep(h, 0.016), "still until kicked")
+    W.hatKick(h, k)
+    let hat = 0, pom = 0
+    const t = rest(W.hatStep, h, fps, m => {
+      hat = Math.max(hat, Math.abs(m.hat)); pom = Math.max(pom, Math.abs(m.pom))
+      assert.ok(Math.abs(m.hat) <= 9 && Math.abs(m.pom) <= 22)
+    })
+    assert.ok(t <= 2.05, "rested after " + t)
+    assert.ok(hat > 0.5 && pom > 0.5)
+    assert.ok(h.hat === 0 && h.pom === 0 && h.hatV === 0 && h.pomV === 0)
+  }
+})
+
+test("hat survives hammering and odd deltas", () => {
+  const h = W.createHat()
+  for (let i = 0; i < 400; i++) { W.hatKick(h, i % 2 ? 1 : -1); W.hatStep(h, [0, -1, NaN, 0.008, 3][i % 5]) }
+  W.hatKick(h, NaN)
+  assert.ok([h.hat, h.pom, h.hatV, h.pomV].every(isFinite))
+  assert.ok(rest(W.hatStep, h, 60) <= 2.05)
+})
+
+test("snowflake spins the way it travelled, further for longer jumps, to rest as drawn", () => {
+  const turn = (steps, fps) => {
+    const s = W.createSpin()
+    W.spinKick(s, steps)
+    const target = s.target
+    let last = 0, far = 0
+    const t = rest(W.spinStep, s, fps || 60, m => {
+      if (m.moving) { assert.ok((m.angle - last) * Math.sign(steps) >= 0, "turns back"); last = m.angle }
+    })
+    assert.ok(t <= 2.05, "rested after " + t)
+    assert.ok(target % 90 === 0 && s.angle === 0)
+    return target
+  }
+  assert.strictEqual(turn(1), 180)
+  assert.strictEqual(turn(-1), -180)
+  assert.strictEqual(turn(3), 360)
+  assert.strictEqual(turn(9), 540)
+  assert.strictEqual(turn(-9, 24), -540)
+  const s = W.createSpin()
+  W.spinKick(s, 0)
+  assert.ok(!s.moving)
+})
+
+test("snowflake never has more than 1.5 turns to go, and odd deltas are harmless", () => {
+  const s = W.createSpin()
+  for (let i = 0; i < 50; i++) { W.spinKick(s, 9); W.spinStep(s, 0.001); assert.ok(s.target - s.angle <= 540) }
+  W.spinStep(s, NaN); W.spinStep(s, 0); W.spinStep(s, -2)
+  assert.ok(isFinite(s.angle))
+  W.spinStop(s)
+  assert.ok(!s.moving && s.angle === 0)
+})
+
 process.exit(failed ? 1 : 0)

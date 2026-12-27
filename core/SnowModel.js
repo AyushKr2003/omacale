@@ -15,6 +15,11 @@ var EASE_UP = 0.4        // s to get going again
 var FADE = 0.7           // s for a flake added or removed to fade
 var COLUMN = 24          // drift column width, in units
 var GRAVITY = 110        // units/s^2; with terminal speed it sets the drag
+var GUST_MAX = 65        // units/s at strength 1
+var GUST_TAU = 0.31      // s; ~1.2 s to decay below 2%
+var DRIFT_REPOSE = 0.22  // max drift slope (height/dx) before slumping
+var DRIFT_WIND_THRESH = 22 // units/s before gusts move drift downwind
+var _eddy = { x: 0, y: 0 } // reusable scratch to avoid per-flake allocations
 
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
 function mix(a, b, t) { return a + (b - a) * t }
@@ -37,7 +42,8 @@ function create(opts) {
     unit: o.unit || 1, sizeScale: o.sizeScale || 1,
     w: 0, h: 0, amount: 0, drift: 0,
     flakes: [], columns: [], limits: [], driftDirty: false,
-    t: 0, running: running, speed: running ? 1 : 0
+    t: 0, eddyX: 0, gustX: 0, gustY: 0,
+    running: running, speed: running ? 1 : 0
   }
 }
 
@@ -181,6 +187,35 @@ function groundAt(w, x) {
   return sample(w.columns, clamp(x / w.w, 0, 1) * (w.columns.length - 1))
 }
 
+// Divergence-free (curl-type) 2D eddy field advected with the wind: derived
+// from streamfunction psi(X, Y, t) = A1*sin(...) + A2*sin(...) so
+// d(ux)/dx + d(uy)/dy == 0 identically. Cheap (2 cosines, zero allocations).
+function eddy(w, x, y, out) {
+  var u = w.unit || 1
+  var X = (x - w.eddyX) / u
+  var Y = y / u
+  var t = w.t
+  var c1 = 780 * Math.cos(0.0040 * X + 0.0085 * Y + 0.31 * t)
+  var c2 = 280 * Math.cos(0.0068 * X - 0.0115 * Y + 0.47 * t + 1.9)
+  var o = out || { x: 0, y: 0 }
+  o.x = (0.0085 * c1 - 0.0115 * c2) * u
+  o.y = -(0.0040 * c1 + 0.0068 * c2) * u
+  return o
+}
+
+// Add a wind impulse (horizontal, optional vertical) in normalized units
+// (e.g. +-0.65 for a workspace switch, 0.35 vertical for a dashboard puff).
+// Decays exponentially over ~1.2 s of simulation time so a gust queued on a
+// covered workspace plays as the snow wakes.
+function gust(w, strength, verticalStrength) {
+  if (!w) return
+  var u = w.unit || 1
+  var sx = clamp(Number(strength) || 0, -2, 2)
+  var sy = clamp(Number(verticalStrength) || 0, -2, 2)
+  w.gustX = clamp(w.gustX + sx * GUST_MAX * u, -2.2 * GUST_MAX * u, 2.2 * GUST_MAX * u)
+  w.gustY = clamp(w.gustY + sy * GUST_MAX * u, -1.6 * GUST_MAX * u, 1.6 * GUST_MAX * u)
+}
+
 // A landed flake adds a little, spread over its neighbours so no spike grows.
 function deposit(w, x, size) {
   var n = w.columns.length
@@ -193,6 +228,47 @@ function deposit(w, x, size) {
     if (i < 0 || i >= n) continue
     var h = Math.min(w.limits[i], w.columns[i] + add * spread[d + 2])
     if (h !== w.columns[i]) { w.columns[i] = h; w.driftDirty = true }
+  }
+}
+
+// Slump drift columns to angle of repose and shift a little downwind on
+// strong gusts. Mass-conserving and strictly capped by w.limits[i].
+function stepDrift(w, dt, groundWind) {
+  var c = w.columns, lim = w.limits, n = c.length
+  if (n < 2) return
+  var dx = w.w / (n - 1)
+  var maxDiff = DRIFT_REPOSE * dx
+  var slumpRate = 1 - Math.exp(-dt * 2.5)
+  var i, diff, move
+  for (i = 0; i < n - 1; i++) {
+    diff = c[i] - c[i + 1]
+    if (diff > maxDiff) {
+      move = Math.min((diff - maxDiff) * 0.5 * slumpRate, c[i], lim[i + 1] - c[i + 1])
+      if (move > 1e-5) { c[i] -= move; c[i + 1] += move; w.driftDirty = true }
+    } else if (diff < -maxDiff) {
+      move = Math.min((-diff - maxDiff) * 0.5 * slumpRate, c[i + 1], lim[i] - c[i])
+      if (move > 1e-5) { c[i + 1] -= move; c[i] += move; w.driftDirty = true }
+    }
+  }
+  var u = w.unit || 1
+  var thresh = DRIFT_WIND_THRESH * u
+  if (Math.abs(groundWind) > thresh) {
+    var excess = (Math.abs(groundWind) - thresh) / u
+    var rate = Math.min(0.45, excess * 0.008) * dt
+    var j, take
+    if (groundWind > 0) {
+      for (i = n - 2; i >= 0; i--) {
+        j = i + 1
+        take = Math.min(c[i] * rate, lim[j] - c[j])
+        if (take > 1e-5) { c[i] -= take; c[j] += take; w.driftDirty = true }
+      }
+    } else {
+      for (i = 1; i < n; i++) {
+        j = i - 1
+        take = Math.min(c[i] * rate, lim[j] - c[j])
+        if (take > 1e-5) { c[i] -= take; c[j] += take; w.driftDirty = true }
+      }
+    }
   }
 }
 
@@ -215,7 +291,21 @@ function advance(w, dt) {
 
 function step(w, dt) {
   w.t += dt
-  var fs = w.flakes, g = GRAVITY * w.unit
+  var u = w.unit || 1
+  // Advect eddy field gently with the mid-screen breeze.
+  var baseMidWind = wind(w, w.h * 0.5)
+  w.eddyX += baseMidWind * 0.65 * dt
+  // Decay active gust impulse over ~1.2 s of simulation time.
+  if (w.gustX !== 0 || w.gustY !== 0) {
+    var decay = Math.exp(-dt / GUST_TAU)
+    w.gustX *= decay
+    w.gustY *= decay
+    if (Math.abs(w.gustX) < 0.05 * u) w.gustX = 0
+    if (Math.abs(w.gustY) < 0.05 * u) w.gustY = 0
+  }
+  var gx = w.gustX, gy = w.gustY
+  var fs = w.flakes, g = GRAVITY * u
+  var e = _eddy
   for (var i = fs.length - 1; i >= 0; i--) {
     var f = fs[i]
     if (f.dying || f.fade < 1) {
@@ -235,18 +325,35 @@ function step(w, dt) {
       f.fx = true
       continue
     }
-    f.phase += f.flutter * dt
-    var swing = Math.cos(f.phase)
     var air = wind(w, f.y)
-    // Drag: velocity closes on what gravity and the air ask of it, the
-    // sooner the lighter the flake.
-    var tau = f.terminal / g
-    f.vy += (f.terminal * (1 - 0.18 * swing * swing) - f.vy) * (1 - Math.exp(-dt / tau))
-    f.vx += (air * drag(f) - f.vx) * (1 - Math.exp(-dt / (tau * 1.6)))
-    // Spin has inertia of its own; the flake rocks as it sways.
-    f.spin += (f.spinRest + 45 * Math.sin(f.phase) + air / w.unit * 0.8 - f.spin) * (1 - Math.exp(-dt / (0.4 + f.mass)))
+    eddy(w, f.x, f.y, e)
+    var airX = (air + gx) * drag(f) + e.x * (0.55 + 0.45 * f.depth)
+    var airY = gy * drag(f) + e.y * (0.45 + 0.45 * f.depth)
+    var rvx = f.vx - airX
+    var rvy = f.vy - airY
+    var relSpeed = Math.sqrt(rvx * rvx + rvy * rvy)
+    var relNorm = clamp(relSpeed / Math.max(1, f.terminal), 0.2, 3.0)
+
+    // Flutter responds to the flake's speed through the air.
+    f.phase += f.flutter * (0.65 + 0.35 * relNorm) * dt
+    var swing = Math.cos(f.phase)
+    var effVt = f.terminal * (1 - 0.18 * swing * swing)
+
+    // Blend linear (small flakes) to quadratic (big flakes) drag while
+    // preserving exact terminal speed and unconditional exponential stability.
+    var q = 0.8 * f.depth
+    var dragFactor = (1 - q) + q * (relSpeed / Math.max(1, effVt))
+    var rateY = dragFactor * (g / Math.max(1, effVt))
+    var rateX = dragFactor * (g / Math.max(1, effVt * 1.45))
+    f.vy += (effVt + airY - f.vy) * (1 - Math.exp(-rateY * dt))
+    f.vx += (airX - f.vx) * (1 - Math.exp(-rateX * dt))
+
+    // Spin has inertia and responds to air speed and lateral slip.
+    var slip = (airX - f.vx) / u
+    var spinTarget = f.spinRest * (0.7 + 0.3 * relNorm) + 45 * Math.sin(f.phase) + slip * 1.8 + (airX / u) * 0.5
+    f.spin += (spinTarget - f.spin) * (1 - Math.exp(-dt / (0.4 + f.mass)))
     f.angle = (f.angle + f.spin * dt) % 360
-    f.x += (f.vx + f.sway * swing) * dt
+    f.x += (f.vx + f.sway * swing * (0.75 + 0.25 * relNorm)) * dt
     f.y += f.vy * dt
 
     var span = w.w + f.size * 2
@@ -264,6 +371,7 @@ function step(w, dt) {
       spawnAbove(w, f)
     }
   }
+  if (w.columns.length) stepDrift(w, dt, wind(w, w.h) + gx)
 }
 
 // The drift's outline as SVG path data, smoothed through the column heights.

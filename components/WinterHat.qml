@@ -1,14 +1,65 @@
 import QtQuick
 import QtQuick.Shapes
 import ".."
+import "../core/WinterModel.js" as Winter
 
 // Small flat M3 knitted winter hat perched on the bar logo while Preset.barSnow
 // is active. Designed on a 24x20 box and drawn with CurveRenderer so it stays
-// crisp at ~12px and at any uiScale.
+// crisp at ~12px and at any uiScale. Hovering or pressing the logo rocks it, as
+// a workspace switch does lightly, and the pompom lags behind
+// (core/WinterModel.js hat); frames run only until it rests.
 Item {
   id: root
 
   enabled: false
+
+  property bool hovered: false
+  property bool pressed: false
+  property int workspace: 0
+  property int lastWorkspace: 0
+
+  readonly property var model: Winter.createHat()
+  property real hatAngle: 0
+  property real pomAngle: 0
+  property bool moving: false
+
+  function apply() {
+    hatAngle = model.hat
+    pomAngle = model.pom
+    moving = model.moving
+  }
+  function kick(strength) {
+    if (!Preset.moving || !visible) return
+    Winter.hatKick(model, strength)
+    moving = model.moving
+  }
+  onHoveredChanged: if (hovered) kick(0.9)
+  onPressedChanged: if (pressed) kick(-1)
+  onWorkspaceChanged: {
+    if (lastWorkspace > 0 && workspace > 0) kick(workspace > lastWorkspace ? 0.35 : -0.35)
+    lastWorkspace = workspace
+  }
+  Component.onCompleted: lastWorkspace = workspace
+  Connections {
+    target: Preset
+    function onMovingChanged() {
+      if (Preset.moving) return
+      Winter.hatReset(root.model)
+      root.apply()
+    }
+  }
+  FrameAnimation {
+    property real held: 0
+    running: root.moving && root.visible
+    onRunningChanged: held = 0
+    onTriggered: {
+      held += Math.min(frameTime, 0.1)
+      if (held < 1 / 62) return
+      Winter.hatStep(root.model, held)
+      held = 0
+      root.apply()
+    }
+  }
 
   readonly property color trimColor: Colours.light
     ? Colours.mix(Qt.rgba(0.96, 0.99, 1.0, 1), Colours.m3primaryContainer, 0.35)
@@ -48,25 +99,39 @@ Item {
       + "Z"
   }
 
-  Shape {
+  // Rocks about the middle of the brim.
+  Item {
     anchors.fill: parent
-    visible: root.width > 0 && root.height > 0
-    preferredRendererType: Shape.CurveRenderer
+    transform: Rotation { origin.x: root.width * 10 / 24; origin.y: root.height * 16 / 20; angle: root.hatAngle }
 
-    ShapePath {
-      strokeWidth: -1
-      fillColor: Colours.m3primary
-      PathSvg { path: root.crownPath }
+    Shape {
+      anchors.fill: parent
+      visible: root.width > 0 && root.height > 0
+      preferredRendererType: Shape.CurveRenderer
+
+      ShapePath {
+        strokeWidth: -1
+        fillColor: Colours.m3primary
+        PathSvg { path: root.crownPath }
+      }
+      ShapePath {
+        strokeWidth: -1
+        fillColor: root.trimColor
+        PathSvg { path: root.brimPath }
+      }
     }
-    ShapePath {
-      strokeWidth: -1
-      fillColor: root.trimColor
-      PathSvg { path: root.brimPath }
-    }
-    ShapePath {
-      strokeWidth: -1
-      fillColor: root.trimColor
-      PathSvg { path: root.pomPath }
+    // The pompom swings from the crown's tip.
+    Shape {
+      anchors.fill: parent
+      visible: root.width > 0 && root.height > 0
+      preferredRendererType: Shape.CurveRenderer
+      transform: Rotation { origin.x: root.width * 17 / 24; origin.y: root.height * 5 / 20; angle: root.pomAngle }
+
+      ShapePath {
+        strokeWidth: -1
+        fillColor: root.trimColor
+        PathSvg { path: root.pomPath }
+      }
     }
   }
 }

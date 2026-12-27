@@ -16,4 +16,5 @@ QtObject {
   readonly property real amount: Math.max(0, Math.min(1, cfg.snowAmount))
   readonly property bool snowing: snow && (cfg.snowOnBattery || !UPower.onBattery)
   readonly property bool barSnow: winter && cfg.barSnow
+  readonly property bool moving: winter && (cfg.snowOnBattery || !UPower.onBattery)
 }

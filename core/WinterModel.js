@@ -71,7 +71,27 @@ function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v))
 }
 
-function verticalSnowCap(w, r, scale, rng) {
+// How full the cap is at x, from CapModel's columns over xL..xR (none: full).
+function fillAt(fill, x, xL, xR) {
+  if (!fill || !fill.length) return 1
+  const t = clamp((x - xL) / (xR - xL) * fill.length - 0.5, 0, fill.length - 1)
+  const i = Math.min(Math.floor(t), fill.length - 2)
+  return fill[i] + (fill[i + 1] - fill[i]) * (t - i)
+}
+
+// Where the cap starts and ends along the pill's top.
+function snowCapSpan(w, h, r, vertical, scale) {
+  if (vertical) {
+    const R = Math.max(0, Math.min(isFinite(r) ? r : w / 2, w / 2))
+    const half = Math.min(R > 0 ? R * 0.94 : w * 0.42, w * 0.4)
+    return { left: w / 2 - half, right: w / 2 + half, radius: R }
+  }
+  const R = Math.max(0, Math.min(isFinite(r) ? r : h / 2, Math.min(w, h) / 2))
+  const inset = Math.min(R * 0.58, w * 0.14)
+  return { left: inset, right: w - inset, radius: R }
+}
+
+function verticalSnowCap(w, r, scale, rng, fill) {
   const R = Math.max(0, Math.min(isFinite(r) ? r : w / 2, w / 2))
   const cx = w / 2
   const spanRatio = 0.39 + rng() * 0.03
@@ -94,8 +114,9 @@ function verticalSnowCap(w, r, scale, rng) {
     const yPill = pillTopY(x, w, R)
     const taper = Math.max(0, 1 - u * u)
     const lump = clamp(1 + 0.14 * Math.sin(u * Math.PI * 2.1 + p1) + 0.07 * Math.cos(u * Math.PI * 3.9 + p2), 0.72, 1.18)
-    const lift = liftMax * taper
-    const thick = i === 0 || i === N ? 0 : Math.min(4.9 * scale, centerThick * Math.pow(taper, 0.74) * lump)
+    const full = fillAt(fill, x, cx - halfSpan, cx + halfSpan)
+    const lift = liftMax * taper * full
+    const thick = i === 0 || i === N ? 0 : Math.min(4.9 * scale, centerThick * Math.pow(taper, 0.74) * lump) * full
     topPts.push([x, yPill - lift])
     botPts.push([x, yPill + thick])
 
@@ -116,7 +137,7 @@ function verticalSnowCap(w, r, scale, rng) {
   return { body: body, lip: lip }
 }
 
-function horizontalSnowCap(w, h, r, scale, rng) {
+function horizontalSnowCap(w, h, r, scale, rng, fill, sway) {
   const R = Math.max(0, Math.min(isFinite(r) ? r : h / 2, Math.min(w, h) / 2))
   const inset = Math.min(R * 0.58, w * 0.14)
   const xL = inset
@@ -152,7 +173,7 @@ function horizontalSnowCap(w, h, r, scale, rng) {
     const dEdge = Math.min(x - xL, xR - x)
     const t = ramp > 0 ? clamp(dEdge / ramp, 0, 1) : 1
     const s = Math.sin(t * Math.PI * 0.5)
-    return pillTopY(x, w, R) - liftMax * s
+    return pillTopY(x, w, R) - liftMax * s * fillAt(fill, x, xL, xR)
   }
 
   function baseAt(x) {
@@ -161,7 +182,7 @@ function horizontalSnowCap(w, h, r, scale, rng) {
     const t = ramp > 0 ? clamp(dEdge / ramp, 0, 1) : 1
     const taper = Math.sin(t * Math.PI * 0.5)
     const wave = 1 + 0.14 * Math.sin(x / (18 * scale) + p1) + 0.08 * Math.cos(x / (9.5 * scale) + p2)
-    return pillTopY(x, w, R) + clamp(baseDepth * taper * wave, 0, maxY)
+    return pillTopY(x, w, R) + clamp(baseDepth * taper * wave * fillAt(fill, x, xL, xR), 0, maxY)
   }
 
   const topSamples = Math.max(10, Math.min(48, Math.round(span / (14 * scale))))
@@ -185,9 +206,10 @@ function horizontalSnowCap(w, h, r, scale, rng) {
       const yBase = Math.min(baseAt(ic.x), maxY - ic.len)
       const tipY = Math.min(maxY, yBase + ic.len)
       botPts.push([ic.x - ic.hw, baseAt(ic.x - ic.hw)])
-      botPts.push([ic.x - ic.hw * 0.55, yBase + ic.len * 0.65])
-      botPts.push([ic.x, tipY])
-      botPts.push([ic.x + ic.hw * 0.55, yBase + ic.len * 0.65])
+      const swing = (sway || 0) * scale * (icIdx % 2 ? 0.7 : 1)
+      botPts.push([ic.x - ic.hw * 0.55 + swing * 0.45, yBase + ic.len * 0.65])
+      botPts.push([ic.x + swing, tipY])
+      botPts.push([ic.x + ic.hw * 0.55 + swing * 0.45, yBase + ic.len * 0.65])
       botPts.push([ic.x + ic.hw, baseAt(ic.x + ic.hw)])
       icIdx++
     }
@@ -222,15 +244,82 @@ function horizontalSnowCap(w, h, r, scale, rng) {
 
 // Returns { body, lip } SVG paths in pill coordinates (origin = top-left of pill).
 // On a vertical bar the path does NOT depend on `h` (apart from returning "" when
-// `h` is zero/tiny or non-finite).
-function snowCapPaths(w, h, r, vertical, scale, seed) {
+// `h` is zero/tiny or non-finite). `fill` and `sway` are CapModel's moving snow.
+function snowCapPaths(w, h, r, vertical, scale, seed, fill, sway) {
   const s = scale === undefined ? 1 : scale
   if (!isFinite(w) || !isFinite(h) || !isFinite(s) || w <= 0 || h <= 0 || s <= 0)
     return { body: "", lip: "" }
   if (vertical) {
     if (w < 8 * s || h < 8 * s) return { body: "", lip: "" }
-    return verticalSnowCap(w, r, s, mulberry32(hashSeed(seed)))
+    return verticalSnowCap(w, r, s, mulberry32(hashSeed(seed)), fill)
   }
   if (w < 14 * s || h < 8 * s) return { body: "", lip: "" }
-  return horizontalSnowCap(w, h, r, s, mulberry32(hashSeed(seed)))
+  return horizontalSnowCap(w, h, r, s, mulberry32(hashSeed(seed)), fill, sway)
+}
+
+// ------------------------------------------------------------------ hat
+// Two damped pendulums for WinterHat.qml, in degrees: the hat rocks where it
+// sits, the pompom hangs on a softer spring and lags behind it.
+function createHat() { return { hat: 0, hatV: 0, pom: 0, pomV: 0, t: 0, moving: false } }
+
+function hatReset(s) { s.hat = s.hatV = s.pom = s.pomV = s.t = 0; s.moving = false }
+
+function hatKick(s, strength) {
+  const k = clamp(Number(strength) || 0, -1, 1)
+  if (!k) return
+  s.hatV = clamp(s.hatV + k * 150, -200, 200)
+  s.t = 0
+  s.moving = true
+}
+
+function hatStep(s, dt) {
+  if (!s.moving) return false
+  dt = clamp(Number(dt) || 0, 0, 0.1)
+  if (!dt) return true
+  const n = Math.ceil(dt * 240 - 1e-6), h = dt / n
+  for (let i = 0; i < n; i++) {
+    const accel = -200 * s.hat - 10 * s.hatV
+    s.hatV += accel * h
+    s.hat += s.hatV * h
+    // The pompom is dragged against the hat's acceleration.
+    s.pomV += (-95 * s.pom - 7.5 * s.pomV - accel * 0.9) * h
+    s.pom += s.pomV * h
+    if (Math.abs(s.hat) > 9) { s.hat = clamp(s.hat, -9, 9); s.hatV = 0 }
+    if (Math.abs(s.pom) > 22) { s.pom = clamp(s.pom, -22, 22); s.pomV = 0 }
+    s.t += h
+  }
+  const still = Math.abs(s.hat) < 0.1 && Math.abs(s.hatV) < 1.5 && Math.abs(s.pom) < 0.2 && Math.abs(s.pomV) < 2
+  if (still || s.t >= 2) hatReset(s)
+  return s.moving
+}
+
+// ------------------------------------------------------------------ spin
+// The active workspace's snowflake: a flick in the direction of travel that
+// drag slows. The ac_unit glyph repeats every quarter turn (its diagonals are
+// at 45 degrees, so 60 would leave it askew): it always rests as it is drawn.
+const SPIN_DRAG = 4
+const SPIN_MAX = 540
+const SPIN_POSE = 90
+
+function createSpin() { return { angle: 0, target: 0, moving: false } }
+
+function spinKick(s, steps) {
+  const d = Number(steps) || 0
+  if (!d) return
+  const turn = Math.min(SPIN_MAX, SPIN_POSE * (1 + Math.abs(d))) * Math.sign(d)
+  const target = Math.round((s.target + turn) / SPIN_POSE) * SPIN_POSE
+  s.target = clamp(target, Math.ceil((s.angle - SPIN_MAX) / SPIN_POSE) * SPIN_POSE,
+    Math.floor((s.angle + SPIN_MAX) / SPIN_POSE) * SPIN_POSE)
+  s.moving = true
+}
+
+// At rest: every pose it can head for looks like 0.
+function spinStop(s) { s.angle = s.target = 0; s.moving = false }
+
+function spinStep(s, dt) {
+  if (!s.moving) return false
+  dt = clamp(Number(dt) || 0, 0, 0.1)
+  s.angle += (s.target - s.angle) * (1 - Math.exp(-SPIN_DRAG * dt))
+  if (Math.abs(s.target - s.angle) < 0.5) spinStop(s)
+  return s.moving
 }

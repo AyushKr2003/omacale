@@ -30,6 +30,11 @@ Item {
     crest = SM.driftPath(world, false)
   }
 
+  // A shove of wind (+x right, +y down). It waits in the model, so one given
+  // while covered plays as the snow wakes. `puff` is one at creation.
+  property real puff: 0
+  function gust(x, y) { if (world) SM.gust(world, x, y) }
+
   // Writes the model to the items. While the shell starts, the Repeater can
   // still be making them: what isn't there yet is written once it is.
   function sync() {
@@ -85,6 +90,7 @@ Item {
     world = SM.create({ seed: Date.now(), unit: unit, sizeScale: sizeScale, running: running })
     live = running
     refit()
+    gust(0, puff)
   }
 
   FrameAnimation {

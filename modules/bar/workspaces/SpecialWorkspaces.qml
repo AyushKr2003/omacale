@@ -236,10 +236,11 @@ Item {
               color: ws.fg
               opacity: ws.focused ? 1 : 0
               scale: ws.focused ? 1 : 0.4
-              rotation: ws.focused ? 0 : -60
+              rotation: flakeSpin.item ? flakeSpin.item.angle : 0
+              // Native text smears when turned.
+              renderType: flakeSpin.item && flakeSpin.item.moving ? Text.QtRendering : Text.NativeRendering
               Behavior on opacity { Anim { type: "effects" } }
               Behavior on scale { Anim { type: "fastSpatial" } }
-              Behavior on rotation { Anim { type: "fastSpatial" } }
             }
           }
           MShape {
@@ -291,6 +292,16 @@ Item {
   }
 
   MIcon { id: specIconRef; visible: false; text: "terminal" }
+
+  // Winter: the snowflake's turn.
+  Loader {
+    id: flakeSpin
+    active: root.snowShape
+    sourceComponent: SnowSpin {
+      step: root.activeIdx
+      shown: root.visible
+    }
+  }
 
   ActiveIndicator {
     visible: root.cfg.activeIndicator
