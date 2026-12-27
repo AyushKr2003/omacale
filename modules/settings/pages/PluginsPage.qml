@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import "../../.."
 
 // Settings › Plugins. No Caelestia original (Caelestia has no plugins); the
@@ -14,21 +15,27 @@ ColumnLayout {
   property bool last
 
   property string filter: "all"      // all | enabled | third | builtin
-  property string query: ""
+  readonly property string query: search.text.trim().toLowerCase()
   property bool adding: false
   onAddingChanged: trustNew.checked = false
 
   readonly property var all: PluginService.plugins
-  readonly property var shown: all.filter(p => {
-    if (filter === "enabled" && !p.enabled) return false
-    if (filter === "third" && p.firstParty) return false
-    if (filter === "builtin" && !p.firstParty) return false
-    const q = query.trim().toLowerCase()
-    if (!q) return true
-    return (p.name + " " + p.id + " " + p.description + " " + p.category).toLowerCase().indexOf(q) >= 0
-  })
-  readonly property var thirdParty: shown.filter(p => !p.firstParty)
-  readonly property var builtIn: shown.filter(p => p.firstParty)
+  readonly property var catalog: all.map(p => ({
+    plugin: p, text: [p.name, p.id, p.description, p.category].join(" ").toLowerCase()
+  }))
+  readonly property var shown: {
+    const groups = { thirdParty: [], builtIn: [] }
+    for (const entry of catalog) {
+      const p = entry.plugin
+      if (filter === "enabled" && !p.enabled) continue
+      if (filter === "third" && p.firstParty) continue
+      if (filter === "builtin" && !p.firstParty) continue
+      if (query && !entry.text.includes(query)) continue
+      const group = p.firstParty ? groups.builtIn : groups.thirdParty
+      group.push(p)
+    }
+    return groups
+  }
   readonly property int enabledCount: all.filter(p => p.enabled).length
   readonly property int thirdCount: all.filter(p => !p.firstParty).length
 
@@ -251,7 +258,6 @@ ColumnLayout {
       anchors.rightMargin: Tk.padding.largeIncreased
       anchors.verticalCenter: parent.verticalCenter
       clip: true
-      onTextChanged: root.query = text
       MText {
         anchors.verticalCenter: parent.verticalCenter
         visible: !search.text
@@ -315,27 +321,27 @@ ColumnLayout {
   }
 
   SectionHeader {
-    visible: root.thirdParty.length > 0
-    row: ({ text: "Third-party · " + root.thirdParty.length })
+    visible: thirdRep.count > 0
+    row: ({ text: "Third-party · " + thirdRep.count })
   }
   Repeater {
     id: thirdRep
-    model: root.thirdParty
+    model: ScriptModel { comparisonMode: ObjectComparison.Identity; values: root.shown.thirdParty }
     PluginRow { count: thirdRep.count }
   }
 
   SectionHeader {
-    visible: root.builtIn.length > 0
-    row: ({ text: "Built-in · " + root.builtIn.length })
+    visible: builtRep.count > 0
+    row: ({ text: "Built-in · " + builtRep.count })
   }
   Repeater {
     id: builtRep
-    model: root.builtIn
+    model: ScriptModel { comparisonMode: ObjectComparison.Identity; values: root.shown.builtIn }
     PluginRow { count: builtRep.count }
   }
 
   ColumnLayout {
-    visible: PluginService.loaded && root.shown.length === 0
+    visible: PluginService.loaded && thirdRep.count + builtRep.count === 0
     Layout.alignment: Qt.AlignHCenter
     Layout.topMargin: Tk.spacing.extraLargeIncreased
     spacing: Tk.spacing.small

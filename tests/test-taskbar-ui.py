@@ -21,9 +21,10 @@ if not Path(RUNNER).is_file():
     raise SystemExit("Qt 6 qmltestrunner is required for the taskbar UI tests")
 
 FILES = """
+assets/fonts/GoogleSansFlex.ttf assets/fonts/Rubik.ttf assets/fonts/TitanOne.ttf
 core/Tk.qml core/Defaults.js core/TaskbarApps.js services/TaskbarApps.qml
 modules/bar/AppsGroup.qml modules/bar/AppsMenu.qml modules/bar/entries/AppsEntry.qml
-modules/bar/BarContent.qml core/BarLayout.js components/KeyNav.qml
+modules/bar/BarContent.qml core/BarLayout.js core/BarIslands.js components/KeyNav.qml
 modules/settings/pages/TaskbarAppsPage.qml modules/settings/pages/TaskbarAppPicker.qml
 modules/settings/pages/AppInfo.qml modules/settings/rows/RowToggle.qml
 components/filedialog/FileDialog.qml components/filedialog/FileDialogButtons.qml
@@ -34,9 +35,9 @@ components/MIcon.qml components/Anim.qml components/CAnim.qml
 components/controls/IconButton.qml components/controls/IconTextButton.qml
 components/controls/MSwitch.qml components/controls/OutlinedField.qml
 components/controls/MTextField.qml components/SectionHeader.qml
-components/shapes/ConnectedRect.qml components/containers/MFlickable.qml
+components/shapes/ConnectedRect.qml components/containers/MFlickable.qml components/containers/WheelSpeed.qml
 components/containers/FadeFlickable.qml components/controls/MScrollBar.qml
-modules/settings/common/RowButton.qml modules/settings/common/RowLabel.qml
+modules/settings/common/RowButton.qml modules/settings/common/RowLabel.qml modules/settings/common/ResetButton.qml
 """.split()
 
 
@@ -81,9 +82,12 @@ def object_source(values):
 
 write("Config.qml", """pragma Singleton
 import QtQuick
+import "core/Defaults.js" as Defaults
 QtObject {
   property QtObject o: """ + object_source(defaults) + """
   function get(key) { return key.split(".").reduce((v,k) => v[k],o) }
+  function isDefault(key) { return get(key) === Defaults.get(Defaults.values, key) }
+  function reset(key) { set(key, Defaults.get(Defaults.values, key)) }
   function set(key,value) {
     const keys=key.split("."), last=keys.pop()
     let v=o
@@ -94,7 +98,7 @@ QtObject {
 """)
 colors = [
     "m3onSurface", "m3onSurfaceVariant", "m3surfaceContainer", "m3surfaceContainerHigh",
-    "m3primary", "m3secondary", "m3onPrimary", "m3onSecondary", "m3secondaryContainer",
+    "m3primary", "m3secondary", "m3tertiary", "m3onPrimary", "m3onSecondary", "m3secondaryContainer",
     "m3onSecondaryContainer", "m3outline", "m3error", "m3surfaceContainerHighest", "m3surface",
 ]
 write("Colours.qml", "pragma Singleton\nimport QtQuick\nQtObject {\n"
@@ -168,7 +172,17 @@ QtObject {
 # Keep the actual picker/listing/controls; only its Quickshell window and
 # lazy-loading container are hosted inside QtTest's offscreen window.
 with (STAGE / "imports/Quickshell/qmldir").open("a") as registry:
+    registry.write("ScriptModel 1.0 ScriptModel.qml\n")
     registry.write("LazyLoader 1.0 LazyLoader.qml\nFloatingWindow 1.0 FloatingWindow.qml\nTestWindowFormat 1.0 TestWindowFormat.qml\n")
+write("imports/Quickshell/ScriptModel.qml", """import QtQuick
+ListModel {
+  property var values: []
+  onValuesChanged: {
+    clear()
+    for (const entry of values) append({ modelData: entry })
+  }
+}
+""")
 write("imports/Quickshell/TestWindowFormat.qml", "import QtQuick\nQtObject { property bool opaque: false }\n")
 write("imports/Quickshell/LazyLoader.qml", """import QtQuick
 Loader {
