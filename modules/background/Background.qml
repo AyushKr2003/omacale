@@ -256,14 +256,61 @@ Scope {
     if (st === "pixel") return false
     return !!o.showSeconds
   }
-  readonly property bool tracksFloating: (cfg.visualiser.enabled && cfg.visualiser.autoHide) || (DeskWidgets.on && cfg.desktopWidgets.hideWithWindows) || (cfg.desktopLyrics.enabled && (cfg.desktopLyrics.autoHideFullscreen || cfg.desktopLyrics.autoHideTiled)) || clockTracksFloating
+  readonly property bool tracksFloating: Preset.snowing || (cfg.visualiser.enabled && cfg.visualiser.autoHide) || (DeskWidgets.on && cfg.desktopWidgets.hideWithWindows) || (cfg.desktopLyrics.enabled && (cfg.desktopLyrics.autoHideFullscreen || cfg.desktopLyrics.autoHideTiled)) || clockTracksFloating
   onTracksFloatingChanged: if (tracksFloating) Hyprland.refreshToplevels()
-  Component.onCompleted: if (tracksFloating) Hyprland.refreshToplevels()
+  Component.onCompleted: { if (tracksFloating) Hyprland.refreshToplevels(); syncSnow() }
   Connections {
     target: Hyprland
     enabled: root.tracksFloating
     function onRawEvent(e) {
       if (["changefloatingmode", "openwindow", "closewindow", "movewindow", "fullscreen", "workspace"].indexOf(e.name) >= 0) Hyprland.refreshToplevels()
+    }
+  }
+
+  // ------------------------------------------------------------ snow
+  // Winter's snow (Settings › Presets). Its window stays for as long as it is
+  // snowing, so switching workspace never rebuilds or fades it: under a tiled
+  // or fullscreen window the flakes slow to a stop (and cost nothing), and an
+  // emptied workspace finds them already there. It fades only as the preset
+  // goes on or off. It takes no input and may lie over or under the clock, so
+  // unlike the visualiser it never has the clock re-created.
+  readonly property bool snowCovered: !allFloating || hasFullscreen
+  property bool snowUp: false
+  function syncSnow() {
+    if (Preset.snowing) { snowLinger.stop(); snowUp = true }
+    else if (snowUp) snowLinger.restart()
+  }
+  Connections { target: Preset; function onSnowingChanged() { root.syncSnow() } }
+  Timer { id: snowLinger; interval: Tk.durations.defaultEffects + 50; onTriggered: root.snowUp = false }
+
+  LazyLoader {
+    active: root.snowUp
+
+    PanelWindow {
+      id: snowWin
+
+      screen: root.screen
+      color: "transparent"
+      exclusionMode: ExclusionMode.Ignore
+      WlrLayershell.namespace: "omacale-snow"
+      WlrLayershell.layer: WlrLayer.Bottom
+      WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+      mask: Region {}
+      anchors { top: true; bottom: true; left: true; right: true }
+
+      // Created clear, so it fades in.
+      property bool entered: false
+      Component.onCompleted: entered = true
+
+      Snowfall {
+        anchors.fill: parent
+        anchors.bottomMargin: root.zoneBottom
+        running: !root.snowCovered
+        amount: Preset.amount
+        drift: Tk.px(18) * (0.45 + 0.55 * Preset.amount)
+        opacity: snowWin.entered && Preset.snowing ? 1 : 0
+        Behavior on opacity { Anim { type: "effects" } }
+      }
     }
   }
 

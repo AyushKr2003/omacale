@@ -59,9 +59,18 @@ Rectangle {
   implicitHeight: bar.vertical ? sizeLen : Tk.barInner
   radius: Tk.rounding.full
   color: bg && !joined ? Colours.m3surfaceContainer : "transparent"
-  clip: true
   Behavior on implicitHeight { enabled: bar.vertical; Anim {} }
   Behavior on implicitWidth { enabled: !bar.vertical; Anim {} }
+
+  Loader {
+    anchors.fill: parent
+    active: Preset.barSnow && entry.bg && !entry.joined
+    sourceComponent: SnowCap {
+      radius: entry.radius
+      vertical: bar.vertical
+      seed: "tray"
+    }
+  }
 
   // The tray menu keeps it open; closing the menu lets it fold again.
   Connections {
@@ -73,6 +82,11 @@ Rectangle {
     interval: 400
     onTriggered: if (bar.scope.popout !== "traymenu") entry.expanded = false
   }
+
+  // Clipped separately so SnowCap can sit slightly above the pill's top edge.
+  Item {
+    anchors.fill: parent
+    clip: true
 
   // Scrolls when an expanded tray is capped by the budget.
   MFlickable {
@@ -159,6 +173,7 @@ Rectangle {
       cursorShape: Qt.PointingHandCursor
       onClicked: { collapseTrayTimer.stop(); entry.expanded = !entry.expanded }
     }
+  }
   }
 
   function navStops() {

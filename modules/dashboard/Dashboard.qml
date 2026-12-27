@@ -103,6 +103,29 @@ Item {
   readonly property var player: Sys.player
   SystemClock { id: clock; precision: SystemClock.Seconds }
 
+  // Faint snowfall behind the dashboard content while open and Preset.snowing.
+  // Loaded only then so default creates nothing extra and implicit sizes stay unchanged.
+  Loader {
+    anchors.fill: parent
+    z: -1
+    active: root.active && Preset.snowing
+    sourceComponent: ClippingRectangle {
+      color: "transparent"
+      topLeftRadius: Tk.islands ? Tk.rounding.extraLarge : 0
+      topRightRadius: Tk.islands ? Tk.rounding.extraLarge : 0
+      bottomLeftRadius: Tk.rounding.extraLarge
+      bottomRightRadius: Tk.rounding.extraLarge
+      Snowfall {
+        anchors.fill: parent
+        running: root.active && Preset.snowing
+        amount: Preset.amount * 0.6
+        sizeScale: 0.6
+        drift: 0
+        opacity: 0.35
+      }
+    }
+  }
+
   // --------------------------------------------------------------- tabs
   Item {
     id: tabBar

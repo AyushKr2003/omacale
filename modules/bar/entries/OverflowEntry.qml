@@ -52,6 +52,15 @@ Item {
     radius: (entry.bar.vertical ? width : height) / 2
     color: Colours.m3surfaceContainer
   }
+  Loader {
+    anchors.fill: parent
+    active: Preset.barSnow && !entry.joined
+    sourceComponent: SnowCap {
+      radius: (entry.bar.vertical ? width : height) / 2
+      vertical: entry.bar.vertical
+      seed: "overflow"
+    }
+  }
   MIcon {
     id: icon
     x: entry.bar.vertical ? Math.round((parent.width - width) / 2) : entry.padStart

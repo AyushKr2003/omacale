@@ -64,24 +64,38 @@ Item {
     height: singlePluginEntry.bar.vertical ? implicitHeight * singlePluginEntry.fold : implicitHeight
     radius: (singlePluginEntry.bar.vertical ? width : height) / 2
     color: singlePluginEntry.joinBefore || singlePluginEntry.joinAfter ? "transparent" : Colours.m3surfaceContainer
-    clip: true
 
     Loader {
-      id: slotLoader
-      active: !!singlePluginEntry.hostEntry && !singlePluginEntry.hidden
-      x: singlePluginEntry.bar.vertical ? 0 : pill.padStart
-      y: singlePluginEntry.bar.vertical ? pill.padStart : 0
-      sourceComponent: BarWidgetSlot {
-        // Through the entry's id: BarWidgetSlot has its own `bar` (the plugin
-        // facade) and `entry` (its plugin), which would shadow ours here.
-        entry: singlePluginEntry.hostEntry
-        host: singlePluginEntry.bar.host
+      anchors.fill: parent
+      active: Preset.barSnow && !(singlePluginEntry.joinBefore || singlePluginEntry.joinAfter)
+      sourceComponent: SnowCap {
+        radius: pill.radius
         vertical: singlePluginEntry.bar.vertical
-        edge: singlePluginEntry.bar.edge
-        cellLen: singlePluginEntry.bar.cellLen
-        pinned: true
-        collapsed: false
-        revealHeld: singlePluginEntry.revealHeld
+        seed: singlePluginEntry.entryId
+      }
+    }
+
+    Item {
+      anchors.fill: parent
+      clip: true
+
+      Loader {
+        id: slotLoader
+        active: !!singlePluginEntry.hostEntry && !singlePluginEntry.hidden
+        x: singlePluginEntry.bar.vertical ? 0 : pill.padStart
+        y: singlePluginEntry.bar.vertical ? pill.padStart : 0
+        sourceComponent: BarWidgetSlot {
+          // Through the entry's id: BarWidgetSlot has its own `bar` (the plugin
+          // facade) and `entry` (its plugin), which would shadow ours here.
+          entry: singlePluginEntry.hostEntry
+          host: singlePluginEntry.bar.host
+          vertical: singlePluginEntry.bar.vertical
+          edge: singlePluginEntry.bar.edge
+          cellLen: singlePluginEntry.bar.cellLen
+          pinned: true
+          collapsed: false
+          revealHeld: singlePluginEntry.revealHeld
+        }
       }
     }
   }

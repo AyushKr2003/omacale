@@ -256,6 +256,15 @@ var values = {
   // and go, and popouts morph into each other, as Serpantinum's panels do.
   // Never on with liquid motion.
   morph: { enabled: false },
+  // Layer presets (Settings › Presets, core/Preset.qml). Picking a preset
+  // writes only `active`; the user's own colours and settings stay untouched.
+  preset: {
+    active: "default",       // default | winter
+    snow: true,
+    snowAmount: 0.5,
+    snowOnBattery: false,
+    barSnow: true
+  },
   // Glass (Settings › Glass): Vitreus's glass on the frame and drawers --
   // translucent over Hyprland's blur, smoked or milky, lit on the edge.
   // Off, they are drawn as Caelestia's (or with Transparency, as that).

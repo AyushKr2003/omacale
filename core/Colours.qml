@@ -21,7 +21,7 @@ QtObject {
 
   // ------------------------------------------------------------- inputs
   readonly property string seedSetting: Config.o.appearance.seed
-  readonly property color seed: /^#[0-9a-fA-F]{6}$/.test(seedSetting) ? seedSetting : Commons.Color.accent
+  readonly property color seed: Preset.winter ? "#8ecae6" : (/^#[0-9a-fA-F]{6}$/.test(seedSetting) ? seedSetting : Commons.Color.accent)
   // Light or dark as Omarchy decides it (ThemeMode.js: the theme's `mode`,
   // `theme_type`, a light.mode file, then its background), so the shell, GTK
   // and the templates always agree.
@@ -31,9 +31,10 @@ QtObject {
   readonly property string mode: Config.o.appearance.mode
   // Settings › Style › Palette: "omarchy" skips the generated scheme and
   // paints with the theme's own colours (see `om` below).
-  readonly property bool omarchy: Config.o.appearance.palette === "omarchy"
+  readonly property bool omarchy: !Preset.winter && Config.o.appearance.palette === "omarchy"
   readonly property bool light: omarchy ? themeLight : mode === "light" || (mode !== "dark" && themeLight)
-  readonly property string variant: Config.o.appearance.variant
+  // Winter brings its own scheme: under a grey one its blue would be lost.
+  readonly property string variant: Preset.winter ? "tonalspot" : Config.o.appearance.variant
 
   // Caelestia's Colours.transparency: light schemes get 0.1 less base alpha.
   // Glass (core/Glass.qml) is translucent too, its body as opaque as it says.

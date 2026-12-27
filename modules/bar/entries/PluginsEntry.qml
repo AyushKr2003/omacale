@@ -110,16 +110,30 @@ Item {
     height: bar.vertical ? implicitHeight * pluginsEntry.fold : implicitHeight
     radius: (bar.vertical ? width : height) / 2
     color: pluginsEntry.joinBefore || pluginsEntry.joinAfter ? "transparent" : Colours.m3surfaceContainer
-    clip: true
 
     Behavior on implicitHeight { enabled: bar.vertical; Anim {} }
     Behavior on implicitWidth { enabled: !bar.vertical; Anim {} }
+
+    Loader {
+      anchors.fill: parent
+      active: Preset.barSnow && !(pluginsEntry.joinBefore || pluginsEntry.joinAfter)
+      sourceComponent: SnowCap {
+        radius: pill.radius
+        vertical: pluginsEntry.bar.vertical
+        seed: "plugins"
+      }
+    }
 
     Timer {
       id: collapsePluginsTimer
       interval: 400
       onTriggered: pill.expanded = false
     }
+
+    // Clipped separately so SnowCap can sit slightly above the pill's top edge.
+    Item {
+      anchors.fill: parent
+      clip: true
 
     // More widgets than fit scroll rather than being cut off.
     MFlickable {
@@ -186,6 +200,7 @@ Item {
           }
         }
       }
+    }
     }
 
     // Omarchy's WidgetButton takes every wheel, so hosted widgets would eat

@@ -48,9 +48,23 @@ Rectangle {
   implicitHeight: bar.vertical ? statusCol.implicitHeight + padStart + padEnd : Tk.barInner
   radius: (bar.vertical ? width : height) / 2
   color: joinBefore || joinAfter ? "transparent" : Colours.m3surfaceContainer
-  clip: true
   Behavior on implicitHeight { enabled: bar.vertical; Anim {} }
   Behavior on implicitWidth { enabled: !bar.vertical; Anim {} }
+
+  Loader {
+    anchors.fill: parent
+    active: Preset.barSnow && !(run.joinBefore || run.joinAfter)
+    sourceComponent: SnowCap {
+      radius: run.radius
+      vertical: bar.vertical
+      seed: run.entryId
+    }
+  }
+
+  // Clipped separately so SnowCap can sit slightly above the pill's top edge.
+  Item {
+    anchors.fill: parent
+    clip: true
 
   // Every icon sits in its own cell, centred across the bar. Filled from
   // the pill's far end, so a new one grows in from the inner side.
@@ -83,6 +97,7 @@ Rectangle {
         visible: !!item && item.want
       }
     }
+  }
   }
 
   // The icons, as they are drawn in the pill (Caelestia bar/components/StatusIcons.qml).

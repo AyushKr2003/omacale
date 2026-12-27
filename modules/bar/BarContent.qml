@@ -838,6 +838,7 @@ Item {
     Repeater {
       model: [startBox, centerBox, endBox].reduce((out, b) => out.concat(b.runs.map(r => ({ box: b, a: r.a, b: r.b }))), [])
       Rectangle {
+        id: runPill
         required property var modelData
         readonly property Item box: modelData.box
         readonly property Item first: modelData.a
@@ -851,6 +852,15 @@ Item {
         radius: (root.vertical ? width : height) / 2
         color: Colours.m3surfaceContainer
         visible: box.visible
+        Loader {
+          anchors.fill: parent
+          active: Preset.barSnow
+          sourceComponent: SnowCap {
+            radius: runPill.radius
+            vertical: root.vertical
+            seed: runPill.modelData.box.sec + ":run:" + runPill.modelData.a.segId
+          }
+        }
       }
     }
     // Padded at its two ends along the bar.

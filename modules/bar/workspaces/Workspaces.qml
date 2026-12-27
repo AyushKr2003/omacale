@@ -38,6 +38,13 @@ Rectangle {
   // widget -- a circle scrolls, a square tiles, a triangle floats -- and morphs
   // when Super+L cycles it. "random" is Caelestia's random shape.
   readonly property bool layoutShape: cfg.display === "shapes" && cfg.focusedShape === "layout"
+  readonly property bool snowShape: cfg.display === "shapes" && cfg.focusedShape === "random" && Preset.barSnow
+  onSnowShapeChanged: {
+    for (let i = 0; i < rep.count; i++) {
+      const it = rep.itemAt(i)
+      if (it) it.pickShape()
+    }
+  }
   // ...and the click on it that cycles the layout (bar.workspaces.layoutClick:
   // "right", "left" or "off"); the other one toggles the scratchpad.
   readonly property int layoutButton: !layoutShape ? Qt.NoButton
@@ -158,6 +165,16 @@ Rectangle {
     Hyprland.refreshMonitors()
   }
 
+  Loader {
+    anchors.fill: parent
+    active: Preset.barSnow
+    sourceComponent: SnowCap {
+      radius: root.radius
+      vertical: root.vertical
+      seed: "workspaces"
+    }
+  }
+
   Item {
     id: normal
     anchors.fill: parent
@@ -219,6 +236,7 @@ Rectangle {
               if (modeShape) shape.shape = modeShape
               return
             }
+            if (focused && root.snowShape) return   // the snowflake shows instead
             shape.shape = focused ? root.focusedShapes[Math.floor(Math.random() * root.focusedShapes.length)]
                                   : (occupied ? "square" : "circle")
           }
@@ -244,8 +262,25 @@ Rectangle {
               color: ws.fg
               Behavior on color { CAnim {} }
             }
+            // Winter: the clock's snowflake instead of a random shape.
+            Loader {
+              anchors.centerIn: parent
+              active: root.snowShape
+              sourceComponent: MIcon {
+                text: "ac_unit"
+                color: ws.fg
+                opacity: ws.focused ? 1 : 0
+                scale: ws.focused ? 1 : 0.4
+                rotation: ws.focused ? 0 : -60
+                Behavior on opacity { Anim { type: "effects" } }
+                Behavior on scale { Anim { type: "fastSpatial" } }
+                Behavior on rotation { Anim { type: "fastSpatial" } }
+              }
+            }
             MShape {
               id: shape
+              opacity: ws.focused && root.snowShape ? 0 : 1
+              Behavior on opacity { Anim { type: "effects" } }
               visible: root.cfg.display !== "numbers"
               anchors.centerIn: parent
               implicitSize: ws.cell

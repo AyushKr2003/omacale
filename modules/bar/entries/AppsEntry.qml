@@ -32,9 +32,18 @@ Rectangle {
   readonly property real sizeLen: shown ? Math.min(fullLen, minLen + bar.appsExtra) : 0
   implicitWidth: bar.vertical ? Tk.barInner : sizeLen
   implicitHeight: bar.vertical ? sizeLen : Tk.barInner
-  clip: true
   Behavior on implicitHeight { enabled: bar.vertical; Anim {} }
   Behavior on implicitWidth { enabled: !bar.vertical; Anim {} }
+
+  Loader {
+    anchors.fill: parent
+    active: Preset.barSnow
+    sourceComponent: SnowCap {
+      radius: entry.radius
+      vertical: bar.vertical
+      seed: "apps"
+    }
+  }
 
   Component.onCompleted: { bar.registerEntry(entry); sync() }
   Component.onDestruction: bar.unregisterEntry(entry)
@@ -134,6 +143,10 @@ Rectangle {
     if (commit) TaskbarApps.place(item, before)
   }
   function cancelDrag() { dragItem = null; dragging = false; dropValid = false }
+
+  Item {
+    anchors.fill: parent
+    clip: true
 
   MFlickable {
     id: flick
@@ -281,6 +294,7 @@ Rectangle {
     y: bar.vertical ? entry.dropLine : entry.pad
     color: Colours.m3primary
     radius: Tk.px(1)
+  }
   }
   function navStops() {
     const out = []

@@ -670,6 +670,13 @@ QtObject {
       property JsonObject morph: JsonObject {
         property bool enabled: false
       }
+      property JsonObject preset: JsonObject {
+        property string active: "default"
+        property bool snow: true
+        property real snowAmount: 0.5
+        property bool snowOnBattery: false
+        property bool barSnow: true
+      }
       property JsonObject glass: JsonObject {
         property bool enabled: false
         property real opacity: 0.36

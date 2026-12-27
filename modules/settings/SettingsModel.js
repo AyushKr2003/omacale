@@ -28,6 +28,9 @@ function halfHours() {
   return out
 }
 
+var PRESET_DEFAULT = { key: "preset.active", notValue: "winter" }
+var PRESET_WINTER = { key: "preset.active", value: "winter" }
+var WINTER_SNOW = [PRESET_WINTER, { key: "preset.snow", value: true }]
 var LIQUID_ON = { key: "liquid.enabled", value: true }
 var LIQUID_CUSTOM = [LIQUID_ON, { key: "liquid.preset", value: "custom" }]
 var NOTCH_ON = { key: "notch.enabled", value: true }
@@ -139,7 +142,7 @@ function whenHolds(when, get) {
   var all = when.key !== undefined ? [when] : when
   for (var i = 0; i < all.length; i++) {
     var c = all[i], v = get(c.key)
-    if (c.values ? c.values.indexOf(v) < 0 : v !== c.value) return false
+    if (c.values ? c.values.indexOf(v) < 0 : c.notValue !== undefined ? v === c.notValue : v !== c.value) return false
   }
   return true
 }
@@ -172,6 +175,20 @@ var pages = [
       { type: "slider", key: "appearance.transparency.blurBrightness", when: CLEAR_BLUR, hide: true, label: "Blur brightness", from: 0.5, to: 1.5, step: 0.01, unit: "%" },
       { type: "toggle", key: "appearance.shadow", label: "Drawer shadows", subtext: "Drop shadow behind the bar and drawers" },
       { type: "toggle", key: "general.settingsWindow", label: "Settings in a window", subtext: "Open Settings as a window of its own instead of a drawer" }
+    ]
+  },
+  {
+    id: "presets", label: "Presets", icon: "style", category: "appearance",
+    description: "Default, winter",
+    rows: [
+      { type: "custom", comp: "presets", search: [
+        { type: "presets", label: "Presets", subtext: "Default or Winter — layered over your settings without changing them" }
+      ] },
+      { type: "section", text: "Winter" },
+      { type: "toggle", key: "preset.snow", when: PRESET_WINTER, hide: true, label: "Falling snow", subtext: "Gentle snowfall across the desktop and softly behind the dashboard" },
+      { type: "slider", key: "preset.snowAmount", when: WINTER_SNOW, hide: true, label: "Snow amount", from: 0, to: 1, step: 0.05, unit: "%" },
+      { type: "toggle", key: "preset.barSnow", when: PRESET_WINTER, hide: true, label: "Snow on the bar", subtext: "Snow caps on the pills, snowflake workspaces and a winter hat on the logo" },
+      { type: "toggle", key: "preset.snowOnBattery", when: WINTER_SNOW, hide: true, label: "Snow on battery", subtext: "Keep snow falling while unplugged" }
     ]
   },
   {
@@ -337,17 +354,17 @@ var subpages = {
       { type: "custom", comp: "preview", shell: true },
       { type: "nav", icon: "palette", label: "Themes", subtext: "Every installed Omarchy theme", page: "themes" },
       { type: "section", text: "Palette" },
-      { type: "select", key: "appearance.palette", label: "Palette", subtext: "Material colours generated from a seed, or the Omarchy theme's own colours", options: [
+      { type: "select", key: "appearance.palette", when: PRESET_DEFAULT, label: "Palette", subtext: "Material colours generated from a seed, or the Omarchy theme's own colours", options: [
         { value: "material", label: "Material" },
         { value: "omarchy", label: "Omarchy" }
       ] },
-      { type: "custom", comp: "seeds", when: { key: "appearance.palette", value: "material" } },
-      { type: "custom", comp: "colourTune", when: { key: "appearance.palette", value: "omarchy" }, search: [
-        { type: "colourTune", when: { key: "appearance.palette", value: "omarchy" }, label: "Tune colours", subtext: "Panel darkness, panel tint, accent softness, panel solidity, accent colour, second accent, auto-tune and reset for the active Omarchy theme" }
+      { type: "custom", comp: "seeds", when: [{ key: "appearance.palette", value: "material" }, PRESET_DEFAULT] },
+      { type: "custom", comp: "colourTune", when: [{ key: "appearance.palette", value: "omarchy" }, PRESET_DEFAULT], search: [
+        { type: "colourTune", when: [{ key: "appearance.palette", value: "omarchy" }, PRESET_DEFAULT], label: "Tune colours", subtext: "Panel darkness, panel tint, accent softness, panel solidity, accent colour, second accent, auto-tune and reset for the active Omarchy theme" }
       ] },
       { type: "toggle", key: "appearance.seedFollowsTheme", when: { key: "appearance.palette", value: "material" }, label: "Follow theme switches", subtext: "Switching Omarchy theme drops a custom seed picked under another theme" },
       { type: "toggle", key: "appearance.omarchySurfaces", when: { key: "appearance.palette", value: "material" }, label: "Colour Omarchy's menus too", subtext: "Omarchy's own menus, popups, notifications and pickers in these colours (a marked block in ~/.config/omarchy/shell.toml, removed when off). Their accent stays the theme's" },
-      { type: "select", key: "appearance.variant", when: { key: "appearance.palette", value: "material" }, label: "Scheme", subtext: "How the palette is built from the seed colour", options: [
+      { type: "select", key: "appearance.variant", when: [{ key: "appearance.palette", value: "material" }, PRESET_DEFAULT], label: "Scheme", subtext: "How the palette is built from the seed colour", options: [
         { value: "tonalspot", label: "Tonal spot" },
         { value: "vibrant", label: "Vibrant" },
         { value: "expressive", label: "Expressive" },

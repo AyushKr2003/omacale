@@ -32,6 +32,7 @@ Everything is set in the Settings app and applies live. Features marked ○ are 
 - **Colours**: Material 3 from the Omarchy theme, or the theme's own colours, tuned per theme
 - **Islands** ○: No screen frame: the bar, notch and drawers float. The bar can be one piece, sections or a pill per widget
 - **Glass** ○: Frosted frame and drawers
+- **Winter** ○: Icy colours, falling snowflakes and snow on the bar (Settings › Presets)
 - **Liquid motion** ○: Springy drawers with liquid necks, and presets
 - **Pickers**: Wallpaper and theme carousels, and a theme made from the wallpaper (via aether)
 - **UI scale**: Follows Omarchy's font size, or your own

@@ -22,6 +22,15 @@ Rectangle {
   radius: (bar.vertical ? width : height) / 2
   color: bar.cfg.clock.background ? Colours.m3surfaceContainer : "transparent"
   readonly property bool h12: Sys.h12
+  Loader {
+    anchors.fill: parent
+    active: Preset.barSnow && bar.cfg.clock.background
+    sourceComponent: SnowCap {
+      radius: entry.radius
+      vertical: bar.vertical
+      seed: "clock"
+    }
+  }
   MouseArea {
     anchors.fill: parent
     cursorShape: Qt.PointingHandCursor
@@ -44,7 +53,7 @@ Rectangle {
       id: calIconH
       visible: bar.calIconShown
       Layout.alignment: Qt.AlignVCenter
-      text: "calendar_month"
+      text: Preset.barSnow ? "ac_unit" : "calendar_month"
       color: Colours.m3tertiary
     }
     // Day and date (and month), a faint tertiary divider, then hours, colon
@@ -98,7 +107,7 @@ Rectangle {
       id: calIcon
       visible: bar.calIconShown
       Layout.alignment: Qt.AlignHCenter
-      text: "calendar_month"
+      text: Preset.barSnow ? "ac_unit" : "calendar_month"
       color: Colours.m3tertiary
     }
     ColumnLayout {

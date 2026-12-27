@@ -22,6 +22,11 @@ singleton Config 1.0 core/Config.qml
 singleton Liquid 1.0 core/Liquid.qml
 singleton Morph 1.0 core/Morph.qml
 singleton Glass 1.0 core/Glass.qml
+singleton Preset 1.0 core/Preset.qml
+Snowfall 1.0 components/Snowfall.qml
+SnowCap 1.0 components/SnowCap.qml
+WinterHat 1.0 components/WinterHat.qml
+PresetPicker 1.0 modules/settings/cards/PresetPicker.qml
 BlobDeform 1.0 components/shapes/BlobDeform.qml
 LiquidDetach 1.0 components/shapes/LiquidDetach.qml
 LiquidDrawer 1.0 components/shapes/LiquidDrawer.qml

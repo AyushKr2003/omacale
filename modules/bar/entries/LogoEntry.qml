@@ -31,6 +31,16 @@ Item {
     colour: Colours.m3tertiary
     scale: area.pressed ? 0.9 : entry.hovered ? 1.12 : 1
     Behavior on scale { Anim { type: "fastSpatial" } }
+    Loader {
+      active: Preset.barSnow
+      sourceComponent: WinterHat {
+        width: Math.round(logo.width * 0.62)
+        height: Math.round(width * 0.85)
+        x: Math.round(logo.width * 0.46)
+        y: Math.max(-(bar.vertical ? bar.vPadding : 0) - logo.y + 1, -Math.round(height * 0.42))
+        rotation: 20
+      }
+    }
   }
   MouseArea {
     id: area

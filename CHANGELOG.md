@@ -2,6 +2,13 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.80.0 - 2026-12-27
+
+### Added
+- **presets**: Settings › Presets, with Default and Winter. A preset is laid over your settings and never changes them, so Default is always your own look again
+- **winter**: an icy blue scheme, and snowflakes that drift in the wind and settle along the bottom of the desktop, faintly behind the dashboard too. They pause under windows and, unless you say otherwise, on battery
+- **winter**: snow on the bar's pills, a hat on the logo, and a snowflake for the active workspace and the clock's icon
+
 ## 0.79.2 - 2026-12-27
 
 ### Fixed

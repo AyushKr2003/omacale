@@ -25,6 +25,13 @@ Item {
   readonly property var cfg: Config.o.bar.workspaces
   property var focusedShapes: []
   readonly property string display: cfg.specialDisplay
+  readonly property bool snowShape: display === "shapes" && cfg.focusedShape === "random" && Preset.barSnow
+  onSnowShapeChanged: {
+    for (let i = 0; i < rep.count; i++) {
+      const it = rep.itemAt(i)
+      if (it) it.pickShape()
+    }
+  }
   signal wheel(real dy)
 
   // Caelestia barconfig.hpp specialWorkspaceIcons, plus Omarchy's scratchpad
@@ -194,6 +201,7 @@ Item {
         }
 
         function pickShape() {
+          if (focused && root.snowShape) return   // the snowflake shows instead
           shape.shape = focused && root.focusedShapes.length ? root.focusedShapes[Math.floor(Math.random() * root.focusedShapes.length)]
                                                              : (occupied ? "square" : "circle")
         }
@@ -219,8 +227,25 @@ Item {
             grade: 25
             color: ws.fg
           }
+          // Winter: the clock's snowflake instead of a random shape.
+          Loader {
+            anchors.centerIn: parent
+            active: root.snowShape
+            sourceComponent: MIcon {
+              text: "ac_unit"
+              color: ws.fg
+              opacity: ws.focused ? 1 : 0
+              scale: ws.focused ? 1 : 0.4
+              rotation: ws.focused ? 0 : -60
+              Behavior on opacity { Anim { type: "effects" } }
+              Behavior on scale { Anim { type: "fastSpatial" } }
+              Behavior on rotation { Anim { type: "fastSpatial" } }
+            }
+          }
           MShape {
             id: shape
+            opacity: ws.focused && root.snowShape ? 0 : 1
+            Behavior on opacity { Anim { type: "effects" } }
             anchors.centerIn: parent
             visible: root.display === "shapes"
             implicitSize: ws.cell
