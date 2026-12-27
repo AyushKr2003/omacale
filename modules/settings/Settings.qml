@@ -30,22 +30,14 @@ Item {
   property string taskbarGroup: "" // Empty = individual pins; otherwise the group to edit.
   property var selectedApp: null   // Apps › All apps › <app>
   property string selectedPlugin: ""  // Plugins › <plugin id>
-  property string search: ""
-  readonly property string viewId: search.trim() !== "" ? "__search" : (stack.length ? stack[stack.length - 1] : pageId)
-  readonly property var view: viewId === "__search"
-    ? { id: "__search", label: "Search results", rows: Model.searchRows(search) }
-    : Model.pageById(viewId)
+  readonly property string search: searchField.text.trim().toLowerCase()
+  readonly property string viewId: search ? "__search" : (stack.length ? stack[stack.length - 1] : pageId)
 
   // Any page by its id; a sub-page opens under the page it hangs from, so
   // Back leads there.
   function go(id) {
     const at = Model.pathTo(id)
-    searchField.text = ""
-    turning = true
-    pageId = at.page
-    stack = at.stack
-    turning = false
-    pagesArea.turn()
+    openAt([at.page].concat(at.stack))
   }
   // The page and its stack change one after the other: one turn, not two.
   property bool turning: false
@@ -77,13 +69,7 @@ Item {
   // setting, not on its header nor in the page list beside it.
   function toResults() {
     root.forceActiveFocus()
-    if (!navCursor || viewId !== "__search") return
-    Qt.callLater(() => {
-      const ts = navCursor.readingOrder(navCursor.stops().filter(t => navCursor.under(t, [pagesArea]) && t.navCrumb !== true))
-      if (!ts.length) return
-      navCursor.clear()
-      navCursor.setCursor(ts[0])
-    })
+    if (navCursor && viewId === "__search") Qt.callLater(pageView.focusFirstResult)
   }
 
   // Which screen the settings are for ("" is all of them, MonitorTarget).
@@ -98,7 +84,7 @@ Item {
   // The dialog a page has open (common/DialogRowButton.qml), and the view it
   // opens over.
   property Item dialog: null
-  readonly property Item dialogHost: pageView.flick
+  readonly property Item dialogHost: pageView.viewport
 
   // Dropdown menu host (RowSelect asks for it).
   property Item menuOwner: null
@@ -131,14 +117,20 @@ Item {
   property var navCursor: null
   readonly property var navRoots: dialog ? [dialog.panel] : [root]
   function focusSearch() { searchField.forceActiveFocus() }
+  // The field starts focused, so keep both shortcuts there until typing starts.
+  function handleShortcut(e) {
+    if (dialog) return
+    if (e.text === "/") focusSearch()
+    else if (e.key === Qt.Key_Backspace) back()
+    else return
+    e.accepted = true
+  }
   Keys.onPressed: e => {
-    if (e.key === Qt.Key_Escape || !root.keyHook) return
-    if (e.text === "/" && !root.dialog) { searchField.forceActiveFocus(); e.accepted = true; return }
-    if (e.key === Qt.Key_Backspace) { if (root.stack.length && !root.dialog) root.back(); e.accepted = true; return }
-    root.keyHook(e)
+    if (e.key === Qt.Key_Escape) return
+    root.handleShortcut(e)
+    if (!e.accepted && root.keyHook) root.keyHook(e)
   }
 
-  focus: true
   Keys.onEscapePressed: {
     if (menuOwner) closeMenu()
     else if (dialog) dialog.open = false
@@ -146,9 +138,6 @@ Item {
     else if (stack.length) back()
     else closeRequested()
   }
-  // Deferred: built on demand, it is still being created (not yet in the
-  // window) when `active` first turns true.
-  onActiveChanged: if (active) Qt.callLater(() => root.forceActiveFocus())
 
   // -------------------------------------------------- inner blob frame
   Rectangle { id: outerMask; anchors.fill: parent; radius: root.isWindow ? 0 : Tk.rounding.extraLarge; visible: false; layer.enabled: true }
@@ -228,7 +217,7 @@ Item {
       StateLayer {
         cursorShape: Qt.IBeamCursor
         disabled: searchField.activeFocus
-        onClicked: searchField.forceActiveFocus()
+        onClicked: root.focusSearch()
       }
       MIcon {
         id: sIcon
@@ -241,6 +230,9 @@ Item {
       }
       MTextField {
         id: searchField
+        // Claim the initial focus inside the loader, including a drawer
+        // reopened while it is still closing. Leave later focus moves alone.
+        focus: root.active
         anchors.left: sIcon.right
         anchors.leftMargin: Tk.spacing.medium
         anchors.right: clearBtn.left
@@ -248,11 +240,11 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         font.pointSize: Tk.body.large
         clip: true
-        onTextChanged: root.search = text
-        Keys.onEscapePressed: text ? text = "" : root.closeRequested()
+        Keys.onPressed: e => { if (!text) root.handleShortcut(e) }
         // Down or Enter leaves the field for the results.
         Keys.onDownPressed: root.toResults()
         Keys.onReturnPressed: root.toResults()
+        Keys.onEnterPressed: root.toResults()
         MText {
           anchors.verticalCenter: parent.verticalCenter
           text: "Search settings"
@@ -300,7 +292,7 @@ Item {
             id: item
             required property var modelData
             required property int index
-            readonly property bool current: root.search.trim() === "" && root.pageId === modelData.id
+            readonly property bool current: !root.search && root.pageId === modelData.id
             readonly property bool catStart: index === 0 || Model.pages[index - 1].category !== modelData.category
             readonly property bool catEnd: index === Model.pages.length - 1 || Model.pages[index + 1].category !== modelData.category
             readonly property real r: st.pressed ? Tk.rounding.medium : current ? Tk.rounding.extraLargeIncreased : 0
@@ -373,7 +365,9 @@ Item {
     height: root.height - Tk.padding.extraLarge * 2
 
     property string shownId: ""
-    property var shownView: null
+    readonly property var shownView: shownId === "__search"
+      ? { id: shownId, label: "Search results", rows: Model.searchRows(root.search, k => Config.get(k)) }
+      : Model.pageById(shownId)
     property bool shownSub: false
     property int depth: 0
     property int lastIdx: 0
@@ -393,38 +387,44 @@ Item {
     }
 
     function show() {
-      shownView = root.view
       shownId = root.viewId
       shownSub = root.stack.length > 0 && root.viewId !== "__search"
     }
-    Component.onCompleted: { show(); lastPageId = root.pageId; turnedTo = root.viewId }
+    Component.onCompleted: { show(); lastPageId = root.pageId; turnedTo = root.viewId; depth = root.stack.length }
 
     property string turnedTo: ""
     function turn() {
       if (root.turning || root.viewId === turnedTo) return
+      const searching = root.viewId === "__search" || turnedTo === "__search"
       turnedTo = root.viewId
       const newDepth = root.stack.length
       // Sideways only within one page (into or out of its sub-pages); a
       // different top-level page always moves vertically (Caelestia Pages).
       const samePage = root.pageId === lastPageId
       lastPageId = root.pageId
-      const horizontal = samePage && newDepth !== depth && root.viewId !== "__search"
+      const horizontal = samePage && newDepth !== depth
       swap.dirX = horizontal ? (newDepth > depth ? 1 : -1) * Tk.padding.extraExtraLarge * 2 : 0
       // Caelestia Pages: a new page rises from below when it is further
       // down the nav list, and drops from above when it is further up.
-      const idx = id => Model.pages.findIndex(p => p.id === id)
-      swap.dirY = horizontal ? 0 : Tk.padding.extraLarge * (idx(root.pageId) >= lastIdx ? 1 : -1)
-      lastIdx = idx(root.pageId)
+      const idx = Model.pages.findIndex(p => p.id === root.pageId)
+      swap.dirY = horizontal ? 0 : Tk.padding.extraLarge * (idx >= lastIdx ? 1 : -1)
+      lastIdx = idx
       depth = newDepth
       root.closeMenu()
       if (root.dialog) root.dialog.open = false
-      swap.restart()
+      // Typing or clearing the field can interrupt a page transition. Never
+      // leave results queued behind a fade or ignore input while it runs.
+      if (searching) {
+        swap.stop()
+        container.opacity = 1
+        container.x = container.y = 0
+        show()
+      } else swap.restart()
     }
 
     Connections {
       target: root
       function onViewIdChanged() { pagesArea.turn() }
-      function onViewChanged() { if (root.viewId === "__search" && !swap.running) pagesArea.shownView = root.view }
     }
     SequentialAnimation {
       id: swap

@@ -1320,7 +1320,11 @@ function chain(id) {
 
 // Where a page is, by name: ["Panels", "Taskbar", "Workspaces"].
 function crumbs(id) {
-  return chain(id).map(function(c) { return pageById(c).label })
+  return pageLabels(chain(id))
+}
+
+function pageLabels(ids) {
+  return ids.map(function(c) { return pageById(c).label })
 }
 
 // A page's sub-pages, in the order its nav rows list them, then the rest.
@@ -1334,37 +1338,33 @@ function childrenOf(id) {
   return out
 }
 
-// Every searchable row, under a header saying where it lives (its page's
-// crumbs and the section it is in: "Panels › Taskbar › Workspaces"), in the
-// order the pages are reached: each page, then the sub-pages it opens.
-function searchRows(query) {
-  var q = String(query || "").trim().toLowerCase()
-  if (!q) return []
+// Static for the lifetime of this module. Keep row and breadcrumb identities
+// stable so ScriptModel can retain the controls shared by successive queries.
+var searchIndex = null
+function buildSearchIndex() {
   var out = [], done = {}
   var visit = function(id) {
     if (done[id]) return
     done[id] = true
     var p = pageById(id)
     if (!p) return
-    var ids = chain(id), path = crumbs(id), section = "", shown = ""
+    var ids = chain(id), path = pageLabels(ids)
+    var section = "", header = null
     var scan = function(rows) {
       for (var i = 0; i < rows.length; i++) {
         var r = rows[i]
-        if (r.type === "section") { section = r.text; continue }
+        if (r.type === "section") { section = r.text; header = null; continue }
         if (r.type === "custom" && r.search) { scan(r.search); continue }
         if (r.type === "custom" || r.type === "nav") continue
-        var hay = (r.label + " " + (r.subtext || "") + " " + p.label).toLowerCase()
-        if (hay.indexOf(q) < 0) continue
-        var sec = section && section !== p.label ? section : ""
-        var head = path.concat(sec ? [sec] : []).join(" › ")
-        if (head !== shown) {
+        if (!header) {
+          var sec = section && section !== p.label ? section : ""
+          var head = path.concat(sec ? [sec] : []).join(" › ")
           // `trail`: each part and the pages to open for it (RowCrumb).
           var trail = path.map(function(label, n) { return { label: label, pages: ids.slice(0, n + 1) } })
           if (sec) trail.push({ label: sec, pages: ids, section: sec })
-          out.push({ type: "section", text: head, trail: trail })
-          shown = head
+          header = { type: "section", text: head, trail: trail }
         }
-        out.push(r)
+        out.push({ row: r, header: header, text: (r.label + " " + (r.subtext || "") + " " + p.label).toLowerCase() })
       }
     }
     scan(p.rows)
@@ -1373,5 +1373,25 @@ function searchRows(query) {
   }
   for (var t = 0; t < pages.length; t++) visit(pages[t].id)
   for (var id in subpages) visit(id)
+  return out
+}
+
+// Only the matching rows depend on the query and live visibility settings.
+// Without a config reader the caller gets all matches, including hidden ones.
+function searchRows(query, get) {
+  var q = String(query || "").trim().toLowerCase()
+  if (!q) return []
+  if (!searchIndex) searchIndex = buildSearchIndex()
+  var out = [], shown = null
+  for (var i = 0; i < searchIndex.length; i++) {
+    var entry = searchIndex[i]
+    if (entry.text.indexOf(q) < 0) continue
+    if (get && entry.row.hide && !whenHolds(entry.row.when, get)) continue
+    if (!shown || entry.header.text !== shown.text) {
+      shown = entry.header
+      out.push(shown)
+    }
+    out.push(entry.row)
+  }
   return out
 }
