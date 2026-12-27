@@ -2,6 +2,11 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.79.2 - 2026-12-27
+
+### Fixed
+- **OSD**: the OSD handover applies on current Omarchy dev (r9789) again, instead of being refused and leaving Omarchy's own OSD in place
+
 ## 0.79.1 - 2026-12-27
 
 ### Fixed

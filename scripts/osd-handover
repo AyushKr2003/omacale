@@ -79,6 +79,8 @@ VERIFIED_AGAINST = {
     "7ae5b2a17a3da502fb51d09a6113e77efbf3216d61d722969d9dd81367afb676",
     # Omarchy dev, 4.6.0.r9538 (88171d0): show() takes the audio sink, no Io import
     "3c0cc66ff351812626a61b654cde6f55b9df940727e507819cbb7b6aff83fac6",
+    # Omarchy dev, 4.6.0.r9789 (591cea1): show() without rawProgressText
+    "5788f340e70682e053d4dc90842db4cbc9d0429d6479682d7e3337e5482ebe75",
 }
 
 HOME = os.path.expanduser("~")
@@ -94,11 +96,12 @@ IMPORT_ANCHOR = "import Quickshell.Wayland\n"
 # show() and the line that builds its state, which the gate goes after. The
 # call's tail is matched loosely: dev Omarchy (r7024) passes the number
 # formatter for its translations, 4.0.x does not. So are extra parameters and
-# the locals they feed (r9538: `audioSink`, `var port`).
+# the locals they feed (r9538: `audioSink`, `var port`). r9789 dropped
+# `rawProgressText`.
 SHOW_ANCHOR = re.compile(
-    r"  function show\(iconName, rawMessage, rawValue, rawMax, rawProgressText, rawDuration\b[^\n)]*\) \{\n"
+    r"  function show\(iconName, rawMessage, rawValue, rawMax, (?:rawProgressText, )?rawDuration\b[^\n)]*\) \{\n"
     r"(?:    var (?!next\b)[^\n]*\n)*"
-    r"    var next = OsdModel\.stateForShow\(iconName, rawMessage, rawValue, rawMax, rawProgressText, rawDuration\b[^\n]*\n"
+    r"    var next = OsdModel\.stateForShow\(iconName, rawMessage, rawValue, rawMax, (?:rawProgressText, )?rawDuration\b[^\n]*\n"
 )
 IPC_ANCHOR = '    function ping(): string { return "ok" }'
 CLOSE_ANCHOR = "  function close() { opened = false }\n"
