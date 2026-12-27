@@ -43,8 +43,11 @@ Item {
   readonly property string moduleName: host.entryId(entry)
   readonly property var moduleSettings: host.entrySettings(entry)
 
-  // Re-evaluate when the registry mutates. Touch revision for reactivity.
+  // Resolve only after registration. A populated registry otherwise starts
+  // the widget during construction and again when the slot completes.
+  property bool registered: false
   readonly property var registryComponent: {
+    if (!registered) return null
     var reg = host.barWidgetRegistry
     if (!reg || !reg.widgets) return null
     void(reg.revision)
@@ -797,8 +800,7 @@ Item {
 
   Component.onCompleted: {
     host.registerPluginSlot(root)
-    createdFrom = registryComponent
-    createItem()
+    registered = true
   }
   Component.onDestruction: {
     if (host) host.unregisterPluginSlot(root)
