@@ -21,7 +21,7 @@ ColumnLayout {
   readonly property int perRow: 4
 
   spacing: Tk.spacing.small
-  Component.onCompleted: Wallpapers.reload()
+  Component.onCompleted: Wallpapers.reload(themes ? "themes" : "wallpapers")
 
   ButtonRow {
     Layout.alignment: Qt.AlignHCenter
