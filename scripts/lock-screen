@@ -32,7 +32,9 @@ failing and suspend-then-lock suspending unlocked. So any other `Service.qml`
 is refused, and the watchdog then gives the lock back to Omarchy rather than
 keep running a clone of the old one.
 
-  lock-screen install    clone (if needed) + refresh; the shell picks the
+  lock-screen install    clone (if needed) + refresh. Exit 75 means the
+                         plugin state prevents handover. Leave any clone
+                         in place and retry once resolved. The shell picks the
                          clone up live, so --restart is only for installers.
                          --heal: if the lock service isn't running (a clone
                          that failed to load) and this repaired it, restart
@@ -83,6 +85,9 @@ VERIFIED_SERVICES = {
     # Omarchy dev, 4.6.0.r9538 (88171d0): fingerprint scan / reject feedback,
     # blanks only once input is idle, wallpaper cache shared with the desktop
     "d9e2dc6362713fa54935a120fb35b5a166958112ed5407539c0340bba5975128",
+    # Omarchy 4.6.2 and 4.6.3 (stable), same service and stock view.
+    # Isolated Wayland lock/unlock with wrapper v8 and simulated PAM success.
+    "2b17d5bd3dc248d1a52c9477a529142ac6833227b942f8d215e83e9d0d3c53ce",
 }
 
 HOME = os.path.expanduser("~")
@@ -98,9 +103,9 @@ TEMPLATE = os.path.join(PLUGIN_DIR, "assets", "lock", "LockView.qml")
 SETTINGS = os.path.join(HOME, ".config", "omacale", "settings.json")
 
 
-def fail(msg):
+def fail(msg, code=1):
     print(f"lock-screen: {msg}", file=sys.stderr)
-    sys.exit(1)
+    sys.exit(code)
 
 
 def run(cmd, **kwargs):
@@ -148,23 +153,41 @@ def clone_dir():
     return next((path for path in lock_clones() if ours(path)), None)
 
 
-def foreign_clone():
-    """The id of someone else's lock plugin, if one is enabled."""
-    for path in lock_clones():
-        if not ours(path) and plugin_enabled(os.path.basename(path)):
-            return os.path.basename(path)
-    return None
-
-
-def plugin_enabled(plugin_id):
-    proc = run(["omarchy-shell", "shell", "listPlugins"])
+def plugin_states():
+    """One shell snapshot. A missing or malformed answer is not 'disabled'."""
     try:
-        for row in json.loads(proc.stdout):
-            if row.get("id") == plugin_id:
-                return bool(row.get("enabled"))
+        rows = json.loads(handover.ipc("shell", "listPlugins") or "[]")
     except ValueError:
-        pass
-    return False
+        return {}
+    if not isinstance(rows, list):
+        return {}
+    return {
+        row["id"]: row["enabled"] for row in rows
+        if isinstance(row, dict) and isinstance(row.get("id"), str)
+        and isinstance(row.get("enabled"), bool)
+    }
+
+
+def lock_conflict(target, states):
+    """Only take over when every other lock clone is known to be disabled."""
+    for path in lock_clones():
+        if ours(path):
+            continue
+        plugin_id = os.path.basename(path)
+        enabled = states.get(plugin_id)
+        if enabled is None:
+            return f"Could not confirm whether {plugin_id} is disabled. Check Omarchy's plugin list and retry."
+        if enabled:
+            return f"{plugin_id} already replaces Omarchy's lock screen. Disable it before installing Omacale's lock screen."
+
+    # Omarchy only records a cloneSourceRestores entry when enabling the
+    # clone disables its source. Otherwise removal can leave no locker.
+    if not target or not states.get(os.path.basename(target)):
+        if SOURCE_ID not in states:
+            return "Could not check Omarchy's lock plugin. Check the shell is running and retry."
+        if not states[SOURCE_ID]:
+            return "Enable omarchy.lock first so Omarchy can restore it when the handover is removed."
+    return ""
 
 
 def view_state(target):
@@ -311,14 +334,14 @@ def install(restart=False, heal=False):
     with open(TEMPLATE) as f:
         template_qml = f.read()
 
-    other = foreign_clone()
-    if other:
-        fail(f"{other} already replaces Omarchy's lock screen; disable it first")
+    target = clone_dir()
+    conflict = lock_conflict(target, plugin_states())
+    if conflict:
+        fail(conflict, os.EX_TEMPFAIL)
 
     check_verified()
     check_contract(service_qml, template_qml, stock_view_qml)
 
-    target = clone_dir()
     if target is None:
         # Placed already patched: `omarchy plugin clone` enables its copy at
         # once, and the shell keeps that stock compilation until it restarts
@@ -344,7 +367,12 @@ def install(restart=False, heal=False):
         print(f"  synced {rel}")
 
     plugin_id = os.path.basename(target)
-    if not plugin_enabled(plugin_id):
+    states = plugin_states()
+    if not states.get(plugin_id):
+        # A reload while syncing the files can change the plugin list.
+        conflict = lock_conflict(target, states)
+        if conflict:
+            fail(conflict, os.EX_TEMPFAIL)
         proc = run(["omarchy-plugin-enable", plugin_id])
         if proc.returncode != 0:
             fail(proc.stderr.strip() or f"could not enable {plugin_id}")
@@ -541,13 +569,15 @@ def omacale_enabled():
 
 def status():
     target = clone_dir()
+    states = plugin_states()
     if target is None:
         print("clone:     none")
         print("view:      omarchy")
         print("stale:     no")
     else:
         plugin_id = os.path.basename(target)
-        print(f"clone:     {plugin_id} ({'enabled' if plugin_enabled(plugin_id) else 'disabled'})")
+        state = {True: "enabled", False: "disabled"}.get(states.get(plugin_id), "unknown")
+        print(f"clone:     {plugin_id} ({state})")
         print(f"view:      {view_state(target)}")
         stale = stale_files(target)
         print(f"stale:     {'yes' if stale else 'no'}")
@@ -558,7 +588,11 @@ def status():
     # would quietly fall back to the stock view; LockService compares the two
     # and re-installs when they differ.
     print(f"expects:   omacale v{MARKER.rsplit('v', 1)[1]}")
-    print(f"verified:  {'yes' if service_sha() in VERIFIED_SERVICES else 'no'} ({service_sha()[:12]})")
+    digest = service_sha()
+    print(f"verified:  {'yes' if digest in VERIFIED_SERVICES else 'no'} ({digest[:12]})")
+    conflict = lock_conflict(target, states)
+    if conflict:
+        print(f"conflict:  {conflict}")
     print(f"setting:   {'on' if omacale_enabled() else 'off'}")
     return 0
 
@@ -624,7 +658,7 @@ def watchdog():
 def watchdog_checked():
     target = clone_dir()
     # With another lock plugin enabled, the lock is not ours to sync or judge.
-    if target is None or foreign_clone():
+    if target is None or lock_conflict(target, plugin_states()):
         print("action:    none")
         return 0
 
@@ -639,7 +673,11 @@ def watchdog_checked():
             try:
                 install(heal=True)
                 action = "synced"
-            except SystemExit:
+            except SystemExit as exc:
+                # The shell's plugin list may have changed since our check.
+                if exc.code == os.EX_TEMPFAIL:
+                    print("action:    none")
+                    return 0
                 # Refused: an unverified service or a contract that no longer
                 # fits (the reason is on stderr). Keeping the old clone would
                 # freeze the lock at an old Omarchy and stop its fixes from

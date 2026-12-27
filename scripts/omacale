@@ -615,6 +615,9 @@ cmd_install() {
     if lock_script install >/dev/null; then
       ok "lock screen handed over to Omacale (clone re-synced)"
       lock_clone=true; set_lock_setting true
+    elif (( $? == 75 )); then
+      lock_clone=true
+      warn "lock screen: could not safely take over. Leaving the existing clone in place."
     else
       warn "the lock handover isn't verified for (or no longer fits) this Omarchy; giving the lock screen back to Omarchy"
       lock_script remove >/dev/null || warn "could not give it back; run: $dest_plugin/scripts/lock-screen remove"
@@ -775,6 +778,8 @@ cmd_upgrade() {
     if [[ "$(jq -r '.installedLockClone // false' "$state_file")" == true ]]; then
       if lock_script install >/dev/null; then
         set_lock_setting true; ok "lock screen: clone rebuilt"
+      elif (( $? == 75 )); then
+        warn "lock screen: could not safely take over. Leaving the existing clone in place."
       else
         warn "lock screen: the handover no longer fits this Omarchy; giving it back to Omarchy"
         lock_script remove >/dev/null || warn "could not give it back; run: $dest_plugin/scripts/lock-screen remove"
