@@ -64,8 +64,12 @@ QtObject {
     // the newer arguments every row came back with no id and drew blank.
     // `hasDisabled` picks the signature the installed engine has; without it
     // nothing is ever disabled, as in that Omarchy's own menu.
+    // `matchTakesItems` likewise: since Omarchy e0ed33be2 (after 4.6.0-rc1)
+    // matchesQuery searches by path and takes `items` first; called the old
+    // way it matched nothing, so typing after ":" emptied the list.
     const src = 'import QtQuick\nimport "MenuModel.js" as M\nQtObject {\n'
       + '  readonly property bool hasDisabled: typeof M.isDisabled === "function"\n'
+      + '  readonly property bool matchTakesItems: M.matchesQuery.length >= 5\n'
       + '  readonly property bool hasSnapshotTitleParts: typeof M.snapshotTitleParts === "function"\n'
       + '  function parse(raw) { return M.parseMenuJsonc(raw) }\n'
       + '  function merge(a, b) { return M.mergeMenuSources(a, b) }\n'
@@ -74,7 +78,7 @@ QtObject {
       + '  function guardScript(i) { return M.guardScript(i) }\n'
       + '  function isVisible(i, o, w, e) { return M.isVisible(i, o, w, e) }\n'
       + '  function isDisabled(d, e) { return hasDisabled ? M.isDisabled(d, e) : false }\n'
-      + '  function matchesQuery(e, q, v) { return M.matchesQuery(e, q, v) }\n'
+      + '  function matchesQuery(i, e, q, v, a) { return matchTakesItems ? M.matchesQuery(i, e, q, v, a) : M.matchesQuery(e, q, v, a) }\n'
       + '  function searchScore(i, e, q) { return M.searchScore(i, e, q) }\n'
       + '  function displayRow(i, o, c, d, e, det, s) { return hasDisabled ? M.displayRow(i, o, c, d, e, det, s) : M.displayRow(i, o, c, e, det, s) }\n'
       + '  function pathFor(i, id) { return M.pathFor(i, id) }\n'
@@ -135,7 +139,7 @@ QtObject {
         const entry = item(itemOrder[i])
         if (!entry || entry.id === "root") continue
         if (!engine.isDescendantOf(items, entry.id, active)) continue
-        if (!engine.matchesQuery(entry, q, visible(entry) && !disabled(entry))) continue
+        if (!engine.matchesQuery(items, entry, q, visible(entry) && !disabled(entry), active)) continue
         const row = engine.displayRow(items, itemOrder, checkedResults, disabledResults, entry,
                                       engine.parentPathFor(items, entry.id), engine.searchScore(items, entry, q))
         if (entry.parent === active) here.push(row)

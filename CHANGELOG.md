@@ -2,6 +2,11 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.81.2 - 2026-12-28
+
+### Fixed
+- **launcher**: typing after `:` finds menu entries again on current Omarchy dev, by their path too (`:install steam`)
+
 ## 0.81.1 - 2026-12-28
 
 ### Fixed
