@@ -55,8 +55,9 @@ for name in FILES:
     if dest.suffix == ".qml":
         singleton = "singleton " if dest.stem in ("Tk", "TaskbarApps") else ""
         module.append(f"{singleton}{dest.stem} 1.0 {name}")
-for name in ("Config", "Colours", "Sys", "AppService", "IconFiles", "Morph", "Toaster"):
+for name in ("Config", "Colours", "Sys", "AppService", "IconFiles", "Morph", "Toaster", "Preset"):
     module.append(f"singleton {name} 1.0 {name}.qml")
+module.append("SnowCap 1.0 SnowCap.qml")
 write("qmldir", "\n".join(module) + "\n")
 
 # QObject properties have the same change notifications as Config's adapter;
@@ -132,6 +133,9 @@ QtObject {
   property var curveOut: curveIn
 }
 """)
+# Winter is off by default: BarContent only has to compile with it.
+write("Preset.qml", "pragma Singleton\nimport QtQuick\nQtObject { property bool barSnow: false }\n")
+write("SnowCap.qml", "import QtQuick\nItem { property real radius: 0; property bool vertical: true; property string seed: \"\" }\n")
 write("Toaster.qml", """pragma Singleton
 import QtQuick
 QtObject {

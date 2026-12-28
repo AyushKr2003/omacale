@@ -197,6 +197,8 @@ ColumnLayout {
     Layout.topMargin: -topMargin
     topMargin: Tk.padding.large
     bottomMargin: Tk.padding.extraLarge
+    // As the page's: NavCursor keeps its stop clear of this band.
+    fadeSize: root.settings && root.settings.dialog ? 1 : height * fadeAmount
     spacing: Tk.spacing.extraSmall / 2
     cacheBuffer: Tk.px(160)
     currentIndex: -1

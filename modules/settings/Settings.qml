@@ -69,7 +69,13 @@ Item {
   // setting, not on its header nor in the page list beside it.
   function toResults() {
     root.forceActiveFocus()
-    if (navCursor && viewId === "__search") Qt.callLater(pageView.focusFirstResult)
+    if (!navCursor) return
+    if (viewId === "__search") { Qt.callLater(pageView.focusFirstResult); return }
+    // Nothing searched: onto the open page in the list below. start() would
+    // land on the field just left, the topmost stop.
+    if (navCursor.cursor) return
+    const ts = navCursor.stops().filter(t => navCursor.under(t, [navFlick]))
+    if (ts.length) navCursor.setCursor(ts.find(t => t.parent.current) || ts[0])
   }
 
   // Which screen the settings are for ("" is all of them, MonitorTarget).

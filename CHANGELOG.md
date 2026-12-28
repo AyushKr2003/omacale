@@ -2,6 +2,14 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.81.1 - 2026-12-28
+
+### Fixed
+- **settings**: searching no longer freezes on short words, and results follow every keystroke (#55, by @whogotpwned, #56)
+- **settings**: the search field has the keyboard as soon as Settings opens, in the drawer and the window; `↓` or `Enter` moves on to the results, or to the page list when nothing is typed (by @whogotpwned, #56)
+- **launcher**: wallpapers, themes and the calculator are looked up only when you open them (by @whogotpwned, #56)
+- **bar**: a plugin's widget is created once at startup instead of twice (by @whogotpwned, #56)
+
 ## 0.81.0 - 2026-12-27
 
 ### Added
