@@ -219,11 +219,14 @@ QtObject {
       const y = t.mapToItem(p.contentItem, 0, 0).y
       // Clear of a fading view's edge band, so the stop is never under it.
       const pad = Math.max(Tk.padding.medium, p.fadeSize || 0)
-      const top = -(p.topMargin || 0)
+      // ListView's origin moves as variable-height rows are inserted or
+      // removed above the viewport. Its content coordinates move with it.
+      const origin = p.originY || 0
+      const top = origin - (p.topMargin || 0)
       let to = p.contentY
       if (y - pad < to) to = y - pad
       else if (y + t.height + pad > to + p.height) to = y + t.height + pad - p.height
-      p.contentY = Math.max(top, Math.min(p.contentHeight + (p.bottomMargin || 0) - p.height, to))
+      p.contentY = Math.max(top, Math.min(origin + p.contentHeight + (p.bottomMargin || 0) - p.height, to))
       return
     }
   }

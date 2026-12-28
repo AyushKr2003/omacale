@@ -1,5 +1,7 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import "../.."
 import "SettingsModel.js" as Model
 
@@ -11,13 +13,15 @@ ColumnLayout {
   property var settings
   property bool isSub: false
   readonly property var rows: page ? page.rows : []
+  readonly property bool searching: page?.id === "__search"
   spacing: Tk.spacing.extraLargeIncreased
   // A new page starts at its top; the old position would leave a short
   // sub-page opened from the bottom of a long one scrolled out of view.
   // What a dialog opens over (common/DialogRowButton.qml).
-  readonly property alias flick: flick
+  readonly property Item viewport: searching ? results : flick
   onPageChanged: {
     revealed = null
+    if (page && page.id === "__search") return
     flick.contentY = -flick.topMargin
     if (settings && (settings.revealSection || settings.revealKeys)) Qt.callLater(reveal)
   }
@@ -75,6 +79,19 @@ ColumnLayout {
     return out
   }
 
+  function focusFirstResult() {
+    const nav = settings.navCursor
+    if (!nav || !searching) return
+    // Enter can arrive before the first frame has sized the list.
+    ensurePolished()
+    results.resetPosition()
+    results.forceLayout()
+    const stops = stopsIn(results.contentItem, []).filter(t => !t.navCrumb)
+    if (!stops.length) return
+    nav.clear()
+    nav.setCursor(nav.readingOrder(stops)[0])
+  }
+
   // The cards that join the rows beside them into one rounded group.
   readonly property var joined: ["seeds", "colourTune", "logoPicker", "shapePicker", "launcherUsage", "screenSelect", "liquidPreset", "motionStyle", "asset", "arrange", "dashboardTabs", "quickToggleList", "widgetList"]
   function groupable(r) { return !!r && r.type !== "section" && (r.type !== "custom" || joined.indexOf(r.comp) >= 0) }
@@ -91,15 +108,14 @@ ColumnLayout {
   function isLast(i) { return !groupable(beside(i, 1)) }
   function holds(r) { return Model.whenHolds(r.when, k => Config.get(k)) }
   function shows(r) { return !r.hide || holds(r) }
-  // A header with every row under it left out (`hide`) is left out too: in
-  // search results, a header names the place of rows that matched but are
-  // hidden while their feature is off.
+  // Don't leave an empty section when its feature is off.
   function headerShows(i) {
     for (let j = i + 1; j < rows.length && rows[j].type !== "section"; j++) if (shows(rows[j])) return true
     return false
   }
   // The first header shown drops its top gap, even with hidden ones above it.
   function firstShown(i) {
+    if (searching) return i === 0
     for (let j = 0; j < i; j++) if (rows[j].type !== "section" && shows(rows[j])) return false
     return true
   }
@@ -145,6 +161,7 @@ ColumnLayout {
 
   FadeFlickable {
     id: flick
+    visible: !root.searching
     Layout.fillWidth: true
     Layout.fillHeight: true
     Layout.topMargin: -topMargin
@@ -162,43 +179,72 @@ ColumnLayout {
 
       Repeater {
         id: rep
-        model: root.rows
-        Loader {
-          required property var modelData
-          required property int index
-          readonly property bool live: root.holds(modelData)
-          Layout.fillWidth: true
-          // `hide: true` leaves the row out while its `when` doesn't hold.
-          visible: (live || !modelData.hide) && (modelData.type !== "section" || root.headerShows(index))
-          enabled: live
-          opacity: live ? 1 : 0.38
-          Behavior on opacity { Anim { type: "effects" } }
-          Component.onCompleted: {
-            const f = modelData.trail ? "rows/RowCrumb.qml" : root.files[modelData.type === "custom" ? modelData.comp : modelData.type]
-            // Only a page's first header drops its top gap (Caelestia pages
-            // set `first` on that one alone); a header after a card keeps it.
-            if (f) setSource(Qt.resolvedUrl(f), { row: modelData, settings: root.settings, first: modelData.type === "section" ? root.firstShown(index) : root.isFirst(index), last: root.isLast(index) })
-          }
-          onLoaded: {
-            if (modelData.type === "section") item.first = Qt.binding(() => root.firstShown(index))
-            else {
-              item.first = Qt.binding(() => root.isFirst(index))
-              item.last = Qt.binding(() => root.isLast(index))
-            }
-          }
-        }
+        model: root.page && root.page.id !== "__search" ? root.page.rows : null
+        SettingRow { Layout.fillWidth: true }
       }
+    }
+  }
 
-      // Empty search state
-      ColumnLayout {
-        visible: root.page && root.page.id === "__search" && root.rows.length === 0
-        Layout.alignment: Qt.AlignHCenter
-        Layout.topMargin: Tk.spacing.extraLargeIncreased
-        spacing: Tk.spacing.small
-        MIcon { Layout.alignment: Qt.AlignHCenter; text: "manage_search"; size: Tk.iconSize.extraLarge * 1.3; color: Colours.m3onSurfaceVariant }
-        MText { Layout.alignment: Qt.AlignHCenter; text: "No matching settings"; font.pointSize: Tk.body.large; weight: Font.Medium; color: Colours.m3onSurfaceVariant }
-        MText { Layout.alignment: Qt.AlignHCenter; text: "Try another word, like “blur” or “clock”"; color: Colours.m3outline }
+  // A single letter can match hundreds of settings. Only instantiate controls
+  // near the viewport. Keep normal pages intact for dialogs and section jumps.
+  FadeListView {
+    id: results
+    visible: root.searching
+    Layout.fillWidth: true
+    Layout.maximumWidth: Tk.sizes.nexusMaxContentWidth
+    Layout.alignment: Qt.AlignHCenter
+    Layout.fillHeight: true
+    Layout.topMargin: -topMargin
+    topMargin: Tk.padding.large
+    bottomMargin: Tk.padding.extraLarge
+    spacing: Tk.spacing.extraSmall / 2
+    cacheBuffer: Tk.px(160)
+    currentIndex: -1
+    model: ScriptModel {
+      comparisonMode: ObjectComparison.Identity
+      values: root.page && root.page.id === "__search" ? root.page.rows : []
+    }
+    delegate: SettingRow { width: results.width }
+    function resetPosition() {
+      cancelFlick()
+      positionViewAtBeginning()
+      contentY = originY - topMargin
+    }
+    Connections {
+      target: root.settings
+      function onSearchChanged() {
+        if (root.settings.search) Qt.callLater(results.resetPosition)
       }
+    }
+    ColumnLayout {
+      parent: results
+      visible: results.count === 0
+      anchors.horizontalCenter: parent.horizontalCenter
+      y: Tk.spacing.extraLargeIncreased
+      spacing: Tk.spacing.small
+      MIcon { Layout.alignment: Qt.AlignHCenter; text: "manage_search"; size: Tk.iconSize.extraLarge * 1.3; color: Colours.m3onSurfaceVariant }
+      MText { Layout.alignment: Qt.AlignHCenter; text: "No matching settings"; font.pointSize: Tk.body.large; weight: Font.Medium; color: Colours.m3onSurfaceVariant }
+      MText { Layout.alignment: Qt.AlignHCenter; text: "Try another word, like “blur” or “clock”"; color: Colours.m3outline }
+    }
+  }
+
+  component SettingRow: Loader {
+    required property var modelData
+    required property int index
+    readonly property bool live: root.holds(modelData)
+    readonly property bool section: modelData.type === "section"
+    active: (live || !modelData.hide) && (!section || root.searching || root.headerShows(index))
+    visible: active
+    enabled: live
+    opacity: live ? 1 : 0.38
+    Behavior on opacity { Anim { type: "effects" } }
+    Component.onCompleted: {
+      const f = modelData.trail ? "rows/RowCrumb.qml" : root.files[modelData.type === "custom" ? modelData.comp : modelData.type]
+      if (f) setSource(Qt.resolvedUrl(f), {
+        row: modelData, settings: root.settings,
+        first: Qt.binding(() => section ? root.firstShown(index) : root.isFirst(index)),
+        last: Qt.binding(() => root.isLast(index))
+      })
     }
   }
 }

@@ -73,7 +73,7 @@ PathView {
     if (pair) offset = 0
     else positionViewAtIndex(currentIndex, PathView.Center)
   })
-  Component.onCompleted: { Wallpapers.reload(); recentre() }
+  Component.onCompleted: recentre()
   Component.onDestruction: Wallpapers.stopPreview()
 
   onThemesChanged: if (themes) Wallpapers.stopPreview()

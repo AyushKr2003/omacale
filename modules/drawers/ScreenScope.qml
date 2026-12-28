@@ -2123,9 +2123,10 @@ Scope {
         Loader {
           id: nexusLoader
           focus: scope.settings
-          // Unsized, so the drawer keeps its own size; centred on its rect.
-          x: Math.round(win.nx + (win.nw - width) / 2) - nClip.x
-          y: Math.round(win.ny + (win.nh - height) / 2) - nClip.y
+          // Use the same dimensions as the frame. Reading the Loader's own
+          // size while it installs the drawer can re-enter its x binding.
+          x: Math.round(win.nx + (win.nw - win.nfw) / 2) - nClip.x
+          y: Math.round(win.ny + (win.nh - win.nfh) / 2) - nClip.y
           active: scope.settings || win.nVis
           sourceComponent: Settings {
             width: implicitWidth

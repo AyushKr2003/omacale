@@ -236,4 +236,20 @@ QtObject {
     readonly property int defaultEffects: 200 * tk.animScale
     readonly property int slowEffects: 300 * tk.animScale
   }
+  // Share one lookup across all Anim instances. A change to animScale
+  // refreshes the table once, including for controls already on screen.
+  readonly property var animations: ({
+    fastSpatial: [durations.fastSpatial, curves.fastSpatial],
+    spatial: [durations.defaultSpatial, curves.defaultSpatial],
+    slowSpatial: [durations.slowSpatial, curves.slowSpatial],
+    fastEffects: [durations.fastEffects, curves.fastEffects],
+    effects: [durations.defaultEffects, curves.defaultEffects],
+    slowEffects: [durations.slowEffects, curves.slowEffects],
+    standardSmall: [durations.small, curves.standard],
+    standard: [durations.normal, curves.standard],
+    standardLarge: [durations.large, curves.standard],
+    standardExtraLarge: [durations.extraLarge, curves.standard],
+    emphasized: [durations.normal, curves.emphasized],
+    emphasizedLarge: [durations.large, curves.emphasized]
+  })
 }

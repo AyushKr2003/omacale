@@ -164,7 +164,7 @@ To remove it, run `./uninstall.sh`, which restores your previous bar. Don't use 
 | Audio | `m` mute; `←` / `→` volume |
 | Dashboard | `1..4` tab; `n` / `p` track |
 | Sidebar | `d` do not disturb, `Shift + X` clear all |
-| Settings | `/` search, `Backspace` back |
+| Settings | Type to search on open, `Enter` / `↓` move to results, `/` return to search, `Backspace` go back when the field is empty |
 | Launcher `:` | `Enter` / `→` open, `Backspace` / `←` back |
 | Launcher `>clipboard` | `Enter` paste, `Shift + Enter` copy, `Alt + Enter` open, `Delete` remove, `Shift + Delete` clear, `Tab` / `Alt + 1..4` filter |
 

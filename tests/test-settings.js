@@ -37,6 +37,32 @@ test("search finds the moved rows on their new pages", () => {
   assert.deepStrictEqual(found("brightness step"), [["Display › Brightness › Scrolling on the bar", "Brightness step"]])
   assert.deepStrictEqual(found("cursor size").map(x => x[0].split(" › ").slice(0, 2).join(" › ")), ["Display › Text and cursor"])
 })
+test("refining a search keeps the matching controls and their breadcrumbs", () => {
+  const broad = M.searchRows("w"), narrow = M.searchRows("  WS  ")
+  assert.ok(narrow.length > 1)
+  let pos = -1
+  for (const row of narrow) {
+    const next = broad.indexOf(row, pos + 1)
+    assert.ok(next > pos, row.text || row.label)
+    pos = next
+  }
+  assert.deepStrictEqual(narrow, M.searchRows("ws"))
+  assert.strictEqual(M.searchRows("  ").length, 0)
+})
+test("search rechecks visibility, drops empty headers and keeps disabled rows", () => {
+  let islands = false
+  const get = key => key === "appearance.islands" ? islands : false
+  const gap = () => M.searchRows("island edge gap", get)
+  assert.strictEqual(gap().length, 0)
+  islands = true
+  const rows = gap()
+  assert.strictEqual(rows.length, 2)
+  assert.strictEqual(rows[0].type, "section")
+  assert.strictEqual(rows[1].key, "appearance.islandGap")
+  islands = false
+  assert.strictEqual(gap().length, 0)
+  assert.ok(M.searchRows("base transparency level", get).some(r => r.key === "appearance.transparency.base"))
+})
 test("search results sit under their full path", () => {
   assert.deepStrictEqual(found("active trail"), [["Panels › Taskbar › Workspaces", "Active trail"]])
   assert.deepStrictEqual(found("animation duration"), [["Shell Tokens › Motion › Timing", "Animation duration"]])

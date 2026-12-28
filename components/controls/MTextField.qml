@@ -15,7 +15,8 @@ TextInput {
   font.family: Tk.sans
   font.pointSize: Tk.body.small
   font.weight: weight
-  property int opsz: Tk.body.small
+  // Keep the optical size in sync from one place, as in MText.
+  property int opsz: 12
   onFontChanged: () => { const s = Math.max(1, Math.floor(root.font.pointSize)); if (s !== root.opsz) root.opsz = s }
   font.variableAxes: ({ "ROND": 25, "wght": weight, "opsz": opsz })
   renderType: echoMode === TextInput.Password ? Text.QtRendering : Text.NativeRendering

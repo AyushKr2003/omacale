@@ -15,10 +15,12 @@ ColumnLayout {
   property var row
   // aether (an optional theme generator) is offered only when installed.
   property bool hasAether: false
-  // The current wallpaper, for "From wallpaper" (Wallpapers lists it on demand).
-  Component.onCompleted: Wallpapers.reload()
+  // holdCurrent already reads the image path. Only videos need the picker
+  // thumbnail cache, and only the Colours page offers "From wallpaper".
+  readonly property string videoPath: Wallpapers.isVideo(Wallpapers.currentWall) ? Wallpapers.currentWall : ""
+  onVideoPathChanged: if (videoPath && !Wallpapers.currentThumb) Wallpapers.reload("wallpapers")
   Process {
-    running: true
+    running: root.mini
     command: ["sh", "-c", "command -v aether"]
     onExited: code => root.hasAether = code === 0
   }
@@ -61,7 +63,7 @@ ColumnLayout {
       // A video has no image of its own: its thumbnail, else the link.
       Image {
         anchors.fill: parent
-        source: Wallpapers.currentWall && !Wallpapers.isVideo(Wallpapers.currentWall) ? Wallpapers.url(Wallpapers.currentWall)
+        source: Wallpapers.currentWall && !root.videoPath ? Wallpapers.url(Wallpapers.currentWall)
           : Wallpapers.currentThumb ? Wallpapers.url(Wallpapers.currentThumb)
           : "file://" + Quickshell.env("HOME") + "/.local/state/omarchy/current/background"
         fillMode: Image.PreserveAspectCrop
@@ -233,7 +235,7 @@ ColumnLayout {
     // the apps, borders, GTK and the shell all change together. Light or dark
     // as the shell is now.
     Action {
-      visible: root.hasAether && Wallpapers.currentWall !== "" && !Wallpapers.isVideo(Wallpapers.currentWall)
+      visible: root.hasAether && Wallpapers.currentWall !== "" && !root.videoPath
       icon: "auto_awesome"
       text: "From wallpaper"
       onClicked: Quickshell.execDetached(["aether", "--generate", Wallpapers.currentWall].concat(Colours.light ? ["--light-mode"] : []))

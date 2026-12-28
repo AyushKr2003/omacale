@@ -43,6 +43,10 @@ Item {
   readonly property bool menuMode: mode === "menu"
   readonly property bool calcMode: mode === "calc"
   readonly property bool clipMode: mode === "clipboard"
+  // One scan per picker opening, including when a closing drawer reopens
+  // before the carousel is destroyed. Ordinary app searches need neither list.
+  readonly property string pickerMode: active && (mode === "wallpapers" || mode === "themes") ? mode : ""
+  onPickerModeChanged: if (pickerMode) Wallpapers.reload(pickerMode)
   // The modes that draw into the results list, as opposed to the carousel.
   readonly property bool listMode: animState === "apps" || animState === "menu" || animState === "calc" || animState === "clipboard"
   readonly property bool clipShown: animState === "clipboard"
@@ -112,7 +116,7 @@ Item {
   // offered when qalc is installed.
   property bool hasQalc: false
   Process {
-    running: true
+    id: qalcProbe
     command: ["bash", "-c", "command -v qalc"]
     onExited: code => root.hasQalc = code === 0
   }
@@ -218,6 +222,7 @@ Item {
   }
 
   onModeChanged: {
+    if (mode === "calc") qalcProbe.running = true
     if (mode === "menu") { menuReset(); MenuService.open("root") }
     if (mode === "wallpapers") { wallTabChosen = false; syncWallTab() }
     clipConfirm = false
@@ -249,6 +254,7 @@ Item {
   Connections { target: AppUsage; function onReadyChanged() { root.readUsage() } }
 
   readonly property var results: {
+    if (mode === "wallpapers" || mode === "themes") return []
     if (menuMode) return MenuService.rows(menuPath, menuQuery)
     if (calcMode) return [calcRow]
     if (clipMode) return clipFilter === "all" ? ClipboardService.rows(query) : clipRows()
@@ -334,9 +340,17 @@ Item {
     }
   }
 
-  // Wallpapers.reload(): a reopened carousel keeps its old list otherwise,
-  // since it is not recreated when the search text is unchanged.
-  function opened() { readUsage(); menuReset(); clipConfirm = false; clipFilter = "all"; wallTabChosen = false; search.text = pendingText; pendingText = ""; list.currentIndex = 0; Qt.callLater(() => search.forceActiveFocus()); Wallpapers.reload() }
+  function opened() {
+    readUsage()
+    menuReset()
+    clipConfirm = false
+    clipFilter = "all"
+    wallTabChosen = false
+    search.text = pendingText
+    pendingText = ""
+    list.currentIndex = 0
+    Qt.callLater(() => search.forceActiveFocus())
+  }
   onActiveChanged: {
     if (active) opened()
     else Wallpapers.stopPreview()

@@ -16,17 +16,17 @@ QtObject {
   property var themes: []         // [{ key: name, thumb: preview, label }]
   property string currentTheme: ""
 
-  // Re-read on every open; an unchanged list is not reassigned, so the
-  // carousel is not re-centred under the cursor. A reload asked for while one
-  // is running runs again after it, so a theme switch is never missed.
-  property bool reloadPending: false
-  function reload() {
-    if (wallProc.running || themeProc.running) { reloadPending = true; return }
-    wallProc.running = true
-    themeProc.running = true
+  // Read only the requested list. Coalesce changes during each scan
+  // independently so a theme switch cannot leave stale thumbnails.
+  function reload(kind) {
+    const proc = kind === "themes" ? themeProc : wallProc
+    if (proc.running) proc.pending = true
+    else proc.running = true
   }
-  function reloadDone() {
-    if (reloadPending && !wallProc.running && !themeProc.running) { reloadPending = false; reload() }
+  function reloadDone(proc) {
+    if (!proc.pending) return
+    proc.pending = false
+    proc.running = true
   }
 
   // The backgrounds belong to the current Omarchy theme: re-list them when it
@@ -36,9 +36,12 @@ QtObject {
     path: Quickshell.env("HOME") + "/.local/state/omarchy/current/theme.name"
     watchChanges: true
     printErrors: false
-    onFileChanged: { root.reload(); root.themeTimer.restart() }
+    onFileChanged: root.themeTimer.restart()
   }
-  property Timer themeTimer: Timer { interval: 800; onTriggered: root.reload() }
+  property Timer themeTimer: Timer {
+    interval: 800
+    onTriggered: { root.reload("wallpapers"); root.reload("themes") }
+  }
 
   // The current background, kept live while something showing it is open
   // (Settings' wallpaper card holds it): Omarchy changes it by retargeting
@@ -106,8 +109,9 @@ QtObject {
   }
 
   property Process wallProc: Process {
+    property bool pending: false
     command: ["bash", root.script, "walls"]
-    onExited: root.reloadDone()
+    onExited: root.reloadDone(root.wallProc)
     stdout: StdioCollector {
       onStreamFinished: {
         const out = []
@@ -121,8 +125,9 @@ QtObject {
     }
   }
   property Process themeProc: Process {
+    property bool pending: false
     command: ["bash", root.script, "themes"]
-    onExited: root.reloadDone()
+    onExited: root.reloadDone(root.themeProc)
     stdout: StdioCollector {
       onStreamFinished: {
         const out = []

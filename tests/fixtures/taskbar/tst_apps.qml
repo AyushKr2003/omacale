@@ -443,8 +443,20 @@ TestCase {
     navigator.selectedApp = DesktopEntries.applications.values[0]
     verify(createTemporaryObject(appInfoFactory,test))
     verify(createTemporaryObject(settingsFactory,test))
-    verify(createTemporaryObject(pickerFactory,test))
     verify(createTemporaryObject(groupFactory,test))
+  }
+  function test_app_picker_search() {
+    const picker = createTemporaryObject(pickerFactory, test)
+    verify(picker)
+    const search = picker.children.find(child => child instanceof OutlinedField)
+    const names = () => picker.children.filter(child => child instanceof ConnectedRect).map(row => row.modelData.name)
+    compare(names(), ["Browser", "Editor"])
+    search.text = "EDIT"
+    compare(names(), ["Editor"])
+    search.text = "missing"
+    compare(names(), [])
+    search.text = ""
+    compare(names(), ["Browser", "Editor"])
   }
   function test_folder_button_pins_only_after_selection() {
     const page = createTemporaryObject(settingsFactory, test)
