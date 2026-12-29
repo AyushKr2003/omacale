@@ -232,6 +232,16 @@ test("every row's key has a default", () => {
     for (const k of r.keys || []) assert.notStrictEqual(c.D.get(c.D.values, k), undefined, k)
   }
 })
+test("notification popups attach by default and can be switched back to floating", () => {
+  const src = fs.readFileSync(path.join(__dirname, "../core/Defaults.js"), "utf8").replace(/^\.pragma.*$/m, "")
+  const defaults = {}
+  vm.runInNewContext(src, defaults)
+  assert.strictEqual(defaults.values.notifs.popups.framed, true)
+  const cfg = fs.readFileSync(path.join(__dirname, "../core/Config.qml"), "utf8")
+  assert.match(cfg, /property JsonObject popups: JsonObject \{[^}]*property bool framed: true/)
+  assert.deepStrictEqual(where("notifs.popups.framed"), ["notifications"])
+  assert.ok(M.searchRows("attach to frame").some(r => r.type === "toggle" && r.key === "notifs.popups.framed"))
+})
 test("session style rows match Defaults.js and Config.qml", () => {
   const defSrc = fs.readFileSync(path.join(__dirname, "../core/Defaults.js"), "utf8").replace(/^\.pragma.*$/m, "")
   const dCtx = {}

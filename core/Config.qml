@@ -624,6 +624,7 @@ QtObject {
         property bool openExpanded: false
         property JsonObject popups: JsonObject {
           property bool enabled: true
+          property bool framed: true
           property int width: 430
         }
         property bool autoFellBack: false

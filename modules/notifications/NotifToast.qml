@@ -68,9 +68,10 @@ Rectangle {
   implicitHeight: inner.implicitHeight
   Behavior on color { CAnim {} }
 
-  // Slides in from the right edge, as Caelestia's does. The move has to wait
+  // Slides in from the outside edge of the drawer. The move has to wait
   // a tick: at completion the width this starts from has only just been bound.
-  x: implicitWidth
+  property bool mirrored: false
+  x: mirrored ? -implicitWidth : implicitWidth
   Component.onCompleted: Qt.callLater(() => root.x = 0)
   Behavior on x { Anim { easing.bezierCurve: Tk.curves.emphasizedDecel } }
 

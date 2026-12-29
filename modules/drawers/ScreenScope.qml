@@ -3,6 +3,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Widgets as Widgets
 import Quickshell.Hyprland
 import "../.."
 import "../../core/Screens.js" as Screens
@@ -516,18 +517,12 @@ Scope {
     }
   }
 
-  // ----------------------------------------------- notification toasts
-  //
-  // Deliberately NOT part of the frame window below. That one sits on
-  // Hyprland's `top` layer, which a fullscreen window draws over, and it goes
-  // away with the bar -- a notification a video can hide is not a
-  // notification. The toasts get their own `overlay` surface (where Omarchy's
-  // stock toasts live too) and stay up over anything.
-  //
-  // Which means they can't be a shape in the frame's blob shader the way the
-  // other drawers are, so each toast is a card of its own with an elevation
-  // shadow, sitting where the frame's top-right inner corner is.
-  readonly property real toastInset: Tk.islands ? Tk.islandGap : Tk.border + Math.max(0, Math.min(Tk.padding.large - Tk.border, Tk.padding.large))
+  // One stack per output. The frame owns the normal desktop popup. Keep
+  // the overlay for fullscreen (above the frame), islands and hidden bars.
+  readonly property bool floatingNotifs: hasFullscreen || Tk.islands || barOff || !cfg.notifs.popups.framed
+  readonly property bool showNotifs: NotifService.popupsEnabled && toastsHere
+  readonly property real notifPad: Math.max(0, Tk.padding.large - Tk.frameBorder)
+  readonly property real toastInset: Tk.islands ? Tk.islandGap : Tk.border + notifPad
   // Toasts sit in the top-right corner, the top-left one when the bar is on the
   // right (Caelestia KDE's auto position), and below a bar on the top edge.
   readonly property real toastTop: Tk.islands ? (barPos === "top" ? Math.max(Tk.islandGap, win.bw) : Tk.islandGap) : toastInset + (barPos === "top" ? Math.max(0, win.bw - Tk.border) : 0)
@@ -539,8 +534,8 @@ Scope {
     // Kept up through the outro so the last toast can finish leaving. The
     // first half of the test is deliberately computed outside this window, so
     // a surface that was taken down can always bring itself back.
-    visible: NotifService.popupsEnabled && scope.toastsHere
-      && ((NotifService.popups.length > 0 && !toastStack.suppressed) || toastStack.implicitHeight > 0)
+    visible: scope.floatingNotifs && scope.showNotifs
+      && ((NotifService.popups.length > 0 && !scope.sidebar) || toastStack.implicitHeight > 0)
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "omacale-notifications"
@@ -582,7 +577,8 @@ Scope {
       }
       // The notification centre shows the same notifications in full, so the
       // toasts get out of its way (Caelestia's Notifs.shouldShowPopup).
-      suppressed: scope.sidebar
+      suppressed: !scope.showNotifs || scope.sidebar || !scope.floatingNotifs
+      mirrored: scope.mirror
     }
   }
 
@@ -1174,7 +1170,7 @@ Scope {
       width: win.fs >= 1 || win.modal ? win.width : Tk.islands ? Math.max(0, win.width - 4) : win.aw
       height: win.fs >= 1 || win.modal ? win.height : Tk.islands ? Math.max(0, win.height - 4) : win.ah
       intersection: win.modal ? Intersection.Combine : Intersection.Xor
-      regions: [dashR, launchR, cpR, sessR, popR, utilR, sbR, osdR, notchR, toastR, dashEdgeR, osdEdgeR, utilEdgeR, stripR].concat(win.barMaskRegions)
+      regions: [dashR, launchR, cpR, sessR, popR, utilR, sbR, osdR, notchR, toastR, notifR, dashEdgeR, osdEdgeR, utilEdgeR, stripR].concat(win.barMaskRegions)
       readonly property Region dashEdgeR: EdgeRegion { r: win.dashEdge }
       readonly property Region osdEdgeR: EdgeRegion { r: win.osdEdgeRect }
       readonly property Region utilEdgeR: EdgeRegion { r: win.utilEdge }
@@ -1194,6 +1190,13 @@ Scope {
       readonly property Region sbR: Region { intersection: Intersection.Subtract; x: win.sideMaskX(win.sbx); y: win.sby; width: win.sbVis && !win.modal ? win.sideMaskW(win.sbx, win.sbw) : 0; height: win.sbVis ? win.sbh : 0 }
       readonly property Region osdR: Region { intersection: Intersection.Subtract; x: win.osdMaskX; y: win.osdY; width: win.osdVis && !win.modal ? win.osdMaskW : 0; height: win.osdVis ? win.osdH : 0 }
       readonly property Region notchR: Region { intersection: Intersection.Subtract; x: win.notchX; y: win.notchBaseY; width: win.notchVis && !win.modal ? win.notchW : 0; height: win.notchVis ? Math.max(0, win.notchY + win.notchH - win.notchBaseY) : 0 }
+      readonly property Region notifR: Region {
+        intersection: Intersection.Subtract
+        x: notifDrawer.x + notifClip.x
+        y: notifDrawer.y + notifClip.y
+        width: win.notifRect && !win.modal ? notifClip.width : 0
+        height: notifClip.height
+      }
       readonly property Region toastR: Region { intersection: Intersection.Subtract; x: win.tx; y: win.ty; width: win.th > 0 && !win.modal && !scope.hasFullscreen ? win.tw : 0; height: win.th }
     }
 
@@ -1293,6 +1296,12 @@ Scope {
     BlobDeform { id: oDeform; extra: Tk.islands ? 0 : oLiq.neck; amount: win.oAttached ? 0.1 : 0.05; cx: win.ox + win.ow / 2; cy: win.oy + win.oh / 2 }
     BlobDeform { id: sbDeform; extra: Tk.islands ? 0 : sbLiq.neck; amount: 0.03; cx: win.sbx + win.sbw / 2; cy: win.sbRectY + win.sbRectH / 2 }
     BlobDeform { id: utilDeform; extra: Tk.islands ? 0 : uLiq.neck; amount: win.sbVis ? 0.1 : 0.15; cx: win.ux + win.uw / 2; cy: win.uy + win.uh / 2 }
+    BlobDeform {
+      id: notifDeform
+      amount: scope.floatingNotifs ? 0 : 0.15
+      cx: notifDrawer.x + notifDrawer.width / 2
+      cy: notifDrawer.y + notifDrawer.height / 2
+    }
     BlobDeform { id: osdDeform; extra: Tk.islands ? 0 : osdLiq.neck; amount: 0.25; cx: win.osdX + win.osdW / 2; cy: win.osdY + win.osdH / 2 }
 
     // The fork's ContentWindow.qml notchBg: far looser than the drawers.
@@ -1347,7 +1356,7 @@ Scope {
       ex: scope.barVert ? (scope.barPos === "left" ? win.ax : win.ax + win.aw) : from[0] + from[2] / 2
       ey: scope.barVert ? from[1] + from[3] / 2 : (scope.barPos === "top" ? win.ay : win.ay + win.ah)
     }
-    // The drawers' rects as drawn (r0..r9, see BlobSurface below).
+    // The drawers' rects as drawn (r0..r11, see BlobSurface below).
     readonly property var dRect: dVis ? morphSw.rect("dashboard", dLiq.rect([dx, dy, dw, dh])) : null
     readonly property var lRect: lVis ? morphSw.rect("launcher", lLiq.rect([lx, ly, lw, lh])) : null
     readonly property var sRect: sVis ? morphSw.rect("session", sLiq.rect([sx, sy, sw, sh])) : null
@@ -1362,6 +1371,8 @@ Scope {
     readonly property var cpRect: cpVis ? cpLiq.rect([cpx, cpy, cpw, cph]) : null
     readonly property var osdRect: osdVis ? osdLiq.rect([osdX, osdY, osdW, osdH]) : null
 
+    readonly property var notifRect: notifDrawer.visible
+      ? [notifDrawer.x, notifDrawer.y, notifDrawer.width, notifDrawer.height] : null
     readonly property var notchRect: notchVis ? [notchX, notchY, notchW, notchH] : null
 
     // Morph motion's panel switch (see morphChanged): the panel left, as it
@@ -1387,7 +1398,7 @@ Scope {
 
     // What the glass's bevel bends (Glass.lens): the wallpaper and this
     // screen's windows, rebuilt; live only while a drawer is open.
-    readonly property bool anyDrawer: !!(dRect || lRect || sRect || pRect || nRect || uRect || sbRect || oRect || cpRect || osdRect)
+    readonly property bool anyDrawer: !!(dRect || lRect || sRect || pRect || nRect || uRect || sbRect || oRect || cpRect || osdRect || notifRect)
     Loader {
       id: glassBackdrop
       anchors.fill: parent
@@ -1408,7 +1419,7 @@ Scope {
       id: drawerMotion
       enabled: Glass.motion
       rects: [win.dRect, win.lRect, win.sRect, win.pRect, win.nRect,
-              win.uRect, win.sbRect, win.oRect, win.cpRect, win.osdRect, win.notchRect]
+              win.uRect, win.sbRect, win.oRect, win.cpRect, win.osdRect, win.notchRect, win.notifRect]
     }
 
     // ---------------------------------------------------- background
@@ -1477,11 +1488,11 @@ Scope {
 
         // r0 dashboard, r1 launcher, r2 session, r3 popout, r4 settings,
         // r5 utilities, r6 sidebar, r7 overview, r8 clipboard preview, r9 OSD,
-        // r10 notch.
+        // r10 notch, r11 notifications.
         rects: [win.dRect, win.lRect, win.sRect, win.pRect, win.nRect,
-                win.uRect, win.sbRect, win.oRect, win.cpRect, win.osdRect, win.notchRect]
+                win.uRect, win.sbRect, win.oRect, win.cpRect, win.osdRect, win.notchRect, win.notifRect]
         deforms: [dashDeform.vec, launchDeform.vec, sessDeform.vec, popDeform.vec, nDeform.vec,
-                  utilDeform.vec, sbDeform.vec, oDeform.vec, cpDeform.vec, osdDeform.vec, notchDeform.vec]
+                  utilDeform.vec, sbDeform.vec, oDeform.vec, cpDeform.vec, osdDeform.vec, notchDeform.vec, notifDeform.vec]
         // The corner the sidebar and utilities share flattens as the sidebar
         // comes in (its left side; the right, with a right-hand bar; the
         // utilities' bottom and the sidebar's top, with a bottom bar).
@@ -1499,7 +1510,7 @@ Scope {
           pCorner, nLiq.corner(win.nRect, radius),
           uRound >= 0 ? uRound : Tk.islands ? -1 : scope.flipV ? [-1, -1, jr, -1] : scope.mirror ? [jr, -1, -1, -1] : [-1, -1, -1, jr],
           Tk.islands ? -1 : scope.flipV ? [-1, -1, -1, jr] : scope.mirror ? [-1, jr, -1, -1] : [-1, -1, jr, -1],
-          oLiq.corner(win.oRect, radius), cpLiq.corner(win.cpRect, radius), osdLiq.corner(win.osdRect, radius), -1]
+          oLiq.corner(win.oRect, radius), cpLiq.corner(win.cpRect, radius), osdLiq.corner(win.osdRect, radius), -1, -1]
         bumps: pDetach.showing ? pDetach.bumps : nDetach.bumps
         // The clipboard preview is its own panel beside the launcher, as
         // Caelestia PR #1298 draws it, not a bulge of it.
@@ -2153,6 +2164,45 @@ Scope {
             onPageIdChanged: scope.nexusPage = pageId
             onStackChanged: scope.nexusStack = stack
           }
+        }
+      }
+    }
+
+    // Match Caelestia's top corner drawer. Animate the complete height once,
+    // including both insets. Content and shader share the same moving centre.
+    // Outside the panel hover area so a swipe never opens another drawer.
+    Item {
+      id: notifDrawer
+      readonly property real pad: Tk.padding.large
+      readonly property real edge: scope.notifPad
+      readonly property real stackTop: scope.flipV && scope.utilities ? win.uy + win.uh + Tk.spacing.medium : win.ay
+      readonly property real stackBottom: Math.min(win.ay + win.ah,
+        scope.session ? win.sy : Infinity,
+        scope.osd ? win.osdY : Infinity,
+        scope.utilities && !scope.flipV ? win.uy - Tk.spacing.medium : Infinity)
+      width: Math.max(0, Math.min(Tk.sizes.notifsWidth, win.aw))
+      height: frameStack.implicitHeight > 0 ? frameStack.implicitHeight + pad + edge : 0
+      x: scope.mirror ? win.ax : win.ax + win.aw - width
+      y: stackTop
+      visible: !scope.floatingNotifs && scope.showNotifs && height > 0.5
+      transform: Matrix4x4 { matrix: notifDeform.matrixAt(notifDrawer.width / 2, notifDrawer.height / 2) }
+      Behavior on height { Anim {} }
+
+      Widgets.ClippingRectangle {
+        id: notifClip
+        x: scope.mirror ? notifDrawer.edge : notifDrawer.pad
+        y: notifDrawer.edge
+        width: Math.max(0, parent.width - notifDrawer.pad - notifDrawer.edge)
+        height: Math.max(0, parent.height - notifDrawer.pad - notifDrawer.edge)
+        color: "transparent"
+        radius: Tk.rounding.large
+        NotifPopups {
+          id: frameStack
+          anchors.fill: parent
+          framed: true
+          mirrored: scope.mirror
+          suppressed: !scope.showNotifs || scope.sidebar || scope.floatingNotifs
+          maxHeight: Math.max(0, notifDrawer.stackBottom - notifDrawer.stackTop - notifDrawer.pad - notifDrawer.edge)
         }
       }
     }

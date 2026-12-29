@@ -51,7 +51,7 @@ Everything is set in the Settings app and applies live. Features marked ○ are 
 - **Focus timer**: Study sessions and breaks, with time per subject and a streak
 - **Focus tab** ○: Study history, daily goal, countdowns and screen time
 - **Notes tab** ○: Markdown notes, to-dos and daily habits
-- **Notifications**: Toasts above fullscreen windows, and a history sidebar
+- **Notifications**: Toasts slide out of the frame and float above fullscreen windows. Toggle **Attach to frame** under Settings › Services › Notifications. The sidebar keeps your history.
 - **Overview**: Workspaces with live previews and drag-and-drop
 - **Session menu**: A side drawer, or a full-screen radial power dial ○. Custom commands, lock and screensaver
 
