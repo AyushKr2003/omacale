@@ -14,7 +14,7 @@ ColumnLayout {
 
   spacing: Tk.spacing.extraSmall / 2
 
-  readonly property bool drawing: NotifService.popupsSupported
+  readonly property bool drawing: NotifService.popupsEnabled
 
   Component.onCompleted: NotifHandover.refresh()
 
@@ -88,7 +88,7 @@ ColumnLayout {
                   return "Handed back to Omarchy"
                 if (root.drawing)
                   return "Drawn by Omacale"
-                if (NotifHandover.installed)
+                if (NotifHandover.installed && NotifService.popupsOn)
                   return "Handover not running"
                 return "Drawn by Omarchy"
               }
@@ -108,6 +108,13 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Tk.spacing.small
 
+        Pill {
+          icon: "notifications_active"
+          label: "Preview popup"
+          filled: true
+          visible: NotifService.popupsEnabled
+          onClicked: NotifService.previewPopup()
+        }
         Pill {
           icon: "download"
           label: NotifHandover.fellBack ? "Install again" : "Install handover"

@@ -45,8 +45,12 @@ Rectangle {
 
   // Expanded state lives in the service, so a record update that rebuilds
   // this delegate can't collapse the card under the pointer.
-  readonly property bool expanded: NotifService.popupExpanded(key)
-  function setExpanded(on) { NotifService.setPopupExpanded(key, on) }
+  property bool previewExpanded: Config.o.notifs.openExpanded
+  readonly property bool expanded: key ? NotifService.popupExpanded(key) : previewExpanded
+  function setExpanded(on) {
+    if (key) NotifService.setPopupExpanded(key, on)
+    else previewExpanded = on
+  }
 
   // The height the card settles at, which is what the stack measures itself
   // with while everything else animates (Caelestia's nonAnimHeight).

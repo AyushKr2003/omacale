@@ -177,6 +177,24 @@ QtObject {
   readonly property bool popupsEnabled: popupsSupported && popupsOn
   property var popups: []
 
+  // Local preview, deliberately without a daemon key. It never enters the
+  // inbox or the watcher and cannot invoke, replace or dismiss a real row.
+  property var preview: null
+  property real previewDeadline: 0
+  readonly property var visiblePopups: preview ? [preview, ...popups] : popups
+  function previewPopup() {
+    if (!popupsEnabled) return
+    const now = popupsPaused ? popupPausedAt : Date.now()
+    const sample = { app: "Omacale", summary: "Notification preview", body: "Drag down to expand.", urgency: 1, timestamp: now }
+    previewDeadline = now + popupDuration(sample)
+    preview = sample
+  }
+  onPopupsEnabledChanged: if (!popupsEnabled) {
+    preview = null
+    pausePopups(false)
+  }
+  onVisiblePopupsChanged: if (!visiblePopups.length) pausePopups(false)
+
   // The claim the patched daemon reads (about once a second): this shell
   // process, and whether "Show popups" is on. Bar.qml claims as it loads and
   // releases as it unloads, so a bar that failed to load, another bar or
@@ -218,6 +236,7 @@ QtObject {
   // our countdown ring run off one clock. The estimate below only covers a
   // daemon that hasn't been patched (where we don't draw toasts anyway).
   function popupDeadline(n) {
+    if (n && !n._key) return previewDeadline
     const written = Number(n ? n.deadline : 0) || 0
     if (written > 0) return written
     const d = popupDuration(n)
@@ -233,8 +252,12 @@ QtObject {
     if (!!on === popupsPaused) return
     popupsPaused = !!on
     if (popupsPaused) popupPausedAt = Date.now()
-    run("omarchy-shell -q notifications " + (popupsPaused ? "pause" : "resume") + " >/dev/null 2>&1 || true")
+    else if (preview) previewDeadline += Date.now() - popupPausedAt
   }
+
+  // A preview on its own has no daemon timer to pause.
+  readonly property bool pauseDaemon: popupsPaused && popups.length > 0
+  onPauseDaemonChanged: run("omarchy-shell -q notifications " + (pauseDaemon ? "pause" : "resume") + " >/dev/null 2>&1 || true")
 
   // What the countdown rings read: frozen while the stack is paused.
   property real popupNow: Date.now()
@@ -250,23 +273,29 @@ QtObject {
     popups = list
   }
 
-  function hidePopup(n) { if (n && n._key) markDismissed([n._key]) }
+  function hidePopup(n) {
+    if (!n) return
+    if (n._key) markDismissed([n._key])
+    else preview = null
+  }
 
   function dismissPopup(n) {
-    if (!n || !n._key) return
     hidePopup(n)
+    if (!n || !n._key) return
     exec(["omarchy-shell", "-q", "notifications", "dismissKey", String(n._key)])
   }
 
   // The daemon's own click behaviour: run execArgv, else the sender's
   // "default" action, else focus the sending app -- then dismiss.
   function invokePopup(n) {
-    if (!n || !n._key) return
     hidePopup(n)
+    if (!n || !n._key) return
     exec(["omarchy-shell", "-q", "notifications", "invokeKey", String(n._key)])
   }
 
   function dismissAllPopups() {
+    preview = null
+    if (!popups.length) return
     const keys = []
     for (let i = 0; i < popups.length; i++) keys.push(popups[i]._key)
     markDismissed(keys)
@@ -340,8 +369,9 @@ QtObject {
   // saves the round trip, so the toast leaves on the beat instead of a
   // watcher tick later.
   function sweepPopups() {
-    if (popupsPaused || popups.length === 0) return
+    if (popupsPaused) return
     const now = Date.now()
+    if (preview && now >= previewDeadline) preview = null
     const gone = []
     for (let i = 0; i < popups.length; i++) {
       const deadline = popupDeadline(popups[i])
@@ -496,7 +526,7 @@ QtObject {
 
   property Timer popupSweep: Timer {
     interval: 200
-    running: root.popups.length > 0
+    running: root.visiblePopups.length > 0
     repeat: true
     onTriggered: root.sweepPopups()
   }
@@ -504,7 +534,7 @@ QtObject {
   // Drives the countdown rings; only ticks while a toast is actually ticking.
   property Timer popupTick: Timer {
     interval: 50
-    running: root.popups.length > 0 && !root.popupsPaused
+    running: root.visiblePopups.length > 0 && !root.popupsPaused
     repeat: true
     onTriggered: root.popupNow = Date.now()
   }

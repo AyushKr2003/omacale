@@ -89,7 +89,7 @@ Scope {
       settings = false
       // Release the previous popout (and its keyboard grab) to the sidebar.
       popout = ""
-      if (NotifService.popups.length) NotifService.dismissAllPopups()
+      NotifService.dismissAllPopups()
     }
     morphChanged("sidebar", sidebar)
   }
@@ -535,7 +535,7 @@ Scope {
     // first half of the test is deliberately computed outside this window, so
     // a surface that was taken down can always bring itself back.
     visible: scope.floatingNotifs && scope.showNotifs
-      && ((NotifService.popups.length > 0 && !scope.sidebar) || toastStack.implicitHeight > 0)
+      && ((NotifService.visiblePopups.length > 0 && !scope.sidebar) || toastStack.implicitHeight > 0)
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "omacale-notifications"

@@ -45,7 +45,7 @@ Item {
     cacheBuffer: root.maxHeight
 
     model: ScriptModel {
-      values: root.suppressed ? [] : NotifService.popups
+      values: root.suppressed ? [] : NotifService.visiblePopups
     }
 
     delegate: NotifWrapper {}
