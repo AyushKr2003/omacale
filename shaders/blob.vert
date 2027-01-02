@@ -31,6 +31,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 r8;
     vec4 r9;
     vec4 r10;
+    vec4 r11;
     vec4 c0;          // per-corner radii: tr, br, bl, tl
     vec4 c1;
     vec4 c2;
@@ -42,6 +43,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 c8;
     vec4 c9;
     vec4 c10;
+    vec4 c11;
     vec4 d0;          // deformation: m00, m01, m11 (symmetric 2x2), extra blend (liquid neck)
     vec4 d1;
     vec4 d2;
@@ -53,6 +55,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 d8;
     vec4 d9;
     vec4 d10;
+    vec4 d11;
     float excl56;     // > 0.5: r5 and r6 don't blend (Caelestia BlobRect.exclude)
     float excl18;     // > 0.5: r1 and r8 don't blend
     vec4 b0;          // liquid bumps: centre x, y, radius x, y (r <= 0.3 disables)
@@ -67,12 +70,14 @@ layout(std140, binding = 0) uniform buf {
     vec4 glassD;      // lens: frost (0 clear .. 1), gleam, reflection, dome (magnification)
     vec4 m0;          // each rect's motion energy (0..1): r0..r3
     vec4 m1;          // r4..r7
-    vec4 m2;          // r8..r10
+    vec4 m2;          // r8..r11
 };
 
 const vec2 GRID = vec2(192.0, 108.0); // BlobSurface's GridMesh
 
 // As in blob.frag.
+const int PANEL_COUNT = 12;
+
 vec4 rectAt(int i) {
     if (i == 0) return r0;
     if (i == 1) return r1;
@@ -84,7 +89,8 @@ vec4 rectAt(int i) {
     if (i == 7) return r7;
     if (i == 8) return r8;
     if (i == 9) return r9;
-    return r10;
+    if (i == 10) return r10;
+    return r11;
 }
 
 vec4 radiiAt(int i) {
@@ -98,12 +104,13 @@ vec4 radiiAt(int i) {
     if (i == 7) return c7;
     if (i == 8) return c8;
     if (i == 9) return c9;
-    return c10;
+    if (i == 10) return c10;
+    return c11;
 }
 
 // An unset deformation (all zero) is the identity.
 vec3 deformAt(int i) {
-    vec4 d = d10;
+    vec4 d = d11;
     if (i == 0) d = d0;
     else if (i == 1) d = d1;
     else if (i == 2) d = d2;
@@ -114,6 +121,7 @@ vec3 deformAt(int i) {
     else if (i == 7) d = d7;
     else if (i == 8) d = d8;
     else if (i == 9) d = d9;
+    else if (i == 10) d = d10;
     if (d.x == 0.0 && d.z == 0.0) return vec3(1.0, 0.0, 1.0);
     return d.xyz;
 }
@@ -129,7 +137,8 @@ float neckAt(int i) {
     if (i == 7) return d7.w;
     if (i == 8) return d8.w;
     if (i == 9) return d9.w;
-    return d10.w;
+    if (i == 10) return d10.w;
+    return d11.w;
 }
 
 // Nothing drawn within a cell of p. One shape alone reaches no further than
@@ -140,7 +149,7 @@ bool empty(vec2 p) {
     if (max(max(b0.z, b1.z), max(b2.z, b3.z)) > 0.3) return false;
     float cell = length(res / GRID);
     float neck = 0.0;
-    for (int i = 0; i < 11; i++) neck = max(neck, neckAt(i));
+    for (int i = 0; i < PANEL_COUNT; i++) neck = max(neck, neckAt(i));
     float k = smoothing + neck;
     int near = 0;
     if (holeRadius >= 0.0) {
@@ -151,7 +160,7 @@ bool empty(vec2 p) {
         if (inward < 8.0 + cell) return false;
         if (inward < k + cell) near++;
     }
-    for (int i = 0; i < 11; i++) {
+    for (int i = 0; i < PANEL_COUNT; i++) {
         vec4 r = rectAt(i);
         if (r.z <= 0.5 || r.w <= 0.5) continue;
         vec3 m = deformAt(i);
@@ -176,7 +185,7 @@ bool empty(vec2 p) {
 bool inside(vec2 p) {
     if (glassA.x > 0.0) return false;
     float cell = length(res / GRID);
-    for (int i = 0; i < 11; i++) {
+    for (int i = 0; i < PANEL_COUNT; i++) {
         vec4 r = rectAt(i);
         if (r.z <= 0.5 || r.w <= 0.5) continue;
         vec3 m = deformAt(i);
@@ -201,5 +210,7 @@ void main() {
     vec2 p = qt_MultiTexCoord0 * res;
     qt_TexCoord0 = qt_MultiTexCoord0;
     solid = inside(p) ? 1.0 : 0.0;
-    gl_Position = empty(p) ? vec4(0.0) : qt_Matrix * qt_Vertex;
+    // Put empty vertices beyond the far plane. The all-zero homogeneous
+    // position can leave stripes at the moving drawer edge on Mesa.
+    gl_Position = empty(p) ? vec4(0.0, 0.0, 1.0, 0.0) : qt_Matrix * qt_Vertex;
 }
