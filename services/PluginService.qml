@@ -232,6 +232,12 @@ QtObject {
     if (it.key === "bar.plugins.enabled") setBarShown(on)
     else Config.set(it.key, on)
   }
+  // Items Minimal (bar.layout.minimal) leaves on the bar.
+  function isFavourite(id) { return Array.from(Config.o.bar.layout.favourites || []).indexOf(id) >= 0 }
+  function setFavourite(id, on) {
+    const fav = Array.from(Config.o.bar.layout.favourites || []).filter(x => x !== id)
+    Config.set("bar.layout.favourites", on ? fav.concat([id]) : fav)
+  }
   // A widget out of the plugin pill, on the bar on its own, and back.
   function takeOutWidget(id) { setBarLayout(BarLayout.takeOut(barLayout(), id)) }
   function putBackWidget(id) { setBarLayout(BarLayout.putBack(barLayout(), id)) }

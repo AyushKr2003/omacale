@@ -63,7 +63,8 @@ Item {
   readonly property var widgetIds: host.widgetIds && host.widgetIds.length ? host.widgetIds : null
   readonly property var layout: BarLayout.resolve({ start: cfg.layout.start, center: cfg.layout.center, end: cfg.layout.end, removed: cfg.layout.removed, drawer: cfg.layout.drawer }, widgetIds)
   // What each section draws, the chevron's items included (BarLayout.render):
-  // the drawer, plus the icons past bar.layout.maxShown.
+  // the drawer, plus the icons past bar.layout.maxShown, or with
+  // bar.layout.minimal everything but the essentials.
   // Items hidden with their eye in Settings › Taskbar (bar.layout.hidden: the
   // ones that have no switch of their own) keep their place in the layout but
   // are not drawn. `layout` itself stays whole: a hidden widget is still
@@ -74,7 +75,7 @@ Item {
     const keep = list => list.filter(id => hid.indexOf(id) < 0)
     return Object.assign({}, layout, { start: keep(layout.start), center: keep(layout.center), end: keep(layout.end), drawer: keep(layout.drawer) })
   }
-  readonly property var rendered: BarLayout.render(shownLayout, cfg.layout.maxShown, id => root.onShow(id))
+  readonly property var rendered: BarLayout.view(shownLayout, cfg.layout, id => root.onShow(id))
   // Whether an item is on show, for the "at most N" limit. Status icons follow
   // statusOn, the one rule StatusRun draws them by.
   function onShow(id) {

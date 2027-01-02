@@ -4,7 +4,8 @@ import "../../.."
 import "../../../core/BarLayout.js" as BarLayout
 
 // The chevron: the items behind it (bar.layout.drawer, and with
-// bar.layout.maxShown the icons past that many) are ordinary entries laid out
+// bar.layout.maxShown the icons past that many, or with bar.layout.minimal
+// all but the essentials) are ordinary entries laid out
 // right after it, folded away (BarContent's Loader `folded`) until it opens.
 // It opens on hover or a click and closes a moment after the pointer leaves
 // it and its items, as the plugin pill's overflow does (Caelestia's compact
@@ -39,7 +40,7 @@ Item {
   Behavior on padStart { Anim {} }
   Behavior on padEnd { Anim {} }
   // In the end section the items open on its start side (BarLayout.render).
-  readonly property bool opensBack: { const f = BarLayout.find(bar.layout, "overflow"); return !!f && f.sec === "end" }
+  readonly property bool opensBack: BarLayout.sectionIn(bar.rendered, "overflow") === "end"
   readonly property real iconLen: bar.vertical ? icon.implicitHeight : icon.implicitWidth
   Layout.alignment: bar.crossAlign
   implicitWidth: bar.vertical ? Tk.barInner : iconLen + padStart + padEnd
@@ -106,11 +107,16 @@ Item {
     if (onBar && shown && out && p >= sp[0] && p <= sp[1]) {
       closeTimer.stop()
       bar.drawerOpen = true
-    } else if (bar.drawerOpen && !closeTimer.running) closeTimer.start()
+    } else if (bar.drawerOpen && !cursorInside && !closeTimer.running) closeTimer.start()
   }
-  // Open while the bar focus cursor is on the chevron or one of its items.
+  // Open while the bar focus cursor is on the chevron or one of its items,
+  // wherever the pointer rests.
+  property bool cursorInside: false
   function cursorMoved(s) {
-    const inside = !!s && (s.item === entry || bar.drawerItems().some(it => it === s.item || (s.item && isInside(s.item, it))))
+    const inside = !!s && (s.item === entry || bar.drawerItems().some(it => it === s.item || (s.item && isInside(s.item, it))
+      // A widget is drawn on the bar's overlay, not inside its entry.
+      || (typeof it.navStops === "function" && it.navStops().some(x => x.item === s.item))))
+    cursorInside = inside
     if (inside) { closeTimer.stop(); bar.drawerOpen = true }
     else if (bar.drawerOpen) closeTimer.restart()
   }

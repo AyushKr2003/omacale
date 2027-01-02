@@ -875,6 +875,7 @@ var subpages = {
       // gear opens its own page below.
       { type: "nav", icon: "apps", label: "Apps", subtext: "Optional dock: pinned apps, groups and folders", page: "taskbarApps", status: "bar.apps.enabled" },
       { type: "section", text: "Bar" },
+      { type: "toggle", key: "bar.layout.minimal", label: "Minimal", subtext: "Only the essential icons; the rest, except those pinned below, go behind the chevron" },
       { type: "custom", comp: "barLayout" },
       { type: "section", text: "Scroll actions" },
       { type: "toggle", key: "bar.scroll.workspaces", label: "Workspaces", subtext: "Scroll over the workspace indicator to switch workspaces" },

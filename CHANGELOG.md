@@ -2,6 +2,14 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.83.0 - 2027-01-03
+
+### Added
+- **bar**: Minimal, in Settings › Panels › Taskbar. The clock, network, Bluetooth, battery, recording and power stay on the bar, and the other icons and widgets, new ones too, go behind the chevron. Pin the ones you want to keep out. Turning it off brings your own layout back as it was (#59)
+
+### Fixed
+- **bar**: the chevron stays open while the keyboard cursor is on one of its items
+
 ## 0.82.0 - 2027-01-03
 
 ### Added

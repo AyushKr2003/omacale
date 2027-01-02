@@ -4,7 +4,7 @@
 const fs = require("fs"), vm = require("vm"), path = require("path"), assert = require("assert")
 const src = fs.readFileSync(path.join(__dirname, "../core/BarLayout.js"), "utf8").replace(/^\.pragma.*$/m, "")
 const L = {}
-vm.runInNewContext(src + "\nthis.L = { SECTIONS, STATUS, ITEMS, defaults, clone, resolve, segments, place, takeOut, putBack, sectionLabel, isPlugin, pluginOf, flexSection, adoptNew, appendEnd, sourceOf, render, foldable, joinable, groups, drawerHasPopout, chevronShown, chevronSpan, inChevronSection, DUPLICATES, NEVER }", L)
+vm.runInNewContext(src + "\nthis.L = { SECTIONS, STATUS, ITEMS, defaults, clone, resolve, segments, place, takeOut, putBack, sectionLabel, isPlugin, pluginOf, flexSection, adoptNew, appendEnd, sourceOf, render, view, minimal, secondary, sectionIn, foldable, joinable, groups, drawerHasPopout, chevronShown, chevronSpan, inChevronSection, DUPLICATES, NEVER }", L)
 const B = L.L
 let failed = 0
 function test(name, fn) {
@@ -212,6 +212,36 @@ test("render folds shown icons past the limit, keeping the clock and power", () 
   const folded = r.end.filter(x => x.drawer).map(x => x.id)
   eq(folded, ["update", "notifications", "peripheralBattery", "lockStatus", "audio", "microphone", "kbLayout", "network", "bluetooth", "battery"])
   eq(r.end.filter(x => !x.drawer)[0].id, "overflow"); assert.ok(r.end.find(x => x.id === "clock" && !x.drawer)); assert.ok(r.end.find(x => x.id === "power" && !x.drawer))
+})
+const MIN = { minimal: true, favourites: [], maxShown: 2 }
+const onBar = r => r.start.concat(r.center, r.end).filter(x => !x.drawer).map(x => x.id).filter(x => x !== "focusTimer")
+test("minimal keeps the essentials on the bar and folds the rest, whatever the limit", () => {
+  const r = B.view(B.defaults(), MIN, null)
+  eq(onBar(r), ["logo", "workspaces", "apps", "activeWindow", "overflow", "clock", "recording", "network", "bluetooth", "battery", "power"])
+  eq(r.end.filter(x => x.drawer).map(x => x.id), ["plugins", "tray", "keepAwake", "update", "notifications", "peripheralBattery", "lockStatus", "audio", "microphone", "kbLayout"])
+})
+test("minimal folds from every section, and a new widget by itself", () => {
+  const l = B.appendEnd(B.place(B.place(B.defaults(), "plugin:a", "start", 1), "audio", "center", 0), "plugin:new")
+  const r = B.view(l, MIN, null), f = r.end.filter(x => x.drawer).map(x => x.id)
+  for (const id of ["plugin:a", "audio", "plugin:new"]) assert.ok(f.includes(id) && !onBar(r).includes(id), id)
+})
+test("minimal leaves favourites where they are placed", () => {
+  const r = B.view(B.place(B.defaults(), "plugin:a", "start", 1), { minimal: true, favourites: ["plugin:a", "tray"], maxShown: 0 }, null)
+  eq(ids(r.start), ["logo", "plugin:a", "workspaces", "apps"]); assert.ok(onBar(r).includes("tray"))
+})
+test("minimal keeps what the user put behind the chevron or took off", () => {
+  const r = B.view(B.place(B.place(B.defaults(), "battery", "drawer", 0), "network", "removed", 0), MIN, null)
+  assert.ok(r.end.some(x => x.id === "battery" && x.drawer)); assert.ok(!r.end.some(x => x.id === "network"))
+})
+test("minimal draws the chevron even when it was taken off", () => {
+  const r = B.view(B.place(B.defaults(), "overflow", "removed", 0), MIN, null)
+  eq(B.sectionIn(r, "overflow"), "end"); assert.ok(r.end.some(x => x.id === "tray" && x.drawer))
+  eq(B.sectionIn(B.view(B.place(B.defaults(), "overflow", "start", 0), MIN, null), "overflow"), "start")
+})
+test("minimal is only a view: off is the old bar", () => {
+  const l = B.place(B.defaults(), "battery", "start", 1), before = plain(l)
+  B.view(l, MIN, null)
+  eq(l, before); eq(B.view(l, { minimal: false, favourites: [], maxShown: 3 }, null), B.render(l, 3, null))
 })
 test("without the chevron on the bar the drawer isn't drawn", () => {
   const l = B.place(B.place(B.defaults(), "battery", "drawer", 0), "overflow", "removed", 0)

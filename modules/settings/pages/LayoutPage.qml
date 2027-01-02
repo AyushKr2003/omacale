@@ -43,6 +43,7 @@ Item {
     return PluginService.barLayout()
   }
   readonly property bool vertical: Tk.barVertical
+  readonly property bool minimal: Config.o.bar.layout.minimal
   // Nested lists first, so a drop over their rows lands in them rather than
   // in the section around them.
   readonly property var lists: ["pill", "drawer"].concat(BarLayout.SECTIONS).concat(["removed"])
@@ -109,16 +110,16 @@ Item {
     }
     return why[id] || "nothing to show now"
   }
-  // The items the "at most N icons" limit puts behind the chevron, worked out
-  // by the bar's own BarLayout.render.
+  // The items the "at most N icons" limit, or Minimal, puts behind the
+  // chevron, worked out by the bar's own BarLayout.view.
   readonly property var limitFolded: {
-    const max = Config.o.bar.layout.maxShown
-    if (max <= 0) return []
-    const r = BarLayout.render(root.layout, max, id => root.drawnOnBar(id))
+    const cfg = Config.o.bar.layout
+    if (!cfg.minimal && cfg.maxShown <= 0) return []
+    const r = BarLayout.view(root.layout, cfg, id => root.drawnOnBar(id))
     const drawer = root.layout.drawer
     const out = []
     for (const sec of BarLayout.SECTIONS)
-      for (const e of r[sec]) if (e.drawer && drawer.indexOf(e.id) < 0) out.push(e.id)
+      for (const e of r[sec]) if (e.drawer && drawer.indexOf(e.id) < 0 && root.drawnOnBar(e.id)) out.push(e.id)
     return out
   }
 
@@ -312,7 +313,7 @@ Item {
           Layout.fillWidth: true
           readonly property string note: r.it.error ? r.it.note
             : !r.off && !r.isShown ? "hidden" : r.child && r.mode === "overflow" ? "behind the pill's chevron"
-            : r.list !== "drawer" && root.limitFolded.indexOf(r.modelData) >= 0 ? "behind the chevron (icon limit)"
+            : r.list !== "drawer" && root.limitFolded.indexOf(r.modelData) >= 0 ? root.minimal ? "behind the chevron" : "behind the chevron (icon limit)"
             : !r.off && !r.child && r.list !== "removed" && !r.it.plugin && !root.drawnOnBar(r.modelData) ? root.whenShown(r.modelData)
             : r.it.note
           visible: note !== ""
@@ -322,6 +323,13 @@ Item {
           elide: Text.ElideRight
         }
         Item { Layout.fillWidth: true; visible: !r.it.note && r.isShown && !r.it.error }
+      }
+      // Minimal only: what stays on the bar.
+      ActionSlot {
+        visible: root.minimal
+        shown: !r.off && !r.child && r.list !== "drawer" && BarLayout.secondary(r.modelData)
+        icon: PluginService.isFavourite(r.modelData) ? "keep" : "keep_off"
+        onClicked: PluginService.setFavourite(r.modelData, !PluginService.isFavourite(r.modelData))
       }
       // Three fixed columns (eye, settings or fold, remove), so the buttons
       // line up down the list whichever a row has.
@@ -544,6 +552,8 @@ Item {
                       }
                     }
                     RowStepper {
+                      // Minimal decides instead; the number is kept.
+                      visible: !root.minimal
                       Layout.fillWidth: true
                       first: false
                       last: false
@@ -593,7 +603,7 @@ Item {
     MText {
       Layout.fillWidth: true
       Layout.leftMargin: Tk.padding.small
-      visible: root.chevronOff && root.layout.drawer.length > 0
+      visible: root.chevronOff && !root.minimal && root.layout.drawer.length > 0
       text: "The chevron is under Not shown, so what is behind it isn't on the bar."
       color: Colours.m3error
       font.pointSize: Tk.label.small

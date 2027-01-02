@@ -193,6 +193,37 @@ function foldable(id) {
   return isPlugin(id) || STATUS.indexOf(id) >= 0 || id === "tray" || id === "plugins"
 }
 
+// Minimal (bar.layout.minimal): what stays on the bar of the foldable items,
+// wherever it is placed. Recording is only ever on show while it runs.
+var ESSENTIAL = ["recording", "network", "bluetooth", "battery"]
+// Whether Minimal puts an item behind the chevron unless it is a favourite.
+function secondary(id) { return foldable(id) && ESSENTIAL.indexOf(id) < 0 }
+// The layout as Minimal draws it: every secondary item that isn't a favourite
+// (bar.layout.favourites) after the chevron's own. Only ever a view, never
+// saved, so turning Minimal off is the old bar again. The chevron is needed
+// here: off the bar, it is drawn at its default place.
+function minimal(layout, favourites) {
+  var l = clone(layout), fav = listOf(favourites)
+  for (var s = 0; s < SECTIONS.length; s++)
+    l[SECTIONS[s]] = l[SECTIONS[s]].filter(function (id) {
+      if (!secondary(id) || fav.indexOf(id) >= 0) return true
+      l.drawer.push(id)
+      return false
+    })
+  if (!find(l, "overflow")) l.end.unshift("overflow")
+  return l
+}
+// Settings (maxShown, minimal, favourites: bar.layout) -> render().
+function view(layout, settings, shown) {
+  return settings.minimal ? render(minimal(layout, settings.favourites), 0, shown) : render(layout, settings.maxShown, shown)
+}
+// The section an item is drawn in, by what render() gave ("" = none).
+function sectionIn(rendered, id) {
+  for (var s = 0; s < SECTIONS.length; s++)
+    if (rendered[SECTIONS[s]].some(function (x) { return x.id === id })) return SECTIONS[s]
+  return ""
+}
+
 // What each section draws: { start, center, end } of { id, drawer }. The
 // drawer's items follow the chevron in its section (precede it in the end
 // section); with `maxShown` > 0,

@@ -208,6 +208,11 @@ QtObject {
           // of their own (workspaces, the chevron, a widget placed on its own).
           property list<string> hidden: []
           property int maxShown: 0
+          // Only the essentials and the favourites (ids) on the bar, the rest
+          // behind the chevron (BarLayout.minimal). The lists above stay as
+          // they are.
+          property bool minimal: false
+          property list<string> favourites: []
           // Keep the chevron folded away until the pointer is on its section.
           property bool chevronOnHover: false
           // Settings › Taskbar's add list: Omarchy's versions of built-ins too.
