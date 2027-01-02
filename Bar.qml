@@ -70,7 +70,7 @@ Item {
   readonly property bool capsLock: Sys.capsLock
   readonly property bool numLock: Sys.numLock
 
-  readonly property string version: manifest && manifest.version ? manifest.version : "0.83.0"
+  readonly property string version: manifest && manifest.version ? manifest.version : "0.84.0"
 
   signal toggleRequested(string name, string screenName, string arg)
 
@@ -390,6 +390,17 @@ Item {
     return false
   }
 
+  // Whether summonBarWidget would open something, for Omarchy's list of panels
+  // (shell.openablePanels). The same order as openBarWidget, without opening.
+  function canSummonBarWidget(id) {
+    if (barHidden) return false
+    var own = hostedSlot(String(id || ""), barScreen())
+    if (own && typeof own.activeItem.open === "function") return own.activeItem.panelAvailable !== false
+    var t = widgetTargets[id]
+    var s = scopeFor(barScreen())
+    if (!t || !s) return false
+    return !!t.settings || !t.onBar || s.statusPopouts().indexOf(t.popout) >= 0
+  }
   function summonBarWidget(id) {
     return openBarWidget(String(id || ""), barScreen())
   }
@@ -701,6 +712,8 @@ Item {
     function menu(): void { root.toggle("launcher", "menu") }
     // Omarchy's clipboard history, in the launcher (">clipboard ").
     function clipboard(): void { root.toggle("launcher", "clipboard") }
+    // The emoji picker, in the launcher (">emoji ").
+    function emoji(): void { root.toggle("launcher", "emoji") }
     // UI scale: "omarchy" follows shell.toml, a number (0.5-2) sets a custom
     // one. Also the way back from a size too broken to use Settings at.
     // Prints the effective scale.

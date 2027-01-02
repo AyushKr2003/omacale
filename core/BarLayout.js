@@ -22,6 +22,7 @@ var ITEMS = {
   plugins:       { section: "end",    label: "Plugin group",    icon: "extension",        key: "bar.plugins.enabled",       sub: "Third-party widgets" },
   tray:          { section: "end",    label: "Tray",            icon: "widgets",          key: "bar.tray.enabled",          sub: "System tray icons" },
   clock:         { section: "end",    label: "Clock",           icon: "schedule",         key: "bar.clock.enabled",         sub: "Opens the dashboard" },
+  focusTimer:    { section: "end",    label: "Focus timer",     icon: "timer",            key: "bar.focusTimer",            sub: "Starts and pauses the timer" },
   keepAwake:     { section: "end",    label: "Keep awake",      icon: "coffee",           key: "bar.status.keepAwake",      sub: "Status icon" },
   update:        { section: "end",    label: "Omarchy update",  icon: "system_update_alt", key: "bar.status.update",        sub: "Status icon" },
   recording:     { section: "end",    label: "Recording",       icon: "fiber_manual_record", key: "",                       sub: "Shown while recording" },
@@ -42,7 +43,7 @@ var PAGES = {
   apps: "taskbarApps", logo: "barButtons", workspaces: "workspaces", activeWindow: "activeWindow", tray: "tray", clock: "clock",
   keepAwake: "status", update: "status", recording: "", notifications: "status", peripheralBattery: "status", lockStatus: "status",
   audio: "status", microphone: "status", kbLayout: "status", network: "status", bluetooth: "status",
-  battery: "status", plugins: "", power: "barButtons", overflow: ""
+  battery: "status", plugins: "", power: "barButtons", focusTimer: "barButtons", overflow: ""
 }
 
 // A widget's category (its manifest's barWidget.category) as an icon, for its
@@ -62,7 +63,7 @@ function categoryIcon(category) {
 var ORDER = {
   start: ["logo", "workspaces", "apps"],
   center: ["activeWindow"],
-  end: ["overflow", "plugins", "tray", "clock"].concat(STATUS).concat(["power"])
+  end: ["overflow", "plugins", "tray", "clock", "focusTimer"].concat(STATUS).concat(["power"])
 }
 
 // Omarchy's own bar widgets that Omacale already draws itself (the value is

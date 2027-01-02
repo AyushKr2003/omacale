@@ -13,14 +13,14 @@ function test(name, fn) {
 // Values made inside the vm context have its own Array prototype: compare plain copies.
 const plain = v => JSON.parse(JSON.stringify(v))
 const eq = (a, b) => assert.deepStrictEqual(plain(a), plain(b))
-const DEF_END = ["overflow", "plugins", "tray", "clock", "keepAwake", "update", "recording", "notifications", "peripheralBattery", "lockStatus",
+const DEF_END = ["overflow", "plugins", "tray", "clock", "focusTimer", "keepAwake", "update", "recording", "notifications", "peripheralBattery", "lockStatus",
   "audio", "microphone", "kbLayout", "network", "bluetooth", "battery", "power"]
 
 test("defaults are today's order", () => eq(B.defaults(), { start: ["logo", "workspaces", "apps"], center: ["activeWindow"], end: DEF_END, removed: [], drawer: [] }))
 test("nothing saved resolves to defaults", () => eq(B.resolve(undefined, []), B.defaults()))
 test("empty lists resolve to defaults", () => eq(B.resolve({ start: [], center: [], end: [] }, []), B.defaults()))
 test("a saved order is kept", () => {
-  const saved = { start: ["logo", "workspaces", "apps", "network", "bluetooth"], center: ["clock"], end: ["overflow", "activeWindow", "plugins", "tray",
+  const saved = { start: ["logo", "workspaces", "apps", "network", "bluetooth"], center: ["clock"], end: ["overflow", "activeWindow", "plugins", "tray", "focusTimer",
     "keepAwake", "update", "recording", "notifications", "peripheralBattery", "lockStatus", "audio", "microphone", "kbLayout", "battery", "power"], removed: [], drawer: [] }
   eq(B.resolve(saved, []), saved)
 })

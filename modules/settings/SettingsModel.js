@@ -968,11 +968,12 @@ var subpages = {
     ]
   },
   barButtons: {
-    title: "Logo and power",
+    title: "Logo, power and focus timer",
     rows: [
       { type: "toggle", key: "bar.logo", label: "Logo", subtext: "Icon at the start of the bar; click opens the launcher" },
       { type: "custom", comp: "logoPicker" },
-      { type: "toggle", key: "bar.power", label: "Power button", subtext: "Opens the session menu" }
+      { type: "toggle", key: "bar.power", label: "Power button", subtext: "Opens the session menu" },
+      { type: "toggle", key: "bar.focusTimer", label: "Focus timer", subtext: "Time left on the focus timer; click starts and pauses it, right-click skips, middle-click opens the Focus tab" }
     ]
   },
   status: {
@@ -1251,6 +1252,11 @@ var subpages = {
     rows: [
       { type: "section", text: "General" },
       { type: "toggle", key: "sidebar.enabled", label: "Enabled", subtext: "Enable notification sidebar drawer" },
+      { type: "select", key: "sidebar.position", label: "Side", subtext: "Where the sidebar, utilities, session menu, toasts and OSD sit", options: [
+        { value: "auto", label: "Automatic (away from the bar)" },
+        { value: "left", label: "Left" },
+        { value: "right", label: "Right" }
+      ] },
       { type: "slider", key: "sidebar.width", label: "Sidebar width (at 100% scale)", from: 320, to: 600, step: 10, unit: "px" }
     ]
   },

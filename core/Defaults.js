@@ -40,7 +40,7 @@ var values = {
     innerWidth: 40,        // the pills' breadth (px at 1x)
     logo: true,
     logoIcon: "omarchy",   // see Logos.js
-    power: true,
+    power: true, focusTimer: false,
     workspaces: { shown: 5, display: "shapes", focusedShape: "random", layoutClick: "right", activeIndicator: true, activeTrail: true, occupiedBg: false, showWindows: true, maxWindowIcons: 5, specialDisplay: "icons", specialShowWindows: true },
     activeWindow: { enabled: true, compact: false },
     apps: { enabled: false, showRunning: true, useAvailableSpace: true, showSettings: false, maxShown: 8, items: [] },
@@ -92,7 +92,7 @@ var values = {
     icons: { logout: "", shutdown: "", hibernate: "", reboot: "", lock: "", screensaver: "" },
     commands: { logout: "", shutdown: "", hibernate: "", reboot: "", lock: "", screensaver: "" }
   },
-  sidebar: { enabled: true, width: 430 },
+  sidebar: { enabled: true, position: "auto", width: 430 },
   // Workspace overview (SUPER + TAB). `scale` is a ceiling: the grid is shrunk
   // further whenever rows x columns would not fit the screen.
   overview: { enabled: true, position: "middle", detached: false, gap: 48, rows: 2, columns: 5, scale: 0.18, hideEmptyRows: true, previews: true, showIcons: true },

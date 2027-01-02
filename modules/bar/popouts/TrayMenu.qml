@@ -166,6 +166,46 @@ Item {
               }
             }
           }
+          // The fork's "Hide from tray": into bar.tray.hiddenIcons, which
+          // Settings › Tray turns back on.
+          Rectangle {
+            id: hideCard
+            visible: !page.isSub && page.hasChildren && !!tm.popouts.trayItem && String(tm.popouts.trayItem.id || "") !== ""
+            width: Tk.sizes.trayMenuWidth + Tk.padding.medium * 2
+            height: hideEntry.height + Tk.padding.medium * 2
+            radius: Tk.rounding.large
+            color: Colours.m3surfaceContainer
+            Item {
+              id: hideEntry
+              function navLabelText() { return hideLabel.text }
+              readonly property var modelData: ({ hasChildren: false })
+              x: Tk.padding.medium
+              y: Tk.padding.medium
+              width: Tk.sizes.trayMenuWidth
+              height: hideLabel.implicitHeight
+              StateLayer {
+                anchors.margins: -Tk.padding.extraSmall / 2
+                anchors.leftMargin: -Tk.padding.small
+                anchors.rightMargin: -Tk.padding.small
+                radius: Tk.rounding.full
+                onClicked: {
+                  const id = tm.popouts.trayItem.id, hidden = Array.from(Config.o.bar.tray.hiddenIcons)
+                  tm.popouts.closeRequested()
+                  if (hidden.indexOf(id) < 0) Config.set("bar.tray.hiddenIcons", hidden.concat([id]))
+                }
+              }
+              MIcon { id: hideIcon; anchors.verticalCenter: parent.verticalCenter; text: "visibility_off"; color: Colours.m3onSurfaceVariant }
+              MText {
+                id: hideLabel
+                anchors.left: hideIcon.right
+                anchors.leftMargin: Tk.spacing.medium
+                anchors.right: parent.right
+                text: "Hide from tray"
+                elide: Text.ElideRight
+                color: Colours.m3onSurfaceVariant
+              }
+            }
+          }
           // Back, under the entries: a secondary pill that overhangs its
           // text (more on the right), spacing.extraSmall below the last row.
           Item {

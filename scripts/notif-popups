@@ -81,6 +81,9 @@ VERIFIED_AGAINST = {
     # dev, 4.6.0.r9538 (88171d0): cards sized to their text, identical ones
     # merged, quiet under a fullscreen window
     "ad62ac4369cdbe5c404ab7d205bc789baf142c3d44da5c61675a0afcdc14d185",
+    # dev, 4.6.0.r10256 (5d3f9ff): notifications.position, senders of expired
+    # cards kept open for a replay
+    "b162153291b53036cd3315fd0f8e1153ab3c52e80faf2c52e5b6a7c0d4df90e7",
 }
 
 HOME = os.path.expanduser("~")

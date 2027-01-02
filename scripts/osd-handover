@@ -81,6 +81,8 @@ VERIFIED_AGAINST = {
     "3c0cc66ff351812626a61b654cde6f55b9df940727e507819cbb7b6aff83fac6",
     # Omarchy dev, 4.6.0.r9789 (591cea1): show() without rawProgressText
     "5788f340e70682e053d4dc90842db4cbc9d0429d6479682d7e3337e5482ebe75",
+    # Omarchy dev, 4.6.0.r10256 (5d3f9ff): osd.position, shadows
+    "b737050d7cad7ae34ccb1ce3c46edc5cb302df87d8180865cd0bc4f5fbabb83f",
 }
 
 HOME = os.path.expanduser("~")

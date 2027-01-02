@@ -816,7 +816,7 @@ Item {
     if (seg.kind === "status") return cStatus
     if (seg.kind === "plugin") return cSinglePlugin
     return ({ logo: cLogo, workspaces: cWorkspaces, activeWindow: cActiveWindow, plugins: cPlugins,
-      tray: cTray, clock: cClock, power: cPower, overflow: cOverflow })[seg.id] || null
+      tray: cTray, clock: cClock, power: cPower, focusTimer: cFocusTimer, overflow: cOverflow })[seg.id] || null
   }
   Component { id: cApps; AppsEntry { bar: root } }
   Component { id: cLogo; LogoEntry { bar: root } }
@@ -827,6 +827,7 @@ Item {
   Component { id: cClock; ClockEntry { bar: root } }
   Component { id: cStatus; StatusRun { bar: root } }
   Component { id: cPower; PowerEntry { bar: root } }
+  Component { id: cFocusTimer; FocusTimerEntry { bar: root } }
   Component { id: cSinglePlugin; SinglePluginEntry { bar: root } }
   Component { id: cOverflow; OverflowEntry { bar: root } }
 

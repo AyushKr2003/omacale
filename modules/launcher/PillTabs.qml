@@ -29,7 +29,9 @@ Item {
   function reveal() {
     const t = rep.itemAt(index)
     if (!t) return
-    if (t.x < flick.contentX) flick.contentX = t.x
+    // At the start whenever the tab fits there, so the first one isn't cut.
+    if (t.x + t.width <= flick.width) flick.contentX = 0
+    else if (t.x < flick.contentX) flick.contentX = t.x
     else if (t.x + t.width > flick.contentX + flick.width) flick.contentX = t.x + t.width - flick.width
   }
 
@@ -39,6 +41,7 @@ Item {
     id: flick
     anchors.fill: parent
     contentWidth: row.implicitWidth
+    onWidthChanged: root.reveal()
     contentHeight: height
     flickableDirection: Flickable.HorizontalFlick
     boundsBehavior: Flickable.StopAtBounds

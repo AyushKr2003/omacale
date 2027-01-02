@@ -62,7 +62,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, HERE)
 import handover  # noqa: E402
 
-MARKER = "omacale:lock-view v9"
+MARKER = "omacale:lock-view v10"
 
 # The stock lock Service.qml files the wrapper has been verified against
 # (sha256). Anything else is refused and the lock stays Omarchy's own until an
@@ -96,6 +96,9 @@ VERIFIED_SERVICES = {
     # Omarchy dev, 4.6.0.r9789 (591cea1): fingerprintReady, one wake for a
     # burst of input, locks with no screen attached
     "f1ec2ff3c6e09dc55e8fd1190f7eb5cc72001d45d9efce8b1faac9fd5f03ad22",
+    # Omarchy dev, 4.6.0.r10256 (5d3f9ff): lock layouts and their clock, the
+    # login screen over a locked desktop
+    "941038437071da8db400e3dd71147b42079d0df58aebbe48d9707eb734c0a102",
 }
 
 HOME = os.path.expanduser("~")
@@ -265,9 +268,15 @@ def view_usage(service_qml, block="LockView"):
     return names
 
 
+# What every Item has, which a service may set on its view without the view
+# declaring it (r10256 hides the view while the login screen takes over).
+ITEM_PROPERTIES = {"visible", "enabled", "opacity", "z", "focus"}
+
+
 def view_provides(template_qml):
-    """Every property and signal the wrapper declares."""
-    names = set(re.findall(r"^\s*(?:readonly\s+)?property\s+\S+\s+([A-Za-z_]\w*)", template_qml, re.M))
+    """Every property and signal the wrapper declares, or has as an Item."""
+    names = set(ITEM_PROPERTIES)
+    names |= set(re.findall(r"^\s*(?:readonly\s+)?property\s+\S+\s+([A-Za-z_]\w*)", template_qml, re.M))
     names |= set(re.findall(r"^\s*signal\s+([A-Za-z_]\w*)", template_qml, re.M))
     return names
 

@@ -1,4 +1,4 @@
-// omacale:lock-view v9
+// omacale:lock-view v10
 //
 // Written into the clone of Omarchy's lock plugin by
 // scripts/lock-screen. Omarchy's own view is kept beside it as
@@ -40,6 +40,13 @@ Item {
   property bool powerSaverActive: false
   property string passwordText: ""
   property bool syncingPasswordText: false
+  // shell.json's `lock` (the stock layouts: clock, corner, splash, theme) and
+  // what those draw with. Omacale's view has its own layout and ignores them;
+  // they are for the stock view behind it.
+  property var config: ({})
+  property var shades: null
+  property date now: new Date()
+  property string timeFormat: ""
 
   signal submitPassword(string password)
   signal passwordTextEdited(string password)
@@ -94,13 +101,15 @@ Item {
   // 2026-09-09, the video poster with the OWE lock feed on 2026-09-20, the
   // fingerprint-reader-unavailable notice by r6807, the fingerprint scan and
   // rejection and the wallpaper cache it shares with the desktop by r9538,
-  // whether the reader is ready by r9789.
+  // whether the reader is ready by r9789, the lock layouts and their clock by
+  // r10256.
   // Assigning one the installed view lacks is a load error, and a broken view
   // takes Service.qml -- and with it the lock IPC and the lock itself -- down,
   // so these are bound only where the view has them. Everything assigned
   // directly below is in every Omarchy 4 (lock-screen checks that too).
   readonly property var stockOptional: ["displaysBlank", "fingerprintUnavailable", "powerSaverActive", "videoPosterPath",
-    "backgroundVersionPrefix", "wallpaperDecodeSize", "fingerprintReady", "fingerprintScanning", "fingerprintRejected", "fingerprintRejectCount"]
+    "backgroundVersionPrefix", "wallpaperDecodeSize", "fingerprintReady", "fingerprintScanning", "fingerprintRejected", "fingerprintRejectCount",
+    "config", "shades", "now", "timeFormat"]
 
   Component {
     id: stock

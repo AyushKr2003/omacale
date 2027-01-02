@@ -17,6 +17,7 @@ import "../../core/LauncherSearch.js" as LS
 // ">clipboard " is Omarchy's clipboard history (ClipboardService); the
 // selected entry's text or image shows in its own panel beside the launcher
 // (ClipboardPreview, placed by ScreenScope, as Caelestia PR #1298).
+// ">emoji " is the fork's emoji picker over Omarchy's list (EmojiGrid).
 Item {
   id: root
 
@@ -34,10 +35,12 @@ Item {
   readonly property string themePrefix: prefix + "theme "
   readonly property string calcPrefix: prefix + "calc "
   readonly property string clipPrefix: prefix + "clipboard "
+  readonly property string emojiPrefix: prefix + "emoji "
   readonly property string mode: search.text.startsWith(wallPrefix) ? "wallpapers"
                                : search.text.startsWith(themePrefix) ? "themes"
                                : search.text.startsWith(calcPrefix) ? "calc"
                                : search.text.startsWith(clipPrefix) ? "clipboard"
+                               : search.text.startsWith(emojiPrefix) ? "emoji"
                                : search.text.startsWith(menuPrefix) ? "menu" : "apps"
   readonly property bool actionMode: mode === "apps" && search.text.startsWith(prefix)
   readonly property bool menuMode: mode === "menu"
@@ -50,6 +53,8 @@ Item {
   // The modes that draw into the results list, as opposed to the carousel.
   readonly property bool listMode: animState === "apps" || animState === "menu" || animState === "calc" || animState === "clipboard"
   readonly property bool clipShown: animState === "clipboard"
+  readonly property bool emojiMode: mode === "emoji"
+  readonly property bool emojiShown: animState === "emoji"
   // Sizes lag `mode` behind a fade, as Caelestia's animState.
   property string animState: mode
   property real screenWidth: 0
@@ -60,7 +65,7 @@ Item {
   property string pendingText: ""
 
   // Open straight into a carousel ("wallpaper" / "theme"), the Omarchy menu
-  // ("menu") or the clipboard ("clipboard"), e.g. from IPC.
+  // ("menu"), the clipboard ("clipboard") or the emojis ("emoji"), e.g. from IPC.
   function openMode(kind) {
     const text = kind === "menu" ? menuPrefix : prefix + kind + " "
     if (active) { search.text = text; search.forceActiveFocus() }
@@ -174,9 +179,38 @@ Item {
     return rows
   }
 
+  // ---------------------------------------------------------------- emojis
+  // Omarchy's picker keys where it has them: Enter inserts into the window the
+  // launcher was opened over. Shift+Enter copies, as for the clipboard, and
+  // Ctrl+F / Ctrl+T are the heart and the skin tone.
+  property string emojiCat: "all"
+  function pickEmoji(item, copy) {
+    if (!item) return
+    if (copy) EmojiService.copy(item)
+    else EmojiService.insert(item)
+    root.dismissed()
+  }
+  // True when the key was the grid's.
+  function emojiKey(e) {
+    const g = emojiLoader.item
+    if (!emojiShown || !g) return false
+    const ctrl = !!(e.modifiers & Qt.ControlModifier), vim = ctrl && cfg.vimKeybinds
+    if (e.key === Qt.Key_Left || (vim && e.key === Qt.Key_H)) g.move(-1, 0)
+    else if (e.key === Qt.Key_Right || (vim && e.key === Qt.Key_L)) g.move(1, 0)
+    else if (e.key === Qt.Key_Up || (vim && e.key === Qt.Key_K)) g.move(0, -1)
+    else if (e.key === Qt.Key_Down || (vim && e.key === Qt.Key_J)) g.move(0, 1)
+    else if (e.key === Qt.Key_PageDown) g.page(1)
+    else if (e.key === Qt.Key_PageUp) g.page(-1)
+    else if (ctrl && e.key === Qt.Key_F) EmojiService.toggleFavourite(g.current)
+    else if (ctrl && e.key === Qt.Key_T) EmojiService.cycleTone()
+    else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) pickEmoji(g.current, !!(e.modifiers & Qt.ShiftModifier))
+    else return false
+    return true
+  }
+
   // ------------------------------------------------------------------ tabs
-  // The clipboard's filters and the wallpaper carousel's folders share one
-  // PillTabs and its keys: Alt+1..9, and Tab / Shift+Tab unless vim keys have
+  // The clipboard's filters, the emoji categories and the wallpaper carousel's
+  // folders share one PillTabs and its keys: Alt+1..9, and Tab / Shift+Tab unless vim keys have
   // Tab. The folder tabs show only with Settings › Launcher › Folder tabs and
   // two or more folders, and open on the current wallpaper's.
   readonly property var clipTabs: [{ id: "all", text: "All" }, { id: "text", text: "Text" }, { id: "images", text: "Images" }, { id: "files", text: "Files" }]
@@ -185,15 +219,16 @@ Item {
   readonly property var wallTabList: cfg.wallpaperTabs ? LS.wallFolders(Wallpapers.walls) : []
   readonly property bool wallTabsShown: animState === "wallpapers" && wallTabList.length >= 2
   readonly property string wallFolder: wallTabsShown ? (wallTabList.some(t => t.id === wallTab) ? wallTab : wallTabList[0].id) : ""
-  readonly property bool tabsShown: clipShown || wallTabsShown
-  readonly property var tabModel: clipShown ? clipTabs : wallTabList
-  readonly property string tabCurrent: clipShown ? clipFilter : wallFolder
+  readonly property bool tabsShown: clipShown || emojiShown || wallTabsShown
+  readonly property var tabModel: clipShown ? clipTabs : emojiShown ? EmojiService.categories : wallTabList
+  readonly property string tabCurrent: clipShown ? clipFilter : emojiShown ? emojiCat : wallFolder
   // The room the tabs take, only while they show.
   readonly property real tabsExtra: tabsShown ? tabs.implicitHeight + Tk.spacing.small : 0
 
   function syncWallTab() { if (!wallTabChosen) wallTab = LS.currentFolder(Wallpapers.walls, Wallpapers.currentWall) }
   function setTab(tabId) {
     if (clipShown) { clipFilter = tabId; clipConfirm = false }
+    else if (emojiShown) emojiCat = tabId
     else if (wallTabsShown) { wallTab = tabId; wallTabChosen = true }
   }
   function cycleTab(delta) {
@@ -223,6 +258,7 @@ Item {
 
   onModeChanged: {
     if (mode === "calc") qalcProbe.running = true
+    if (mode === "emoji") { EmojiService.load(); emojiCat = EmojiService.state.recent.length ? "recent" : "all" }
     if (mode === "menu") { menuReset(); MenuService.open("root") }
     if (mode === "wallpapers") { wallTabChosen = false; syncWallTab() }
     clipConfirm = false
@@ -231,6 +267,7 @@ Item {
   readonly property var actions: [
     { name: "Calculator", comment: "Do simple maths equations", icon: "calculate", autocomplete: "calc" },
     { name: "Clipboard", comment: "Browse the clipboard history", icon: "content_paste", autocomplete: "clipboard" },
+    { name: "Emoji", comment: "Find and insert an emoji", icon: "mood", autocomplete: "emoji" },
     { name: "Settings", comment: "Open Omacale settings", icon: "settings", settings: true },
     { name: "Lock", comment: "Lock the screen", icon: "lock", cmd: "omarchy system lock", dangerous: true },
     { name: "Logout", comment: "End this session", icon: "logout", cmd: "omarchy system logout", dangerous: true },
@@ -254,7 +291,7 @@ Item {
   Connections { target: AppUsage; function onReadyChanged() { root.readUsage() } }
 
   readonly property var results: {
-    if (mode === "wallpapers" || mode === "themes") return []
+    if (mode === "wallpapers" || mode === "themes" || emojiMode) return []
     if (menuMode) return MenuService.rows(menuPath, menuQuery)
     if (calcMode) return [calcRow]
     if (clipMode) return clipFilter === "all" ? ClipboardService.rows(query) : clipRows()
@@ -365,12 +402,15 @@ Item {
   property bool pointerPrimed: false
   property point pointerLast
   function disarmPointer() { pointerPrimed = false }
-  function hoverRow(index, area, e) {
+  function pointerMoved(area, e) {
     const p = area.mapToItem(null, e.x, e.y)
     const moved = pointerPrimed && (Math.abs(p.x - pointerLast.x) > 1 || Math.abs(p.y - pointerLast.y) > 1)
     if (!pointerPrimed || moved) pointerLast = p
     pointerPrimed = true
-    if (moved && !(results[index] && results[index].disabled)) list.currentIndex = index
+    return moved
+  }
+  function hoverRow(index, area, e) {
+    if (pointerMoved(area, e) && !(results[index] && results[index].disabled)) list.currentIndex = index
   }
 
   readonly property var carouselView: carousel.item
@@ -383,10 +423,12 @@ Item {
   readonly property int shownRows: Math.max(0, Math.min(cfg.maxShown, clipShown ? cfg.maxShown : results.length, fitRows))
   readonly property real listH: results.length ? (itemH + Tk.spacing.small) * shownRows - Tk.spacing.small : emptyState.implicitHeight
 
-  readonly property real contentW: listMode ? Tk.sizes.launcherItemWidth
+  // As tall as a full list, so moving between categories doesn't resize it.
+  readonly property real emojiH: Math.min(Tk.px(430), maxHeight - searchBox.height - padding * 3 - tabsExtra)
+  readonly property real contentW: listMode || emojiShown ? Tk.sizes.launcherItemWidth
     : Math.max(Tk.sizes.launcherItemWidth * 1.2, carouselView ? carouselView.implicitWidth : 0)
   // The tabs add their own height, and only while they show.
-  readonly property real contentH: listMode ? listH + (clipShown ? tabsExtra : 0) : Tk.sizes.launcherWallpaperHeight + (wallTabsShown ? tabsExtra : 0)
+  readonly property real contentH: emojiShown ? emojiH + tabsExtra : listMode ? listH + (clipShown ? tabsExtra : 0) : Tk.sizes.launcherWallpaperHeight + (wallTabsShown ? tabsExtra : 0)
 
   implicitWidth: contentW + padding * 2
   implicitHeight: contentH + padding + padding + searchBox.height + Math.max(0, padding - Tk.frameBorder)
@@ -675,7 +717,7 @@ Item {
 
     Loader {
       id: carousel
-      active: !root.listMode
+      active: !root.listMode && !root.emojiShown
       asynchronous: true
       anchors.top: parent.top
       height: Tk.sizes.launcherWallpaperHeight
@@ -691,14 +733,28 @@ Item {
       }
     }
 
-    // The clipboard's filters sit above its list, the wallpaper folders under
+    Loader {
+      id: emojiLoader
+      active: root.emojiShown
+      y: root.tabsExtra
+      width: Tk.sizes.launcherItemWidth
+      height: root.emojiH
+      sourceComponent: EmojiGrid {
+        category: root.emojiCat
+        query: root.emojiMode ? root.query : ""
+        onPicked: (item, copy) => root.pickEmoji(item, copy)
+        onHovered: (index, area, e) => { if (root.pointerMoved(area, e)) currentIndex = index }
+      }
+    }
+
+    // The clipboard's filters and the emoji categories sit above, the wallpaper folders under
     // the carousel; the launcher is as much taller as they are, and only then.
     PillTabs {
       id: tabs
       visible: root.tabsShown
-      width: Math.min(parent.width, implicitWidth)
-      x: root.clipShown ? Tk.padding.medium : (parent.width - width) / 2
-      y: root.clipShown ? 0 : Tk.sizes.launcherWallpaperHeight + Tk.spacing.small
+      width: Math.min(parent.width - (root.emojiShown ? Tk.padding.medium * 2 : 0), implicitWidth)
+      x: root.clipShown || root.emojiShown ? Tk.padding.medium : (parent.width - width) / 2
+      y: root.clipShown || root.emojiShown ? 0 : Tk.sizes.launcherWallpaperHeight + Tk.spacing.small
       model: root.tabModel
       current: root.tabCurrent
       onPicked: tabId => root.setTab(tabId)
@@ -706,8 +762,9 @@ Item {
 
     Row {
       id: emptyState
-      readonly property bool carouselMode: !root.listMode
-      readonly property bool empty: carouselMode ? !!root.carouselView && root.carouselView.count === 0 : root.results.length === 0
+      readonly property bool carouselMode: !root.listMode && !root.emojiShown
+      readonly property bool emojiEmpty: root.emojiShown && !!emojiLoader.item && emojiLoader.item.count === 0 && (EmojiService.failed || EmojiService.items.length > 0)
+      readonly property bool empty: root.emojiShown ? emojiEmpty : carouselMode ? !!root.carouselView && root.carouselView.count === 0 : root.results.length === 0
       anchors.horizontalCenter: parent.horizontalCenter
       y: (root.clipShown ? root.tabsExtra : 0) + (parent.height - root.tabsExtra - implicitHeight) / 2
       opacity: empty ? 1 : 0
@@ -727,6 +784,8 @@ Item {
             : root.menuMode && !MenuService.available ? "Omarchy menu unavailable"
             : root.menuMode && !MenuService.ready ? "Reading the Omarchy menu…"
             : root.clipShown && !ClipboardService.available ? "Omarchy clipboard unavailable"
+            : root.emojiShown && EmojiService.failed ? "Omarchy's emoji list unavailable"
+            : root.emojiShown && !root.query.trim() ? (root.emojiCat === "favourites" ? "No favourites yet" : "No recent emojis yet")
             : emptyState.clipEmpty ? "Clipboard history is empty"
             : emptyState.kindEmpty ? "No " + (root.clipFilter === "text" ? "text" : root.clipFilter) + " in the history" : "No results"
           color: Colours.m3onSurfaceVariant; font.pointSize: Tk.body.large; weight: Font.Medium
@@ -736,6 +795,8 @@ Item {
             ? "Try putting some wallpapers in ~/.config/omarchy/backgrounds/" + Wallpapers.currentTheme
             : root.menuMode && !MenuService.available ? "Omarchy's menu engine was not found in " + MenuService.omarchyPath
             : root.clipShown && !ClipboardService.available ? "Omarchy's clipboard engine was not found in " + ClipboardService.omarchyPath
+            : root.emojiShown && EmojiService.failed ? "It was not found in " + EmojiService.omarchyPath
+            : root.emojiShown && !root.query.trim() ? (root.emojiCat === "favourites" ? "Ctrl+F or the heart adds one" : "The ones you pick show up here")
             : emptyState.clipEmpty && !ClipboardService.recording ? "Enable the omarchy.clipboard plugin to record history"
             : emptyState.clipEmpty ? "Copy something and it shows up here"
             : emptyState.kindEmpty ? "Pick another filter, or copy one"
@@ -898,6 +959,7 @@ Item {
         }
         if (e.key === Qt.Key_Escape) { root.dismissed(); e.accepted = true }
         else if (root.tabKey(e)) e.accepted = true
+        else if (root.emojiKey(e)) e.accepted = true
         else if (e.key === Qt.Key_Down || (e.key === Qt.Key_Tab && !(e.modifiers & Qt.ShiftModifier))
                  || (root.cfg.vimKeybinds && (e.modifiers & Qt.ControlModifier) && (e.key === Qt.Key_J || e.key === Qt.Key_N))) { root.stepList(1); e.accepted = true }
         else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab || (e.key === Qt.Key_Tab && (e.modifiers & Qt.ShiftModifier))

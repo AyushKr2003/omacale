@@ -137,6 +137,7 @@ QtObject {
         property bool logo: true
         property string logoIcon: "omarchy"
         property bool power: true
+        property bool focusTimer: false
         property JsonObject workspaces: JsonObject {
           property int shown: 5
           property string display: "shapes"
@@ -358,6 +359,8 @@ QtObject {
       }
       property JsonObject sidebar: JsonObject {
         property bool enabled: true
+        // The fork's sidebar.position: auto | left | right.
+        property string position: "auto"
         property int width: 430
       }
       property JsonObject lock: JsonObject {

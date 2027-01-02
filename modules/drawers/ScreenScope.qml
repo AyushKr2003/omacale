@@ -41,7 +41,8 @@ Scope {
   readonly property bool toastsHere: Screens.targetFor(screen.name, cfg.notifs.screen, focusedName, connected)
   readonly property bool osdHere: Screens.targetFor(screen.name, cfg.osd.screen, focusedName, connected)
   readonly property bool barVert: barPos === "left" || barPos === "right"
-  readonly property bool mirror: barPos === "right"
+  // Settings › Sidebar can pin them to one side whatever the bar's edge.
+  readonly property bool mirror: cfg.sidebar.position === "left" || (cfg.sidebar.position !== "right" && barPos === "right")
   // A bottom bar puts utilities on top and the notification sidebar under it
   // (the other way round from every other edge), so the bar's popouts and the
   // utilities' hover corner don't share the bottom-right of the screen.
@@ -385,9 +386,9 @@ Scope {
         return
       }
       if (name === "launcher" && scope.cfg.launcher.enabled) {
-        // With a mode ("wallpaper" / "theme" / "menu" / "clipboard") it opens
+        // With a mode ("wallpaper" / "theme" / "menu" / "clipboard" / "emoji") it opens
         // onto it, and only closes if that mode is already showing.
-        const mode = arg === "wallpaper" ? "wallpapers" : arg === "theme" ? "themes" : arg === "menu" ? "menu" : arg === "clipboard" ? "clipboard" : ""
+        const mode = arg === "wallpaper" ? "wallpapers" : arg === "theme" ? "themes" : arg === "menu" ? "menu" : arg === "clipboard" || arg === "emoji" ? arg : ""
         if (mode && !(scope.launcher && launch && launch.mode === mode)) { scope.launcher = true; launch.openMode(arg) }
         else scope.launcher = !scope.launcher
       }

@@ -290,6 +290,7 @@ entries = {
     "ClockEntry": 'entryId: "clock"; shown: bar.cfg.clock.enabled',
     "StatusRun": 'entryId: "status:" + ids.join(","); shown: false',
     "PowerEntry": 'entryId: "power"; shown: bar.cfg.power',
+    "FocusTimerEntry": 'entryId: "focusTimer"; shown: false',
     "SinglePluginEntry": 'entryId: "plugin:" + pluginId; shown: false',
     "OverflowEntry": 'entryId: "overflow"; shown: false',
 }

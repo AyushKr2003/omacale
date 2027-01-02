@@ -39,10 +39,10 @@ Everything is set in the Settings app and applies live. Features marked ○ are 
 
 <img src="docs/readme/card-bar.webp" width="880" alt="Bar and launcher. On any edge of any screen, with a notch for what's playing.">
 
-- **Bar**: Workspaces, active window, tray, clock, status icons and popouts. Any edge, set per screen; drag items to the start, centre or end
+- **Bar**: Workspaces, active window, tray, clock, focus timer, status icons and popouts. Any edge, set per screen; drag items to the start, centre or end
 - **Notch**: The playing track and focus timer with their buttons, and an optional clock
 - **Taskbar apps** ○: Pinned apps, groups and folders, with per-app menus ([guide](docs/taskbar-apps.md))
-- **Launcher**: Apps, `>calc`, `>clipboard`, `>wallpaper`, `>theme`, and `:` for the Omarchy menu
+- **Launcher**: Apps, `>calc`, `>clipboard`, `>emoji`, `>wallpaper`, `>theme`, and `:` for the Omarchy menu
 - **Plugins**: Hosts Omarchy and third-party bar widgets
 
 <img src="docs/readme/card-dashboard.webp" width="880" alt="Dashboard and panels. Music, weather, notes and study time in one drawer.">
@@ -167,6 +167,7 @@ To remove it, run `./uninstall.sh`, which restores your previous bar. Don't use 
 | Settings | Type to search on open, `Enter` / `↓` move to results, `/` return to search, `Backspace` go back when the field is empty |
 | Launcher `:` | `Enter` / `→` open, `Backspace` / `←` back |
 | Launcher `>clipboard` | `Enter` paste, `Shift + Enter` copy, `Alt + Enter` open, `Delete` remove, `Shift + Delete` clear, `Tab` / `Alt + 1..4` filter |
+| Launcher `>emoji` | Arrows move, `Enter` insert, `Shift + Enter` copy, `Ctrl + F` favourite, `Ctrl + T` skin tone, `Tab` / `Alt + 1..9` category |
 
 </details>
 
@@ -177,7 +178,7 @@ To remove it, run `./uninstall.sh`, which restores your previous bar. Don't use 
 
 ```bash
 omarchy-shell omacale <launcher|dashboard|sidebar|utilities|overview|session|settings|close>
-omarchy-shell omacale <wallpapers|themes|menu|clipboard|windowInfo|barFocus>
+omarchy-shell omacale <wallpapers|themes|menu|clipboard|emoji|windowInfo|barFocus>
 omarchy-shell omacale dashboardTab <dashboard|media|performance|weather|focus|notes>
 omarchy-shell omacale settingsPage <page>
 omarchy-shell omacale widgets edit|done|toggle

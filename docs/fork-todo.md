@@ -26,10 +26,15 @@ Launcher and power menu (self-contained, used daily):
 - [ ] Keybinding list: `modules/launcher/KeybindsList.qml`, `services/Keybinds.qml`
 - [ ] Window switcher: `modules/launcher/WindowSwitcherList.qml`, `services/Windows.qml`
 - [ ] Animations list: `modules/launcher/AnimationsList.qml`, `services/Animations.qml`
-- [ ] Emoji and colour scheme lists, if ours lacks them: `modules/launcher/services/`
+- [x] Emoji picker: `>emoji ` (without Nerd Font glyphs: Omarchy has no list of them). Colour scheme list: still to compare
 - [x] Radial power dial: `modules/session/PowerDial.qml`, `PowerView.qml`, `Dial.js`
 
 Bar:
+- [x] Focus timer item: `modules/bar/components/Pomodoro.qml` (no popout: middle-click opens the Focus tab)
+- [x] "Hide from tray" in the tray menu
+- [x] Side panels pinned left or right: `sidebar.position`
+- [ ] Taskbar and notch studio, editing the bar on the bar itself: `modules/background/edit/`, `modules/bar/` (about 10,000 lines; Settings › Taskbar › Layout already drags items between sections)
+- [ ] The notch as a bar item: `modules/bar/components/NotchEntry.qml`, `popouts/NotchPopout.qml`
 - [ ] Dock (621 lines): `modules/bar/components/Dock.qml`
 - [ ] GitHub activity: `GithubActivity.qml`, `GithubStore.qml` (asks GitHub, check how it signs in)
 - [ ] Spotify item: `Spotify.qml`
@@ -56,6 +61,9 @@ Other:
 ## Probably skip
 
 AI sidebar (`modules/sidebar/ai/`, `services/Ai*.qml`): left out, decided 2026-12-25.
+
+Video profile pictures (Caelestia 2.7.0): `~/.face` is shared with the login screen, which can't show one.
+Region picker and annotations (2.7.0): Omarchy's screenshot tool has the job.
 
 Updates, password prompt (polkit), wallpaper engine, HP Victus controls, the fork's CLI: Omarchy has the job
 or cannot back it (see `CLAUDE.md`, rule 2). Word-by-word karaoke lyrics are now ported (`scripts/lyrics.py` using `lyrics-api.boidu.dev`, LyricsPlus, and `lrclib.net`).

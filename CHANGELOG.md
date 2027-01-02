@@ -2,6 +2,21 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.84.0 - 2027-01-03
+
+### Added
+- **launcher**: an emoji picker. Type `>emoji`, or run `omarchy-shell omacale emoji` (`SUPER + CTRL + E` in `keybinds.lua`, off until you uncomment it). Enter inserts the emoji into the window you were in, Shift+Enter copies it, Ctrl+F keeps it as a favourite and Ctrl+T changes the skin tone. The list is Omarchy's own
+- **bar**: a focus timer, off by default, in Settings › Taskbar. It shows the time left; click starts and pauses it, right-click skips and middle-click opens the Focus tab
+- **tray**: "Hide from tray" in an icon's menu. Settings › Tray brings the icon back
+- **sidebar**: Side, in Settings › Sidebar, keeps the sidebar, utilities, session menu, toasts and OSD on the left or the right whatever the bar's edge
+
+### Changed
+- **notifications**: a notification that is replaced fades to its new text
+
+### Fixed
+- **lock, notifications, OSD**: work with current Omarchy dev (4.6.0.r10256), and Omarchy's list of panels knows which ones Omacale can open
+- **launcher**: the first category tab is no longer cut off
+
 ## 0.83.0 - 2027-01-03
 
 ### Added

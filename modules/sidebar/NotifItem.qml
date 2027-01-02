@@ -11,6 +11,9 @@ Rectangle {
 
   property var modelData
   property bool expanded: false
+  // A replaced notification cross-fades to its new text (Caelestia #2454).
+  property bool ready: false
+  Component.onCompleted: Qt.callLater(() => root.ready = true)
   signal dismissRequested()
   // A followed link closes the sidebar (Caelestia Notif.qml).
   signal linkOpened()
@@ -43,6 +46,7 @@ Rectangle {
 
   MText {
     id: summary
+    animate: root.ready
     x: root.pad
     y: root.pad
     width: root.expanded ? root.width - Tk.padding.medium * 2 - timeLabel.implicitWidth - Tk.spacing.small : root.width
@@ -71,6 +75,7 @@ Rectangle {
     width: Math.max(0, root.width - root.pad - x)
 
     sourceComponent: MText {
+      animate: root.ready
       text: NotifService.bodyLine(root.modelData)
       color: root.isCritical ? Colours.m3secondary : Colours.m3outline
       elide: Text.ElideRight
@@ -108,6 +113,7 @@ Rectangle {
         Layout.fillWidth: true
         // NotifService.bodyMarkup: StyledText with image tags stripped, never
         // Markdown, so showing a body fetches nothing.
+        animate: root.ready
         textFormat: NotifService.bodyFormat
         text: root.bodyText ? NotifService.bodyMarkup(root.modelData) : "No body here! :/"
         color: root.isCritical ? Colours.m3secondary : Colours.m3outline
