@@ -12,7 +12,8 @@ import "ColourTune.js" as ColourTune
 
 // Material 3 "tonal spot" scheme, the same scheme Caelestia generates from
 // the wallpaper. Here the seed is the active Omarchy theme's accent, so the
-// shell recolours itself on `omarchy theme set`.
+// shell recolours itself on `omarchy theme set`; a colour of the user's own;
+// or, as in Caelestia, the wallpaper's (appearance.seedFromWallpaper).
 //
 // HCT tone == CIELAB L*, so tonal palettes are built in CIELAB LCh with the
 // seed's hue, then chroma-reduced until the colour fits in sRGB.
@@ -21,7 +22,35 @@ QtObject {
 
   // ------------------------------------------------------------- inputs
   readonly property string seedSetting: Config.o.appearance.seed
-  readonly property color seed: Preset.winter ? "#8ecae6" : (/^#[0-9a-fA-F]{6}$/.test(seedSetting) ? seedSetting : Commons.Color.accent)
+  readonly property bool seedFromWallpaper: Config.o.appearance.seedFromWallpaper
+  // Whether the wallpaper has to be looked at: the Omarchy palette has no seed.
+  readonly property bool followWallpaper: seedFromWallpaper && Config.o.appearance.palette === "material"
+  // The seed without a preset over it. A wallpaper with no colour to give (a
+  // video, a grey or unreadable picture) leaves the theme's accent.
+  readonly property color ownSeed: {
+    const s = seedFromWallpaper ? wallSeed : seedSetting
+    return /^#[0-9a-fA-F]{6}$/.test(s) ? s : Commons.Color.accent
+  }
+  readonly property color seed: Preset.winter ? "#8ecae6" : ownSeed
+  // The wallpaper's seed (WallLuminance samples it, WallSeed.js picks it).
+  // Kept on disk too, or every start of the shell would show the theme's
+  // colours for a moment first.
+  property string wallSeed: ""
+  readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omacale"
+  readonly property FileView wallSeedFile: FileView {
+    path: root.stateDir + "/wall-seed"
+    blockLoading: true
+    printErrors: false
+    Component.onCompleted: {
+      const s = String(text()).trim()
+      if (!root.wallSeed && /^#[0-9a-f]{6}$/.test(s)) root.wallSeed = s
+    }
+  }
+  function setWallSeed(value) {
+    if (value === wallSeed) return
+    wallSeed = value
+    Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf "%s\\n" "$2" > "$1/wall-seed.tmp" && mv "$1/wall-seed.tmp" "$1/wall-seed"', "wall-seed", stateDir, value])
+  }
   // Light or dark as Omarchy decides it (ThemeMode.js: the theme's `mode`,
   // `theme_type`, a light.mode file, then its background), so the shell, GTK
   // and the templates always agree.
@@ -131,14 +160,18 @@ QtObject {
     onLoadFailed: { root.themePending = false; root.themePendingTimer.stop() }
   }
   function setSeed(value) {
+    Config.set("appearance.seedFromWallpaper", false)
     Config.set("appearance.seed", value)
     Config.set("appearance.seedTheme", value ? themeName : "")
   }
+  // The seed kept while the wallpaper was followed comes back as it was: it
+  // belongs to the theme it is brought back under, or the next start drops it.
+  onSeedFromWallpaperChanged: if (!seedFromWallpaper && Config.loaded && seedSetting && themeName) Config.set("appearance.seedTheme", themeName)
   onThemeNameChanged: {
     tuneDraft = null
     themeRolesFile.reload()
     const a = Config.o.appearance
-    if (themeName && a.seedFollowsTheme && a.seed && a.seedTheme && a.seedTheme !== themeName) setSeed("")
+    if (themeName && a.seedFollowsTheme && !a.seedFromWallpaper && a.seed && a.seedTheme && a.seedTheme !== themeName) setSeed("")
   }
 
   // ------------------------------------------------------- colour maths

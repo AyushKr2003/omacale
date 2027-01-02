@@ -2,6 +2,14 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.82.0 - 2027-01-03
+
+### Added
+- **colours**: Follow wallpaper, in Settings › Wallpaper & style › Colours. The Material palette takes its colour from the current wallpaper and changes with it, while your Omarchy theme stays as it is. Previewing wallpapers doesn't change it, and turning it off brings your own seed colour back (#58)
+
+### Fixed
+- **launcher**: a wallpaper picked in the carousel is kept after a restart on current Omarchy dev
+
 ## 0.81.2 - 2026-12-28
 
 ### Fixed

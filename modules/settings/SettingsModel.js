@@ -362,7 +362,8 @@ var subpages = {
       { type: "custom", comp: "colourTune", when: [{ key: "appearance.palette", value: "omarchy" }, PRESET_DEFAULT], search: [
         { type: "colourTune", when: [{ key: "appearance.palette", value: "omarchy" }, PRESET_DEFAULT], label: "Tune colours", subtext: "Panel darkness, panel tint, accent softness, panel solidity, accent colour, second accent, auto-tune and reset for the active Omarchy theme" }
       ] },
-      { type: "toggle", key: "appearance.seedFollowsTheme", when: { key: "appearance.palette", value: "material" }, label: "Follow theme switches", subtext: "Switching Omarchy theme drops a custom seed picked under another theme" },
+      { type: "toggle", key: "appearance.seedFromWallpaper", when: [{ key: "appearance.palette", value: "material" }, PRESET_DEFAULT], label: "Follow wallpaper", subtext: "Take the seed colour from the current wallpaper. Only the shell changes, not the Omarchy theme; off brings your own seed back" },
+      { type: "toggle", key: "appearance.seedFollowsTheme", when: [{ key: "appearance.palette", value: "material" }, { key: "appearance.seedFromWallpaper", value: false }], label: "Follow theme switches", subtext: "Switching Omarchy theme drops a custom seed picked under another theme" },
       { type: "toggle", key: "appearance.omarchySurfaces", when: { key: "appearance.palette", value: "material" }, label: "Colour Omarchy's menus too", subtext: "Omarchy's own menus, popups, notifications and pickers in these colours (a marked block in ~/.config/omarchy/shell.toml, removed when off). Their accent stays the theme's" },
       { type: "select", key: "appearance.variant", when: [{ key: "appearance.palette", value: "material" }, PRESET_DEFAULT], label: "Scheme", subtext: "How the palette is built from the seed colour", options: [
         { value: "tonalspot", label: "Tonal spot" },

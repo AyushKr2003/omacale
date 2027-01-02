@@ -1,21 +1,24 @@
 import QtQuick
-import Quickshell
-import Quickshell.Io
 import ".."
+import "WallSeed.js" as WallSeed
 
 // Caelestia Colours' ImageAnalyser (plugin/src/Caelestia/Images/imageanalyser.cpp):
 // the wallpaper's mean luminance, from a copy scaled to fit 128px, feeds
-// Colours.wallLuminance. Quickshell has no image analyser, so the image is
-// drawn into this invisible Canvas and read back. It needs a window to paint
-// in, so ScreenScope hosts one. Only sampled while transparency is on, the
-// only time Colours.layer uses it.
+// Colours.wallLuminance, and the same pixels give Colours.wallSeed
+// (WallSeed.js) while the palette follows the wallpaper. Quickshell has no
+// image analyser, so the image is drawn into this invisible Canvas and read
+// back. It needs a window to paint in, so ScreenScope hosts one. Only sampled
+// while one of the two is used: Colours.layer needs the luminance only with
+// transparency on.
 Canvas {
   id: root
 
   readonly property int rescaleSize: 128
-  readonly property string link: Quickshell.env("HOME") + "/.local/state/omarchy/current/background"
-  property string path: ""
-  readonly property string url: path ? Wallpapers.url(path) : ""
+  // The applied wallpaper, never a picker's preview (see Wallpapers). A video
+  // has no still to analyse.
+  readonly property string path: Wallpapers.watched ? Wallpapers.currentWall : ""
+  readonly property bool video: Wallpapers.isVideo(path)
+  readonly property string url: path && !video ? Wallpapers.url(path) : ""
 
   width: rescaleSize
   height: rescaleSize
@@ -24,29 +27,18 @@ Canvas {
   renderTarget: Canvas.Image
   renderStrategy: Canvas.Immediate
 
-  // Omarchy swaps the `current/background` symlink; resolve it on a slow
-  // timer and whenever Omacale's own switcher sets a background.
-  Process {
-    id: resolve
-    command: ["readlink", "-f", root.link]
-    stdout: SplitParser {
-      onRead: line => {
-        const p = String(line).trim()
-        // Videos have no still to analyse; keep the last value.
-        if (p && !Wallpapers.isVideo(p)) root.path = p
-      }
-    }
-  }
-  Timer {
-    interval: 5000
-    running: Colours.transparent
-    repeat: true
-    triggeredOnStart: true
-    onTriggered: resolve.running = true
-  }
+  // Nothing to read: the seed falls back to the theme's accent, the luminance
+  // keeps its last value.
+  function unreadable() { if (Colours.followWallpaper) Colours.setWallSeed("") }
+  onVideoChanged: if (video) unreadable()
+  // Following was turned on with the wallpaper already sampled for its luminance.
   Connections {
-    target: Wallpapers
-    function onCurrentWallChanged() { if (Colours.transparent) resolve.running = true }
+    target: Colours
+    function onFollowWallpaperChanged() {
+      if (!Colours.followWallpaper) return
+      if (root.video) root.unreadable()
+      else root.requestPaint()
+    }
   }
 
   // The Canvas draws from its own copy of the image (loadImage); this one,
@@ -60,7 +52,10 @@ Canvas {
     source: root.url
     sourceSize.width: root.rescaleSize
     sourceSize.height: root.rescaleSize
-    onStatusChanged: if (status === Image.Ready) root.requestPaint()
+    onStatusChanged: {
+      if (status === Image.Ready) root.requestPaint()
+      else if (status === Image.Error) root.unreadable()
+    }
   }
   property string loaded: ""
   onUrlChanged: {
@@ -98,5 +93,6 @@ Canvas {
       count++
     }
     Colours.wallLuminance = count ? total / count : 0
+    if (Colours.followWallpaper) Colours.setWallSeed(WallSeed.fromPixels(data))
   }
 }

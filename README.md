@@ -29,7 +29,7 @@ Everything is set in the Settings app and applies live. Features marked ○ are 
 
 <img src="docs/readme/card-look.webp" width="880" alt="Look. Tune the whole shell live, one theme at a time.">
 
-- **Colours**: Material 3 from the Omarchy theme, or the theme's own colours, tuned per theme
+- **Colours**: Material 3 from the Omarchy theme or the wallpaper, or the theme's own colours, tuned per theme
 - **Islands** ○: No screen frame: the bar, notch and drawers float. The bar can be one piece, sections or a pill per widget
 - **Glass** ○: Frosted frame and drawers
 - **Winter** ○: Icy colours, falling snowflakes and snow on the bar (Settings › Presets)

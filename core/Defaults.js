@@ -10,6 +10,7 @@ var values = {
     seed: "",                // "" = Omarchy theme accent, else "#rrggbb"
     seedTheme: "",           // the Omarchy theme a custom seed was picked under
     seedFollowsTheme: true,  // a theme switch drops a seed picked under another theme
+    seedFromWallpaper: false, // the wallpaper's colour as the seed; `seed` is kept for when this is off
     omarchySurfaces: false,  // Material colours on Omarchy's own menus too (a block in ~/.config/omarchy/shell.toml)
     pureBlack: false,        // dark only: panels and drawers pure #000 (cards a hair lighter), to match a black-bezel monitor
     tunes: {},               // theme name -> ColourTune.js tune (Omarchy palette only)

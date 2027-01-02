@@ -26,7 +26,8 @@ ConnectedRect {
         Layout.fillWidth: true
         text: "Seed colour"
         readonly property string from: Config.o.appearance.seedTheme
-        subtext: root.seed === "" ? "Following the Omarchy theme accent"
+        subtext: Colours.seedFromWallpaper ? (Colours.wallSeed ? "Following the wallpaper: " + Colours.wallSeed.toUpperCase() : "No colour in this wallpaper, so the Omarchy theme accent")
+          : root.seed === "" ? "Following the Omarchy theme accent"
           : "Custom " + root.seed.toUpperCase() + (from && from !== Colours.themeName ? ", picked under " + from : !from ? ", from before this theme" : "")
       }
       Rectangle {
@@ -47,7 +48,11 @@ ConnectedRect {
             maximumLength: 6
             font.family: Tk.mono; font.pointSize: Tk.body.small
             validator: RegularExpressionValidator { regularExpression: /[0-9a-fA-F]{0,6}/ }
-            onEditingFinished: Colours.setSeed(text.length === 6 ? "#" + text.toLowerCase() : "")
+            // Also fires when the field only loses focus: no change, no pick.
+            onEditingFinished: {
+              const v = text.length === 6 ? "#" + text.toLowerCase() : ""
+              if (v !== root.seed.toLowerCase()) Colours.setSeed(v)
+            }
             MText { visible: !hex.text; text: "auto"; color: Colours.m3outline; anchors.verticalCenter: parent.verticalCenter }
           }
         }
@@ -100,7 +105,7 @@ ConnectedRect {
     property string value
     property string label
     property string icon: ""
-    readonly property bool selected: root.seed.toLowerCase() === value
+    readonly property bool selected: !Colours.seedFromWallpaper && root.seed.toLowerCase() === value
     width: Tk.px(56); height: Tk.px(62)
     Rectangle {
       id: ring

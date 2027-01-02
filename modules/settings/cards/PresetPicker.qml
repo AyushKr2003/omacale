@@ -13,9 +13,7 @@ RowLayout {
   property bool last: false
   spacing: Tk.spacing.medium
 
-  readonly property color storedSeed: /^#[0-9a-fA-F]{6}$/.test(Config.o.appearance.seed)
-    ? Config.o.appearance.seed
-    : Commons.Color.accent
+  readonly property color storedSeed: Colours.ownSeed
 
   PresetCard {
     Layout.fillWidth: true

@@ -52,10 +52,14 @@ QtObject {
   function holdCurrent() { currentHolds++; refreshCurrent() }
   function releaseCurrent() { currentHolds = Math.max(0, currentHolds - 1) }
   function refreshCurrent() { if (!currentProc.running) currentProc.running = true }
+  // The shell's own colours need it too (WallLuminance), for as long as they
+  // do, and can wait a little longer.
+  readonly property bool watched: Colours.followWallpaper || Colours.transparent
+  onWatchedChanged: if (watched) refreshCurrent()
   property Timer currentPoll: Timer {
-    interval: 500
+    interval: root.currentHolds > 0 ? 500 : Colours.followWallpaper ? 2000 : 5000
     repeat: true
-    running: root.currentHolds > 0
+    running: root.currentHolds > 0 || root.watched
     onTriggered: root.refreshCurrent()
   }
   property Process currentProc: Process {
@@ -64,10 +68,13 @@ QtObject {
       onStreamFinished: {
         const path = text.trim()
         // A live preview retargets the link too; stopPreview restores currentWall.
-        if (path && path !== root.currentWall && !root.previewPath) root.currentWall = path
+        if (path && path !== root.currentWall && !root.previewPath && !root.settle.running) root.currentWall = path
       }
     }
   }
+  // omarchy-theme-bg-set takes a moment to move the link: a read in between
+  // would hand back the wallpaper just left, and its colours with it.
+  property Timer settle: Timer { interval: 1500 }
   function url(path) { return path ? "file://" + path.split("/").map(encodeURIComponent).join("/") : "" }
   // Thumbnail of the current background (videos have no image of their own).
   readonly property string currentThumb: {
@@ -90,6 +97,7 @@ QtObject {
     previewTimer.stop()
     if (previewPath && previewPath !== currentWall && currentWall)
       Quickshell.execDetached(["omarchy-shell", "-q", "background", "set", currentWall])
+    if (previewPath) settle.restart()
     previewPath = ""
   }
   property Timer previewTimer: Timer {
@@ -99,9 +107,17 @@ QtObject {
 
   function setWallpaper(path) {
     previewTimer.stop()
+    const previewed = path === previewPath
     previewPath = ""
+    settle.restart()
     currentWall = path
-    Quickshell.execDetached(["omarchy-theme-bg-set", path])
+    // Newer Omarchy leaves the link to its shell, which skips a background it
+    // is already showing -- as it does one just previewed here. The link would
+    // stay on the old one, and the pick be gone at the next start.
+    if (previewed)
+      Quickshell.execDetached(["sh", "-c", 'omarchy-theme-bg-set "$1" && [ "$(readlink -f "$2")" != "$(readlink -f "$1")" ] && ln -nsf -- "$1" "$2"',
+        "bg-set", path, Quickshell.env("HOME") + "/.local/state/omarchy/current/background"])
+    else Quickshell.execDetached(["omarchy-theme-bg-set", path])
   }
   function setTheme(name) {
     currentTheme = name
@@ -143,5 +159,8 @@ QtObject {
 
   // Omacale no longer touches Omarchy's menu; drop the route block an older
   // version may have left in omarchy-menu.jsonc (a no-op when there is none).
-  Component.onCompleted: Quickshell.execDetached(["bash", script, "menu", "off"])
+  Component.onCompleted: {
+    if (watched) refreshCurrent()
+    Quickshell.execDetached(["bash", script, "menu", "off"])
+  }
 }

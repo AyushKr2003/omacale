@@ -86,6 +86,7 @@ QtObject {
         property string seed: ""
         property string seedTheme: ""
         property bool seedFollowsTheme: true
+        property bool seedFromWallpaper: false
         property bool omarchySurfaces: false
         property bool pureBlack: false
         // Theme name -> normalised ColourTune.js tune (replaced whole).
