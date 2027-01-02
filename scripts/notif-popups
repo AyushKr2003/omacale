@@ -790,7 +790,7 @@ def ours(directory):
     service = handover.read_bytes(os.path.join(directory, "Service.qml")) or b""
     if MARKER_PREFIX.encode() in service:
         return True
-    stock = handover.stock_tree(STOCK_DIR)
+    stock = handover.stock_tree(STOCK_DIR, raw=True)
     return all(
         handover.read_bytes(os.path.join(directory, rel)) == stock.get(rel)
         for rel in handover.files_under(directory)
@@ -942,11 +942,23 @@ def cmd_install(restart=True):
         # Refuse before cloning: a clone the patch can't apply to would be a
         # second, unpatched daemon beside whatever comes next.
         try:
-            plan(directory)
+            tree = plan(directory).desired
         except Refused as e:
             fail(str(e))
-        print("==> Cloning %s" % SOURCE_ID)
-        run(["omarchy", "plugin", "clone", SOURCE_ID])
+        # Patched before the host sees it, as the OSD's: `omarchy plugin clone`
+        # enables its plain copy first, which the shell then keeps compiled --
+        # or, with a script imported by its place in the shell, fails to load.
+        print("==> Cloning %s, patched" % SOURCE_ID)
+        try:
+            handover.place_clone(
+                PLUGINS_DIR, clone_id(),
+                handover.clone_manifest(STOCK_DIR, SOURCE_ID, clone_id()), tree,
+            )
+        except (OSError, ValueError) as e:
+            fail("could not write the clone: %s" % e)
+        error = handover.enable_clone(clone_id())
+        if error:
+            fail("%s; the clone is in place but not enabled (notif-popups remove takes it out)" % error)
     else:
         print("==> Using the existing clone at %s" % directory)
 

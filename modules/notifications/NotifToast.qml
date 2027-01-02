@@ -75,8 +75,10 @@ Rectangle {
   // Slides in from the outside edge of the drawer. The move has to wait
   // a tick: at completion the width this starts from has only just been bound.
   property bool mirrored: false
-  x: mirrored ? -implicitWidth : implicitWidth
-  Component.onCompleted: Qt.callLater(() => root.x = 0)
+  // Once in, a new width or side must not send it back out.
+  property bool entered: false
+  x: entered ? 0 : mirrored ? -implicitWidth : implicitWidth
+  Component.onCompleted: Qt.callLater(() => root.entered = true)
   Behavior on x { Anim { easing.bezierCurve: Tk.curves.emphasizedDecel } }
 
   MouseArea {

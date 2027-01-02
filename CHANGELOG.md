@@ -2,6 +2,16 @@
 
 What changed in each version of Omacale, newest first. Versions are the ones in `manifest.json`. Each version bump adds its own entry in the same commit.
 
+## 0.85.0 - 2027-01-03
+
+### Added
+- **Notifications**: popups grow out of the corner of the frame, as Caelestia's do. They still float over a fullscreen window, with Islands and with the bar hidden. To keep them floating everywhere, turn off Settings › Services › Notifications › Attach to frame (#57, thanks @whogotpwned)
+- **Notifications**: "Preview popup" in the same settings shows a sample
+
+### Fixed
+- **Notifications**: with the side panels on the left, popups come in from and leave to the left
+- **Notifications**: the popup handover installs and loads on current Omarchy dev, whose notification card uses a script from elsewhere in the shell
+
 ## 0.84.0 - 2027-01-03
 
 ### Added

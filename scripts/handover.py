@@ -55,13 +55,39 @@ def files_under(root):
     return sorted(out)
 
 
-def stock_tree(stock_dir):
-    """Every stock file but the manifest, as {relpath: bytes}."""
-    return {
+# `import "../../Commons/X.js" as X`: a script by its place in Omarchy's shell.
+SCRIPT_IMPORT = re.compile(rb'^([ \t]*import[ \t]+")(\.\./[^"\n]+\.m?js)(")', re.M)
+
+
+def stock_tree(stock_dir, raw=False):
+    """Every stock file but the manifest, as {relpath: bytes}. A script a
+    plugin imports from elsewhere in Omarchy's shell is not at that path from
+    the plugins folder, and the whole plugin would fail to load: it comes
+    along, in shared/, and the import points there. `raw` leaves that out (a
+    clone exactly as `omarchy plugin clone` makes it)."""
+    tree = {
         rel: read_bytes(os.path.join(stock_dir, rel))
         for rel in files_under(stock_dir)
         if rel != "manifest.json"
     }
+    if raw:
+        return tree
+    root = os.path.realpath(stock_dir)
+    for rel in [r for r in tree if r.endswith(".qml")]:
+        here = os.path.dirname(os.path.join(root, rel))
+
+        def bring(m):
+            source = os.path.normpath(os.path.join(here, os.fsdecode(m.group(2))))
+            data = None if source.startswith(root + os.sep) else read_bytes(source)
+            if data is None:
+                return m.group(0)
+            copy = os.path.join("shared", os.path.basename(source))
+            tree[copy] = data
+            target = os.path.relpath(os.path.join(root, copy), here)
+            return m.group(1) + os.fsencode(target) + m.group(3)
+
+        tree[rel] = SCRIPT_IMPORT.sub(bring, tree[rel])
+    return tree
 
 
 def load_json(path):

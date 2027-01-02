@@ -13,8 +13,11 @@ Item {
   property bool suppressed: false
   property bool framed: false
   property bool mirrored: false
-  // itemAtIndex() can still be null on countChanged (incubated delegates).
+  // itemAtIndex() is still null on countChanged, and in a delegate's own
+  // onCompleted (they are incubated): the stack is measured a turn later, or
+  // that card counts as nothing and is clipped off the end.
   property int measureRevision: 0
+  function remeasure() { measureRevision++ }
   readonly property int count: list.count
 
   // Caelestia insets the list by padding.large on the open side and by the
@@ -95,7 +98,7 @@ Item {
     property int idx
 
     onIndexChanged: if (index !== -1) idx = index
-    Component.onCompleted: root.measureRevision++
+    Component.onCompleted: Qt.callLater(root.remeasure)
 
     implicitWidth: root.width
     implicitHeight: notif.implicitHeight + (idx === 0 ? 0 : Tk.spacing.medium)
